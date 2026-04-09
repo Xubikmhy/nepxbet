@@ -61,7 +61,7 @@ export default function SportsNav() {
 
   return (
     <nav
-      className="sticky top-[48px] flex items-center h-[40px] bg-[#0F172A] border-b border-white/5 no-scrollbar overflow-x-auto"
+      className="sticky top-[48px] flex items-center h-[40px] bg-[#0D1117] border-b border-white/5 no-scrollbar overflow-x-auto"
       style={{ zIndex: Z_INDEX.sticky }}
     >
       <div ref={scrollRef} className="flex items-center gap-1 px-2 min-w-max">
@@ -78,8 +78,8 @@ export default function SportsNav() {
                 text-sm font-medium whitespace-nowrap shrink-0
                 transition-colors duration-150
                 ${isActive
-                  ? 'text-[#1B6EF3]'
-                  : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'
+                  ? 'text-[#1C6FBF]'
+                  : 'text-[#8B949E] hover:text-[#FFFFFF] hover:bg-[#161B22]'
                 }
               `}
             >
@@ -89,8 +89,8 @@ export default function SportsNav() {
                 className={`
                   text-[11px] leading-none px-1.5 py-0.5 rounded-full
                   ${isActive
-                    ? 'bg-[#1B6EF3]/15 text-[#1B6EF3]'
-                    : 'bg-white/5 text-[#64748B]'
+                    ? 'bg-[#1C6FBF]/15 text-[#1C6FBF]'
+                    : 'bg-white/5 text-[#6E7681]'
                   }
                 `}
               >
@@ -99,7 +99,7 @@ export default function SportsNav() {
 
               {/* Active bottom border indicator */}
               {isActive && (
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-4 rounded-full bg-[#1B6EF3]" />
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-4 rounded-full bg-[#1C6FBF]" />
               )}
             </button>
           );

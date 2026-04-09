@@ -15,7 +15,9 @@ import {
   User as UserIcon,
   Mail,
   Calendar,
+  Radio,
 } from 'lucide-react';
+import { Switch } from '@/components/ui/switch';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
@@ -60,6 +62,7 @@ export default function AccountSheet() {
   const isAccountSheetOpen = useUIStore((s) => s.isAccountSheetOpen);
   const closeAccountSheet = useUIStore((s) => s.closeAccountSheet);
   const openDepositModal = useUIStore((s) => s.openDepositModal);
+  const openWithdrawModal = useUIStore((s) => s.openWithdrawModal);
   const addToast = useUIStore((s) => s.addToast);
 
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
@@ -69,6 +72,9 @@ export default function AccountSheet() {
   const betStats = useUserStore((s) => s.betStats);
   const logout = useUserStore((s) => s.logout);
   const withdraw = useUserStore((s) => s.withdraw);
+
+  const isSimulatingLive = useUIStore((s) => s.isSimulatingLive);
+  const setSimulatingLive = useUIStore((s) => s.setSimulatingLive);
 
   // Lock body scroll when open
   useEffect(() => {
@@ -96,8 +102,8 @@ export default function AccountSheet() {
 
   const handleWithdraw = useCallback(() => {
     closeAccountSheet();
-    addToast({ type: 'info', title: 'Withdrawal', message: 'Withdrawal feature coming soon!' });
-  }, [closeAccountSheet, addToast]);
+    setTimeout(openWithdrawModal, 200);
+  }, [closeAccountSheet, openWithdrawModal]);
 
   const handleSettings = useCallback(() => {
     closeAccountSheet();
@@ -137,7 +143,7 @@ export default function AccountSheet() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
+            style={{ maxWidth: '28rem', background: '#161B22', border: '1px solid rgba(255,255,255,0.05)' }}
             role="dialog"
             aria-modal="true"
             aria-label="Account"
@@ -164,15 +170,15 @@ export default function AccountSheet() {
               <div className="flex items-center gap-3">
                 <div
                   className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0"
-                  style={{ background: 'rgba(27,110,243,0.15)' }}
+                  style={{ background: 'rgba(28,111,191,0.15)' }}
                 >
-                  <UserIcon className="h-7 w-7" style={{ color: '#1B6EF3' }} />
+                  <UserIcon className="h-7 w-7" style={{ color: '#1C6FBF' }} />
                 </div>
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-bold text-white truncate">{username}</h2>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <Mail className="h-3 w-3 text-[#64748B]" />
-                    <p className="text-xs text-[#94A3B8] truncate">{email}</p>
+                    <Mail className="h-3 w-3 text-[#6E7681]" />
+                    <p className="text-xs text-[#8B949E] truncate">{email}</p>
                   </div>
                 </div>
               </div>
@@ -180,11 +186,11 @@ export default function AccountSheet() {
               {/* Balance Card */}
               <div
                 className="mt-5 rounded-xl p-4"
-                style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
               >
                 <div className="flex items-center gap-2 mb-1">
-                  <Wallet className="h-4 w-4 text-[#94A3B8]" />
-                  <span className="text-xs text-[#94A3B8]">Total Balance</span>
+                  <Wallet className="h-4 w-4 text-[#8B949E]" />
+                  <span className="text-xs text-[#8B949E]">Total Balance</span>
                 </div>
                 <p className="text-2xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
               </div>
@@ -195,9 +201,9 @@ export default function AccountSheet() {
                   onClick={handleDeposit}
                   className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
                   style={{
-                    background: 'rgba(27,110,243,0.1)',
-                    border: '1px solid rgba(27,110,243,0.3)',
-                    color: '#1B6EF3',
+                    background: 'rgba(28,111,191,0.1)',
+                    border: '1px solid rgba(28,111,191,0.3)',
+                    color: '#1C6FBF',
                   }}
                 >
                   <ArrowDownToLine className="h-4 w-4" />
@@ -220,7 +226,7 @@ export default function AccountSheet() {
               {/* Bet Statistics */}
               <div className="mt-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Trophy className="h-4 w-4 text-[#94A3B8]" />
+                  <Trophy className="h-4 w-4 text-[#8B949E]" />
                   <p className="text-sm font-semibold text-white">Bet Statistics</p>
                 </div>
 
@@ -228,59 +234,106 @@ export default function AccountSheet() {
                   {/* Total Bets */}
                   <div
                     className="rounded-xl p-3 text-center"
-                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                    style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                   >
                     <p className="text-lg font-bold text-white tabular-nums">{betStats.totalBets}</p>
-                    <p className="text-[10px] text-[#64748B] mt-0.5">Total Bets</p>
+                    <p className="text-[10px] text-[#6E7681] mt-0.5">Total Bets</p>
                   </div>
 
                   {/* Won */}
                   <div
                     className="rounded-xl p-3 text-center"
-                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                    style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                   >
                     <div className="flex items-center justify-center gap-1">
                       <TrendingUp className="h-3 w-3 text-green-400" />
                       <p className="text-lg font-bold text-green-400 tabular-nums">{betStats.won}</p>
                     </div>
-                    <p className="text-[10px] text-[#64748B] mt-0.5">Won</p>
+                    <p className="text-[10px] text-[#6E7681] mt-0.5">Won</p>
                   </div>
 
                   {/* Lost */}
                   <div
                     className="rounded-xl p-3 text-center"
-                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                    style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                   >
                     <div className="flex items-center justify-center gap-1">
                       <TrendingDown className="h-3 w-3 text-red-400" />
                       <p className="text-lg font-bold text-red-400 tabular-nums">{betStats.lost}</p>
                     </div>
-                    <p className="text-[10px] text-[#64748B] mt-0.5">Lost</p>
+                    <p className="text-[10px] text-[#6E7681] mt-0.5">Lost</p>
                   </div>
                 </div>
 
                 {/* Additional Stats Row */}
                 <div
                   className="mt-2 rounded-xl p-3 grid grid-cols-2 gap-4"
-                  style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                  style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                 >
                   <div>
-                    <p className="text-[10px] text-[#64748B]">Win Rate</p>
+                    <p className="text-[10px] text-[#6E7681]">Win Rate</p>
                     <p className="text-sm font-semibold text-white tabular-nums">{winRate}%</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-[#64748B]">Total Staked</p>
+                    <p className="text-[10px] text-[#6E7681]">Total Staked</p>
                     <p className="text-sm font-semibold text-white tabular-nums">{formatCurrency(betStats.totalStaked)}</p>
                   </div>
                 </div>
               </div>
 
-              {/* Settings & Logout */}
+              {/* Settings & Preferences */}
+              <div className="mt-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Settings className="h-4 w-4 text-[#8B949E]" />
+                  <p className="text-sm font-semibold text-white">Settings & Preferences</p>
+                </div>
+
+                {/* Simulate Live Toggle */}
+                <div
+                  className="rounded-xl p-4"
+                  style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div
+                        className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{ background: isSimulatingLive ? 'rgba(239,68,68,0.15)' : 'rgba(28,111,191,0.1)' }}
+                      >
+                        <Radio
+                          className="h-4 w-4"
+                          style={{ color: isSimulatingLive ? '#EF4444' : '#64748B' }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white">Simulate Live Updates</p>
+                        <p className="text-[10px] text-[#6E7681] mt-0.5">
+                          Auto-update scores, odds & minutes every 10s
+                        </p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={isSimulatingLive}
+                      onCheckedChange={setSimulatingLive}
+                      aria-label="Toggle live simulation"
+                      className="data-[state=checked]:bg-red-500 flex-shrink-0"
+                    />
+                  </div>
+
+                  {isSimulatingLive && (
+                    <div className="mt-3 pt-3 flex items-center gap-2" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
+                      <div className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                      <p className="text-[10px] text-red-400">Simulation active — live matches are being updated</p>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Account Actions */}
               <div className="mt-5 space-y-2">
                 <button
                   onClick={handleSettings}
-                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#94A3B8] hover:text-white hover:bg-white/5 transition-all"
-                  style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#8B949E] hover:text-white hover:bg-white/5 transition-all"
+                  style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                 >
                   <Settings className="h-4 w-4" />
                   Settings

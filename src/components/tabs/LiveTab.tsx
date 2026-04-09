@@ -68,11 +68,11 @@ export default function LiveTab() {
       {/* No Live Matches */}
       {totalLive === 0 && (
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-[#1E293B] flex items-center justify-center mb-4">
-            <Radio className="w-7 h-7 text-[#64748B]" />
+          <div className="w-16 h-16 rounded-full bg-[#161B22] flex items-center justify-center mb-4">
+            <Radio className="w-7 h-7 text-[#6E7681]" />
           </div>
-          <p className="text-sm text-[#94A3B8]">No live matches right now</p>
-          <p className="text-xs text-[#64748B] mt-1">Check back soon for live action</p>
+          <p className="text-sm text-[#8B949E]">No live matches right now</p>
+          <p className="text-xs text-[#6E7681] mt-1">Check back soon for live action</p>
         </div>
       )}
 
@@ -90,7 +90,7 @@ export default function LiveTab() {
               className="flex items-center gap-2 px-1 pt-2"
             >
               <h3 className="text-sm font-bold text-white">{sportName}</h3>
-              <span className="text-[10px] font-semibold text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
+              <span className="text-[10px] font-semibold text-[#8B949E] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
                 {matches.length} match{matches.length > 1 ? 'es' : ''}
               </span>
             </motion.div>

@@ -15,7 +15,7 @@ interface AppShellProps {
 
 export default function AppShell({ children }: AppShellProps) {
   return (
-    <div className="min-h-dvh flex flex-col bg-[#111827]">
+    <div className="min-h-dvh flex flex-col bg-[#0D1117]">
       {/* Fixed header */}
       <Header />
 

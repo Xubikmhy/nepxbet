@@ -12,10 +12,12 @@ import {
   Loader2,
   CheckCircle2,
   XCircle,
+  HandCoins,
 } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
+import { updateBet, addTransaction } from '@/lib/localStorage';
 import { QUICK_STAKE_AMOUNTS, MIN_STAKE, MAX_STAKE, Z_INDEX } from '@/lib/constants';
 import { SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
 import type { BetSelection, BetType } from '@/types';
@@ -230,6 +232,15 @@ export default function BetslipDrawer() {
   const clearBetResult = useBettingStore((s) => s.clearBetResult);
 
   const balance = useUserStore((s) => s.balance);
+  const userId = useUserStore((s) => s.userId);
+  const isAuthenticated = useUserStore((s) => s.isAuthenticated);
+  const updateBalance = useUserStore((s) => s.updateBalance);
+  const refreshTransactions = useUserStore((s) => s.refreshTransactions);
+
+  // Pending bets for cash out
+  const betHistory = useBettingStore((s) => s.betHistory);
+  const loadBets = useBettingStore((s) => s.loadBets);
+  const pendingBets = betHistory.filter((b) => b.status === 'pending');
 
   // Computed values
   const selectionCount = selections.length;
@@ -329,6 +340,36 @@ export default function BetslipDrawer() {
     [closeBetslip]
   );
 
+  const handleCashOut = useCallback(
+    async (betId: string, potentialWin: number) => {
+      if (!userId) return;
+      const factor = 0.70 + Math.random() * 0.25;
+      const amount = Math.round(potentialWin * factor * 100) / 100;
+
+      updateBet(betId, { status: 'cash_out' });
+      const newBalance = balance + amount;
+      updateBalance(newBalance);
+
+      addTransaction({
+        userId,
+        type: 'win',
+        amount,
+        balanceAfter: newBalance,
+        description: `Cash Out: ₹${amount.toLocaleString('en-IN')}`,
+      });
+
+      refreshTransactions();
+      loadBets();
+
+      addToast({
+        type: 'success',
+        title: 'Cash Out Successful!',
+        message: `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} credited`,
+      });
+    },
+    [userId, balance, updateBalance, refreshTransactions, loadBets, addToast]
+  );
+
   return (
     <AnimatePresence>
       {isBetslipOpen && (
@@ -400,22 +441,71 @@ export default function BetslipDrawer() {
             </div>
 
             {/* ─── Body (scrollable) ───────────────────────────── */}
-            {selectionCount === 0 ? (
-              /* Empty State */
-              <div className="flex-1 flex flex-col items-center justify-center px-6 py-12 min-h-[200px]">
-                <div className="w-16 h-16 rounded-full bg-[#21262D] flex items-center justify-center mb-4">
-                  <Wallet className="h-7 w-7 text-text-muted" />
+            <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3">
+              {/* Cash Out Section for Pending Bets */}
+              {isAuthenticated && pendingBets.length > 0 && (
+                <div className="mb-3">
+                  <div className="flex items-center gap-2 mb-2">
+                    <HandCoins className="h-4 w-4 text-[#FFB800]" />
+                    <p className="text-xs font-semibold text-[#FFB800] uppercase tracking-wide">Cash Out</p>
+                    <span className="text-[10px] text-[#6E7681]">({pendingBets.length})</span>
+                  </div>
+                  {pendingBets.slice(0, 3).map((bet) => {
+                    const cashOutFactor = 0.70 + Math.random() * 0.25;
+                    const cashOutAmt = Math.round(bet.potentialWin * cashOutFactor * 100) / 100;
+                    return (
+                      <div
+                        key={bet.id}
+                        className="flex items-center justify-between p-2.5 mb-1.5 rounded-lg"
+                        style={{ background: '#0D1117', border: '1px solid rgba(255,184,0,0.15)' }}
+                      >
+                        <div className="flex-1 min-w-0 mr-3">
+                          <p className="text-xs text-text-primary truncate">
+                            {bet.selections[0]?.matchName || 'Bet'}
+                            {bet.selections.length > 1 && ` +${bet.selections.length - 1}`}
+                          </p>
+                          <p className="text-[10px] text-[#6E7681] mt-0.5">
+                            Odds {bet.totalOdds.toFixed(2)} · Stake ₹{bet.totalStake.toLocaleString('en-IN')}
+                          </p>
+                        </div>
+                        <button
+                          onClick={() => handleCashOut(bet.id, bet.potentialWin)}
+                          className="flex-shrink-0 h-8 px-3 rounded-lg text-xs font-bold flex items-center gap-1 transition-all active:scale-[0.96] cursor-pointer"
+                          style={{
+                            background: 'linear-gradient(135deg, #FFB800, #FF8C00)',
+                            color: '#0D1117',
+                          }}
+                        >
+                          ₹{cashOutAmt.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {pendingBets.length > 3 && (
+                    <p className="text-[10px] text-[#6E7681] text-center">
+                      +{pendingBets.length - 3} more pending bets available in My Bets
+                    </p>
+                  )}
+                  <div className="h-px bg-[#21262D] mt-3" />
                 </div>
-                <p className="text-sm font-medium text-text-secondary text-center">
-                  Click on odds to add selections
-                </p>
-                <p className="text-xs text-text-muted text-center mt-1">
-                  Add selections from any match to build your bet
-                </p>
-              </div>
-            ) : (
-              <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-3">
-                {/* Bet Type Toggle */}
+              )}
+
+              {selectionCount === 0 && !(isAuthenticated && pendingBets.length > 0) ? (
+                /* Empty State */
+                <div className="flex flex-col items-center justify-center px-6 py-12 min-h-[200px]">
+                  <div className="w-16 h-16 rounded-full bg-[#21262D] flex items-center justify-center mb-4">
+                    <Wallet className="h-7 w-7 text-text-muted" />
+                  </div>
+                  <p className="text-sm font-medium text-text-secondary text-center">
+                    Click on odds to add selections
+                  </p>
+                  <p className="text-xs text-text-muted text-center mt-1">
+                    Add selections from any match to build your bet
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Bet Type Toggle */}
                 <div className="flex rounded-lg bg-[#0D1117] p-1 mb-3">
                   {(['single', 'accumulator'] as BetType[]).map((type) => (
                     <button
@@ -515,8 +605,9 @@ export default function BetslipDrawer() {
 
                 {/* Spacer for footer */}
                 <div className="h-4" />
-              </div>
-            )}
+                </>
+              )}
+            </div>
 
             {/* ─── Summary Footer (sticky bottom) ──────────────── */}
             {selectionCount > 0 && (

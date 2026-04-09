@@ -13,8 +13,11 @@ import AppShell from '@/components/layout/AppShell';
 import LoginModal from '@/components/auth/LoginModal';
 import RegisterModal from '@/components/auth/RegisterModal';
 import DepositModal from '@/components/wallet/DepositModal';
+import WithdrawModal from '@/components/wallet/WithdrawModal';
 import AccountSheet from '@/components/account/AccountSheet';
 import BetslipDrawer from '@/components/betting/BetslipDrawer';
+import SearchOverlay from '@/components/search/SearchOverlay';
+import MatchDetail from '@/components/match/MatchDetail';
 import SportsTab from '@/components/tabs/SportsTab';
 import LiveTab from '@/components/tabs/LiveTab';
 import CasinoTab from '@/components/tabs/CasinoTab';
@@ -26,6 +29,7 @@ import { useUIStore } from '@/store/useUIStore';
 import { useBettingStore } from '@/store/useBettingStore';
 import { allMatches } from '@/lib/mockData';
 import type { ActiveTab } from '@/types';
+import { useLiveSimulation, hydrateSimulateLivePref } from '@/hooks/useLiveSimulation';
 
 // ─── Toast Container ────────────────────────────────────────────────────────
 
@@ -53,7 +57,7 @@ function ToastContainer() {
               transition={{ duration: 0.2 }}
               className="pointer-events-auto flex items-start gap-2.5 px-4 py-3 rounded-xl shadow-lg backdrop-blur-sm"
               style={{
-                background: 'rgba(30,41,59,0.95)',
+                background: 'rgba(22,27,34,0.95)',
                 border: '1px solid rgba(255,255,255,0.1)',
               }}
             >
@@ -61,12 +65,12 @@ function ToastContainer() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-white">{toast.title}</p>
                 {toast.message && (
-                  <p className="text-xs text-[#94A3B8] mt-0.5">{toast.message}</p>
+                  <p className="text-xs text-[#8B949E] mt-0.5">{toast.message}</p>
                 )}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="flex-shrink-0 text-[#64748B] hover:text-white transition-colors cursor-pointer"
+                className="flex-shrink-0 text-[#6E7681] hover:text-white transition-colors cursor-pointer"
               >
                 <XCircle className="h-3.5 w-3.5" />
               </button>
@@ -85,6 +89,7 @@ function SessionHydrator() {
 
   useEffect(() => {
     hydrateFromStorage();
+    hydrateSimulateLivePref();
   }, [hydrateFromStorage]);
 
   return null;
@@ -125,8 +130,8 @@ function FloatingBetslipButton() {
       exit={{ scale: 0, opacity: 0 }}
       whileTap={{ scale: 0.92 }}
       onClick={openBetslip}
-      className="fixed bottom-[68px] right-4 z-[35] bg-[#1B6EF3] text-white rounded-full
-                 w-12 h-12 flex items-center justify-center shadow-lg shadow-[#1B6EF3]/30
+      className="fixed bottom-[68px] right-4 z-[35] bg-[#1C6FBF] text-white rounded-full
+                 w-12 h-12 flex items-center justify-center shadow-lg shadow-[#1C6FBF]/30
                  hover:bg-[#1560D4] transition-colors cursor-pointer"
     >
       <ShoppingCart className="w-5 h-5" />
@@ -143,6 +148,9 @@ function FloatingBetslipButton() {
 export default function Home() {
   const loadMatches = useMatchStore((s) => s.loadMatches);
   const activeTab = useUIStore((s) => s.activeTab);
+
+  // Drive the live score simulation (only runs when isSimulatingLive is true)
+  useLiveSimulation();
 
   useEffect(() => {
     loadMatches(allMatches);
@@ -175,8 +183,11 @@ export default function Home() {
       <LoginModal />
       <RegisterModal />
       <DepositModal />
+      <WithdrawModal />
       <AccountSheet />
       <BetslipDrawer />
+      <SearchOverlay />
+      <MatchDetail />
       <ToastContainer />
     </>
   );

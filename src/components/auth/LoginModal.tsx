@@ -106,7 +106,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
       <div className="px-6 pb-8 pt-2">
         {/* Title */}
         <h2 className="text-lg font-bold text-white">Sign In</h2>
-        <p className="text-sm text-[#94A3B8] mt-1">Welcome back to Nepxbet</p>
+        <p className="text-sm text-[#8B949E] mt-1">Welcome back to Nepxbet</p>
 
         {/* General Error */}
         {errors.general && (
@@ -119,7 +119,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
         <div className="mt-5 space-y-4">
           {/* Username or Email */}
           <div>
-            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
               Username or Email
             </label>
             <input
@@ -132,15 +132,15 @@ function LoginForm({ onClose }: { onClose: () => void }) {
               }}
               placeholder="Enter your username or email"
               autoComplete="username"
-              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
+              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
               style={{
-                background: '#0F172A',
+                background: '#0D1117',
                 border: `1px solid ${errors.username ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
               }}
               onFocus={(e) => {
                 if (!errors.username) {
-                  e.target.style.borderColor = '#1B6EF3';
-                  e.target.style.boxShadow = '0 0 0 3px rgba(27,110,243,0.3)';
+                  e.target.style.borderColor = '#1C6FBF';
+                  e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
                 }
               }}
               onBlur={(e) => {
@@ -155,7 +155,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
 
           {/* Password */}
           <div>
-            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
+            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -169,15 +169,15 @@ function LoginForm({ onClose }: { onClose: () => void }) {
                 }}
                 placeholder="Enter your password"
                 autoComplete="current-password"
-                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
+                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
                 style={{
-                  background: '#0F172A',
+                  background: '#0D1117',
                   border: `1px solid ${errors.password ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
                 }}
                 onFocus={(e) => {
                   if (!errors.password) {
-                    e.target.style.borderColor = '#1B6EF3';
-                    e.target.style.boxShadow = '0 0 0 3px rgba(27,110,243,0.3)';
+                    e.target.style.borderColor = '#1C6FBF';
+                    e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
                   }
                 }}
                 onBlur={(e) => {
@@ -188,7 +188,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-white transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6E7681] hover:text-white transition-colors"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -201,7 +201,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
 
           {/* Forgot Password */}
           <div className="flex justify-end">
-            <button className="text-xs text-[#1B6EF3] hover:text-[#1B6EF3]/80 transition-colors">
+            <button className="text-xs text-[#1C6FBF] hover:text-[#1C6FBF]/80 transition-colors">
               Forgot Password?
             </button>
           </div>
@@ -212,7 +212,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
           onClick={handleSubmit}
           disabled={isLoading}
           className="w-full h-12 mt-6 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-60 disabled:pointer-events-none"
-          style={{ background: '#1B6EF3' }}
+          style={{ background: '#1C6FBF' }}
         >
           {isLoading ? (
             <>
@@ -227,16 +227,16 @@ function LoginForm({ onClose }: { onClose: () => void }) {
         {/* Divider */}
         <div className="flex items-center gap-3 mt-6">
           <div className="flex-1 h-px bg-white/10" />
-          <span className="text-xs text-[#64748B]">or</span>
+          <span className="text-xs text-[#6E7681]">or</span>
           <div className="flex-1 h-px bg-white/10" />
         </div>
 
         {/* Register Link */}
-        <p className="text-center text-sm text-[#94A3B8] mt-4">
+        <p className="text-center text-sm text-[#8B949E] mt-4">
           Don&apos;t have an account?{' '}
           <button
             onClick={handleSwitchToRegister}
-            className="text-[#1B6EF3] font-semibold hover:text-[#1B6EF3]/80 transition-colors"
+            className="text-[#1C6FBF] font-semibold hover:text-[#1C6FBF]/80 transition-colors"
           >
             Register
           </button>
@@ -285,7 +285,7 @@ export default function LoginModal() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#1E293B' }}
+            style={{ maxWidth: '28rem', background: '#161B22' }}
             role="dialog"
             aria-modal="true"
             aria-label="Sign In"

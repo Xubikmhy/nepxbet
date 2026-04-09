@@ -44,22 +44,22 @@
   --radius-xl: 14px;
 
   /* 1xBet-inspired brand colors */
-  --color-brand-primary: #1B6EF3;
-  --color-brand-secondary: #FFB800;
-  --color-bg-base: #111827;
-  --color-bg-surface: #1E293B;
-  --color-bg-elevated: #334155;
+  --color-brand-primary: #1C6FBF;
+  --color-brand-secondary: #FF6B00;
+  --color-bg-base: #0D1117;
+  --color-bg-surface: #161B22;
+  --color-bg-elevated: #1C2333;
   --color-live: #FF4444;
   --color-success: #3FB950;
   --color-danger: #F85149;
   --color-warning: #D29922;
-  --color-text-primary: #FFFFFF;
-  --color-text-secondary: #94A3B8;
-  --color-text-muted: #64748B;
-  --color-border-subtle: #1E293B;
-  --color-border-default: #334155;
-  --color-border-strong: #475569;
-  --color-cash-out: #FFB800;
+  --color-text-primary: #E6EDF3;
+  --color-text-secondary: #8B949E;
+  --color-text-muted: #6E7681;
+  --color-border-subtle: #21262D;
+  --color-border-default: #30363D;
+  --color-border-strong: #484F58;
+  --color-cash-out: #F0A500;
 }
 
 /* ─── CSS Variables: 1xBet Dark Theme ──────────────────────────────────── */
@@ -67,24 +67,24 @@
   --radius: 6px;
 
   /* 1xBet always-dark palette */
-  --background: #111827;
-  --foreground: #FFFFFF;
-  --card: #1E293B;
-  --card-foreground: #FFFFFF;
-  --popover: #334155;
-  --popover-foreground: #FFFFFF;
-  --primary: #1B6EF3;
+  --background: #0D1117;
+  --foreground: #E6EDF3;
+  --card: #161B22;
+  --card-foreground: #E6EDF3;
+  --popover: #1C2333;
+  --popover-foreground: #E6EDF3;
+  --primary: #1C6FBF;
   --primary-foreground: #ffffff;
-  --secondary: #1E293B;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #334155;
-  --accent-foreground: #FFFFFF;
+  --secondary: #161B22;
+  --secondary-foreground: #E6EDF3;
+  --muted: #161B22;
+  --muted-foreground: #8B949E;
+  --accent: #1C2333;
+  --accent-foreground: #E6EDF3;
   --destructive: #F85149;
-  --border: #334155;
-  --input: #1E293B;
-  --ring: #1B6EF3;
+  --border: #30363D;
+  --input: #161B22;
+  --ring: #1C6FBF;
   --chart-1: #1B6EF3;
   --chart-2: #FFB800;
   --chart-3: #3FB950;
@@ -102,24 +102,24 @@
 
 /* Dark mode is default — keep same values */
 .dark {
-  --background: #111827;
-  --foreground: #FFFFFF;
-  --card: #1E293B;
-  --card-foreground: #FFFFFF;
-  --popover: #334155;
-  --popover-foreground: #FFFFFF;
-  --primary: #1B6EF3;
+  --background: #0D1117;
+  --foreground: #E6EDF3;
+  --card: #161B22;
+  --card-foreground: #E6EDF3;
+  --popover: #1C2333;
+  --popover-foreground: #E6EDF3;
+  --primary: #1C6FBF;
   --primary-foreground: #ffffff;
-  --secondary: #1E293B;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1E293B;
-  --muted-foreground: #94A3B8;
-  --accent: #334155;
-  --accent-foreground: #FFFFFF;
+  --secondary: #161B22;
+  --secondary-foreground: #E6EDF3;
+  --muted: #161B22;
+  --muted-foreground: #8B949E;
+  --accent: #1C2333;
+  --accent-foreground: #E6EDF3;
   --destructive: #F85149;
-  --border: #334155;
-  --input: #1E293B;
-  --ring: #1B6EF3;
+  --border: #30363D;
+  --input: #161B22;
+  --ring: #1C6FBF;
   --chart-1: #1B6EF3;
   --chart-2: #FFB800;
   --chart-3: #3FB950;
@@ -153,7 +153,7 @@
   }
 
   body {
-    @apply bg-[#111827] text-[#FFFFFF] font-sans;
+    @apply bg-[#0D1117] text-[#E6EDF3] font-sans;
     overscroll-behavior-y: contain;
     min-height: 100dvh;
     min-height: -webkit-fill-available;
@@ -173,7 +173,7 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: #111827;
+  background: #0D1117;
 }
 
 ::-webkit-scrollbar-thumb {
@@ -188,7 +188,7 @@
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #334155 #111827;
+  scrollbar-color: #30363D #0D1117;
 }
 
 /* ─── Utility: No Scrollbar ──────────────────────────────────────────────── */
@@ -242,19 +242,19 @@
 
 .odds-btn {
   @apply flex items-center justify-center h-[40px] min-w-[52px] px-2
-         bg-[#1E293B] border border-[#334155]/50 rounded-md
-         text-sm font-semibold text-[#FFFFFF]
+         bg-[#161B22] border border-[#30363D]/50 rounded-md
+         text-sm font-semibold text-[#E6EDF3]
          cursor-pointer select-none transition-all duration-150
-         hover:bg-[#334155] hover:border-[#475569]
+         hover:bg-[#1C2333] hover:border-[#484F58]
          active:scale-[0.97];
 }
 
 .odds-btn.selected {
-  @apply bg-[#FFB800] border-[#FFB800] text-black font-bold;
+  @apply bg-[#1C6FBF] border-[#1C6FBF] text-white font-bold;
 }
 
 .odds-btn.suspended {
-  @apply bg-[#111827] border-[#1E293B] text-[#64748B] cursor-not-allowed;
+  @apply bg-[#0D1117] border-[#161B22] text-[#6E7681] cursor-not-allowed;
   pointer-events: none;
 }
 
@@ -281,13 +281,13 @@
 /* ─── Glass Effect ───────────────────────────────────────────────────────── */
 
 .glass {
-  background: rgba(17, 24, 39, 0.85);
+  background: rgba(13, 17, 23, 0.85);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 }
 
 .glass-heavy {
-  background: rgba(17, 24, 39, 0.95);
+  background: rgba(13, 17, 23, 0.95);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }

@@ -617,3 +617,156 @@ Built all 5 bottom navigation tab components (Sports, Live, Casino, Promotions, 
 - All 5 bottom nav tabs are fully functional with smooth Framer Motion transitions
 - Floating betslip counter appears when selections > 0
 - All global modals (Login, Register, Deposit, Account, Betslip) work correctly
+
+---
+Task ID: 3
+Agent: fullstack-developer
+Task: Build Search Overlay component
+
+Work Log:
+- Created SearchOverlay.tsx with slide-in animation
+- Updated Header.tsx to trigger search overlay
+- Added SearchOverlay to page.tsx
+
+Stage Summary:
+- Search overlay slides from right with backdrop blur
+- Shows recent searches and trending matches
+- Filters through all matches in real-time
+
+---
+Task ID: 8
+Agent: general-purpose
+Task: Update all component hardcoded colors to match 1xBet spec
+
+Work Log:
+- Searched all 23 component files for old color hex values (#111827, #1E293B, #334155, #1B6EF3, #1560D4, #94A3B8, #64748B, #0F172A)
+- Found that 22 of 23 files already had correct 1xBet colors applied from previous tasks
+- Replaced #1560D4 → #165AA7 (brand primary hover) in MyBetsTab.tsx login button
+- Verified no old hex values remain across all component files (rg search returned 0 matches)
+- Preserved betslip badge gold (#FFB800), BET logo text (#FF6B00), odds button colors, and rgba() values unchanged
+
+Stage Summary:
+- All components now use consistent 1xBet color palette
+- Brand primary blue is #1C6FBF across header, buttons, active states
+- Only 1 file required changes: src/components/tabs/MyBetsTab.tsx (line 122: hover:bg-[#1560D4] → hover:bg-[#165AA7])
+- Full audit confirmed zero remaining old color hex values
+
+---
+Task ID: 5
+Agent: fullstack-developer
+Task: Build live score simulation feature
+
+### Summary
+Built a live score simulation system that auto-updates all live matches with realistic score changes, odds fluctuations, and minute increments. The simulation is toggleable via a new switch in the AccountSheet, with preference persisted to localStorage. All state mutations use Zustand store actions directly (no React setState in effects) for React 19 strict-mode compatibility.
+
+### Files Created
+
+1. **`src/hooks/useLiveSimulation.ts`** — Live score simulation hook (~150 lines)
+   - `'use client'` directive for client component compatibility
+   - `useLiveSimulation()` — main hook; starts a 10-second interval when `isSimulatingLive` is true
+   - `hydrateSimulateLivePref()` — reads localStorage key `nepxbet_simulate_live` on mount to restore preference
+   - **Simulation tick logic** (runs every 10s for each live match):
+     - 100% chance: increment match minute by 1 with sport-aware period transitions (football: 1st/2nd Half, basketball: Q1–Q4, tennis: Sets 1–5, cricket: 1st/2nd Innings)
+     - 10% chance: randomly increment home OR away score + fire toast notification with team name and updated scoreline
+     - 30% chance: randomly pick a non-suspended market → random outcome → nudge odds ±0.05 to ±0.15 (clamped to 1.01–50.00, rounded to 2 decimal places)
+   - Uses `useMatchStore.getState()` and `useUIStore.getState()` inside interval callbacks (not React state selectors) to avoid stale closures and satisfy React 19 strict linting
+   - All mutations go through Zustand actions: `updateScore`, `updateOdds`, `updateLiveData`, `addToast`
+   - `useRef` for interval handle to prevent duplicates on strict-mode double-mount
+   - First tick fires immediately for instant visual feedback when toggle is enabled
+
+### Files Modified
+
+2. **`src/store/useMatchStore.ts`** — Added `updateLiveData` action
+   - New interface: `updateLiveData: (matchId: string, liveData: Partial<LiveMatchData>) => void`
+   - Implementation: shallow merges `liveData` into the match's existing `liveData` (only if match is live)
+   - Added `LiveMatchData` to type imports
+   - Used by the simulation hook to update minute, period, and stoppage flags
+
+3. **`src/store/useUIStore.ts`** — Added simulation toggle state
+   - New state field: `isSimulatingLive: boolean` (default: `false`)
+   - New action: `setSimulatingLive: (value: boolean) => void` — updates store + persists to `localStorage` key `nepxbet_simulate_live`
+   - Both added to `UIState` and `UIActions` interfaces
+
+4. **`src/app/page.tsx`** — Wired hook into app root
+   - Imported `useLiveSimulation` and `hydrateSimulateLivePref` from the new hook
+   - Added `useLiveSimulation()` call in the `Home` component (after match loading)
+   - Added `hydrateSimulateLivePref()` call inside `SessionHydrator`'s `useEffect` (runs alongside user session hydration)
+
+5. **`src/components/account/AccountSheet.tsx`** — Added "Simulate Live Updates" toggle
+   - New imports: `Radio` icon from lucide-react, `Switch` from `@/components/ui/switch`
+   - New store selectors: `isSimulatingLive` and `setSimulatingLive` from `useUIStore`
+   - New "Settings & Preferences" section above the account actions
+   - Toggle card: Radio icon (red when active, gray when inactive) + title + description + Radix Switch
+   - Active state indicator: red pulsing dot + "Simulation active" text with divider
+   - Switch turns red (`data-[state=checked]:bg-red-500`) when enabled for visual emphasis
+   - Toggle state auto-persists to localStorage via `setSimulatingLive` action
+
+### Verification
+- TypeScript: zero errors in all modified/created files
+- ESLint: zero errors in all modified/created files
+- No React `setState` called inside `useEffect` or interval callbacks — all state flows through Zustand actions
+- `hydrateSimulateLivePref` uses `useUIStore.getState().setSimulatingLive()` (a Zustand action, not React setState) for hydration
+
+---
+## Task 6,7: Cash-Out & Withdraw Features
+**Date**: 2025-07-15
+**Agent**: fullstack-developer
+
+### Summary
+Built two major features: Cash Out (for pending bets) and Withdraw (from user balance). Cash out allows users to settle pending bets early for 70-95% of potential winnings, available in both MyBetsTab and BetslipDrawer. Withdraw is a full multi-step modal flow with payment method selection, amount input, confirmation, processing animation, and success screen. All changes follow existing codebase patterns for animations, color scheme, store interactions, and localStorage persistence.
+
+### Files Created
+
+1. **`src/components/wallet/WithdrawModal.tsx`** — Full withdrawal modal (~370 lines)
+   - 4-step flow: form → confirm → processing → success (AnimatePresence transitions)
+   - Framer Motion drawer from bottom (same pattern as DepositModal)
+   - Current balance display with orange (#FF6B00) wallet icon
+   - Payment method selector: Bank Transfer (1-3 business days) and UPI (Instant - 24 hours)
+   - Quick amount buttons: ₹100, ₹500, ₹1,000, ₹5,000, ₹10,000 (filtered by balance)
+   - Custom amount input with ₹ prefix, min ₹100, max = balance validation
+   - "Withdraw All" shortcut button
+   - Real-time validation messages (min amount, exceeds balance)
+   - Confirmation step with summary card (amount, method, processing time, fee = Free)
+   - Processing animation with Loader2 spinner
+   - Success screen with spring-animated ShieldCheck icon, estimated arrival info
+   - Recent withdrawals list from transaction history
+   - Uses `useUserStore.withdraw()` which persists to localStorage
+   - Body scroll lock, form reset on open via prevOpenRef pattern
+
+### Files Modified
+
+2. **`src/components/tabs/MyBetsTab.tsx`** — Added cash-out functionality
+   - New imports: `useCallback`, `HandCoins` icon, `updateBet`, `addTransaction` from localStorage
+   - `calculateCashOutAmount()` helper: random 70-95% factor of potential win
+   - BetCard now shows "Cash Out" button for pending bets (gold gradient: #FFB800 → #FF8C00)
+   - Cash out amount displayed next to potential win for pending bets
+   - Cash-out flow: updates bet status to 'cash_out' via `updateBet()`, credits amount to balance via `updateBalance()`, records transaction via `addTransaction()`, refreshes transactions and bet history, shows success toast
+
+3. **`src/components/betting/BetslipDrawer.tsx`** — Added cash-out section at top of drawer
+   - New imports: `HandCoins` icon, `updateBet`, `addTransaction` from localStorage
+   - New store selectors: `userId`, `isAuthenticated`, `updateBalance`, `refreshTransactions`, `betHistory`, `loadBets`
+   - `pendingBets` computed: filters betHistory for status === 'pending'
+   - `handleCashOut()` callback: same logic as MyBetsTab (update bet, credit balance, record transaction)
+   - Cash Out section appears above selections when authenticated user has pending bets
+   - Shows up to 3 pending bets with match name, odds, stake, and instant cash-out button
+   - "+N more" hint when > 3 pending bets
+   - Gold-tinted cards (#FFB800 border accent) with gradient cash-out amount buttons
+   - Scrollable body wrapper refactored to accommodate both cash-out section and bet selections
+   - Empty state only shows when no selections AND no pending bets
+
+4. **`src/components/account/AccountSheet.tsx`** — Wired withdraw button to modal
+   - New import: `openWithdrawModal` from `useUIStore`
+   - `handleWithdraw()` now closes account sheet and opens WithdrawModal after 200ms delay
+   - Removed "coming soon" toast placeholder
+
+5. **`src/store/useUIStore.ts`** — Added withdraw modal state
+   - New state: `isWithdrawModalOpen: boolean`
+   - New actions: `openWithdrawModal()`, `closeWithdrawModal()`
+
+6. **`src/app/page.tsx`** — Mounted WithdrawModal
+   - Import and render `<WithdrawModal />` alongside existing global modals
+
+### Verification
+- TypeScript: zero new errors in modified/created files
+- Pre-existing TS errors in unrelated files only (MatchDetail.tsx, spring spread warnings)
+- All 'use client' directives present on new/modified components

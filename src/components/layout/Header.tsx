@@ -7,11 +7,11 @@ import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
 
 export default function Header() {
   const { isAuthenticated, balance } = useUserStore();
-  const { openLogin, openDepositModal, openAccountSheet } = useUIStore();
+  const { openLogin, openDepositModal, openAccountSheet, openSearch } = useUIStore();
 
   return (
     <header
-      className="sticky top-0 flex items-center justify-between px-4 bg-[#1B6EF3] border-b border-white/10"
+      className="sticky top-0 flex items-center justify-between px-4 bg-[#1C6FBF] border-b border-white/10"
       style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky }}
     >
       {/* Left: Logo */}
@@ -19,20 +19,22 @@ export default function Header() {
         <span className="text-lg font-extrabold tracking-tight text-white">
           NEPX
         </span>
-        <span className="text-lg font-extrabold tracking-tight text-[#FFB800]">
+        <span className="text-lg font-extrabold tracking-tight text-[#FF6B00]">
           BET
         </span>
       </div>
 
-      {/* Center: Search input */}
-      <div className="relative flex-1 max-w-[260px] mx-3">
+      {/* Center: Search trigger */}
+      <button
+        onClick={openSearch}
+        className="relative flex-1 max-w-[260px] mx-3 flex items-center cursor-pointer"
+        aria-label="Open search"
+      >
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
-        <input
-          type="text"
-          placeholder="Search events..."
-          className="w-full h-9 pl-9 pr-4 rounded-full bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/40 focus:bg-white/15 transition-colors"
-        />
-      </div>
+        <span className="w-full h-9 pl-9 pr-4 rounded-full bg-white/10 border border-white/20 text-sm text-white/40 flex items-center">
+          Search events...
+        </span>
+      </button>
 
       {/* Right: Balance / Login */}
       <div className="flex items-center gap-2 shrink-0">

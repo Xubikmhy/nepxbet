@@ -157,8 +157,8 @@ const config: Config = {
         "touch-min": "44px",
       },
       boxShadow: {
-        "surface": "0 1px 3px 0 rgba(0, 0, 0, 0.4), 0 1px 2px -1px rgba(0, 0, 0, 0.3)",
-        "elevated": "0 4px 6px -1px rgba(0, 0, 0, 0.5), 0 2px 4px -2px rgba(0, 0, 0, 0.4)",
+        "surface": "0 1px 3px 0 rgba(0, 0, 0, 0.5), 0 1px 2px -1px rgba(0, 0, 0, 0.4)",
+        "elevated": "0 4px 6px -1px rgba(0, 0, 0, 0.6), 0 2px 4px -2px rgba(0, 0, 0, 0.5)",
         "glow-brand": "0 0 20px rgba(28, 111, 191, 0.3)",
         "glow-live": "0 0 12px rgba(255, 68, 68, 0.4)",
       },

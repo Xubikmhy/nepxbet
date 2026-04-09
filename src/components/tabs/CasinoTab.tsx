@@ -28,20 +28,20 @@ const categories: CategoryOption[] = [
 
 function getGameGradient(game: CasinoGame): string {
   const gradients: Record<string, string> = {
-    Aviator: 'from-red-900/40 to-[#0F172A]',
-    'Crazy Time': 'from-purple-900/40 to-[#0F172A]',
-    'Sweet Bonanza': 'from-pink-900/40 to-[#0F172A]',
-    'Lightning Roulette': 'from-yellow-900/40 to-[#0F172A]',
-    'Gates of Olympus': 'from-blue-900/40 to-[#0F172A]',
-    'Blackjack VIP': 'from-emerald-900/40 to-[#0F172A]',
-    JetX: 'from-orange-900/40 to-[#0F172A]',
-    Starburst: 'from-indigo-900/40 to-[#0F172A]',
-    'Mega Ball': 'from-cyan-900/40 to-[#0F172A]',
-    'Big Bass Bonanza': 'from-teal-900/40 to-[#0F172A]',
-    'Speed Baccarat': 'from-amber-900/40 to-[#0F172A]',
-    Spaceman: 'from-violet-900/40 to-[#0F172A]',
+    Aviator: 'from-red-900/40 to-[#0D1117]',
+    'Crazy Time': 'from-purple-900/40 to-[#0D1117]',
+    'Sweet Bonanza': 'from-pink-900/40 to-[#0D1117]',
+    'Lightning Roulette': 'from-yellow-900/40 to-[#0D1117]',
+    'Gates of Olympus': 'from-blue-900/40 to-[#0D1117]',
+    'Blackjack VIP': 'from-emerald-900/40 to-[#0D1117]',
+    JetX: 'from-orange-900/40 to-[#0D1117]',
+    Starburst: 'from-indigo-900/40 to-[#0D1117]',
+    'Mega Ball': 'from-cyan-900/40 to-[#0D1117]',
+    'Big Bass Bonanza': 'from-teal-900/40 to-[#0D1117]',
+    'Speed Baccarat': 'from-amber-900/40 to-[#0D1117]',
+    Spaceman: 'from-violet-900/40 to-[#0D1117]',
   };
-  return gradients[game.name] || 'from-slate-800/40 to-[#0F172A]';
+  return gradients[game.name] || 'from-slate-800/40 to-[#0D1117]';
 }
 
 function getGameIcon(game: CasinoGame): string {
@@ -63,7 +63,7 @@ function GameCard({ game, index }: { game: CasinoGame; index: number }) {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.03 }}
-      className="rounded-xl overflow-hidden bg-[#1E293B] border border-white/5 cursor-pointer
+      className="rounded-xl overflow-hidden bg-[#161B22] border border-white/5 cursor-pointer
                  hover:border-white/10 transition-colors duration-200"
       whileTap={{ scale: 0.97 }}
     >
@@ -87,7 +87,7 @@ function GameCard({ game, index }: { game: CasinoGame; index: number }) {
             </span>
           )}
           {game.isNew && (
-            <span className="bg-[#1B6EF3] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+            <span className="bg-[#1C6FBF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
               NEW
             </span>
           )}
@@ -97,7 +97,7 @@ function GameCard({ game, index }: { game: CasinoGame; index: number }) {
       {/* Game Info */}
       <div className="p-3">
         <p className="text-sm font-semibold text-white truncate">{game.name}</p>
-        <p className="text-[10px] text-[#64748B] mt-0.5">{game.provider}</p>
+        <p className="text-[10px] text-[#6E7681] mt-0.5">{game.provider}</p>
       </div>
     </motion.div>
   );
@@ -117,7 +117,7 @@ export default function CasinoTab() {
     <div className="flex flex-col gap-4">
       {/* Section Header */}
       <div className="flex items-center gap-2">
-        <Gamepad2 className="w-5 h-5 text-[#1B6EF3]" />
+        <Gamepad2 className="w-5 h-5 text-[#1C6FBF]" />
         <h2 className="text-lg font-bold text-white">Casino</h2>
       </div>
 
@@ -130,8 +130,8 @@ export default function CasinoTab() {
             className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold
                        whitespace-nowrap transition-colors duration-200 shrink-0 cursor-pointer
                        ${activeCategory === cat.id
-                         ? 'bg-[#1B6EF3] text-white'
-                         : 'bg-[#1E293B] text-[#94A3B8] hover:text-white'
+                         ? 'bg-[#1C6FBF] text-white'
+                         : 'bg-[#161B22] text-[#8B949E] hover:text-white'
                        }`}
           >
             {cat.icon}
@@ -149,8 +149,8 @@ export default function CasinoTab() {
 
       {filteredGames.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Gamepad2 className="w-10 h-10 text-[#64748B] mb-3" />
-          <p className="text-sm text-[#94A3B8]">No games found in this category</p>
+          <Gamepad2 className="w-10 h-10 text-[#6E7681] mb-3" />
+          <p className="text-sm text-[#8B949E]">No games found in this category</p>
         </div>
       )}
     </div>

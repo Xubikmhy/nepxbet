@@ -19,10 +19,13 @@ interface UIState {
   isSearchOpen: boolean;
   isBetslipOpen: boolean;
   isDepositModalOpen: boolean;
+  isWithdrawModalOpen: boolean;
   isRegisterOpen: boolean;
   isLoginOpen: boolean;
   isAccountSheetOpen: boolean;
+  selectedMatchId: string | null;
   toasts: Toast[];
+  isSimulatingLive: boolean;
 }
 
 // ─── UI Store Actions ─────────────────────────────────────────────────────────
@@ -39,6 +42,8 @@ interface UIActions {
   toggleBetslip: () => void;
   openDepositModal: () => void;
   closeDepositModal: () => void;
+  openWithdrawModal: () => void;
+  closeWithdrawModal: () => void;
   openRegister: () => void;
   closeRegister: () => void;
   openLogin: () => void;
@@ -46,8 +51,11 @@ interface UIActions {
   openAccountSheet: () => void;
   closeAccountSheet: () => void;
   toggleAccountSheet: () => void;
+  openMatchDetail: (matchId: string) => void;
+  closeMatchDetail: () => void;
   addToast: (toast: Omit<Toast, 'id'>) => void;
   removeToast: (id: string) => void;
+  setSimulatingLive: (value: boolean) => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -60,10 +68,13 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isSearchOpen: false,
   isBetslipOpen: false,
   isDepositModalOpen: false,
+  isWithdrawModalOpen: false,
   isRegisterOpen: false,
   isLoginOpen: false,
   isAccountSheetOpen: false,
+  selectedMatchId: null,
   toasts: [],
+  isSimulatingLive: false,
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -83,6 +94,9 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   openDepositModal: () => set({ isDepositModalOpen: true }),
   closeDepositModal: () => set({ isDepositModalOpen: false }),
 
+  openWithdrawModal: () => set({ isWithdrawModalOpen: true }),
+  closeWithdrawModal: () => set({ isWithdrawModalOpen: false }),
+
   openRegister: () => set({ isRegisterOpen: true }),
   closeRegister: () => set({ isRegisterOpen: false }),
 
@@ -92,6 +106,9 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   openAccountSheet: () => set({ isAccountSheetOpen: true }),
   closeAccountSheet: () => set({ isAccountSheetOpen: false }),
   toggleAccountSheet: () => set((s) => ({ isAccountSheetOpen: !s.isAccountSheetOpen })),
+
+  openMatchDetail: (matchId) => set({ selectedMatchId: matchId }),
+  closeMatchDetail: () => set({ selectedMatchId: null }),
 
   addToast: (toast) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
@@ -105,4 +122,13 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   removeToast: (id) =>
     set((s) => ({ toasts: s.toasts.filter((t) => t.id !== id) })),
+
+  setSimulatingLive: (value) => {
+    set({ isSimulatingLive: value });
+    try {
+      localStorage.setItem('nepxbet_simulate_live', JSON.stringify(value));
+    } catch {
+      // storage unavailable
+    }
+  },
 }));

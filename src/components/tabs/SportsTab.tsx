@@ -50,11 +50,11 @@ export default function SportsTab() {
         <div className="flex flex-col gap-3">
           {/* Sport Section Header */}
           <div className="flex items-center gap-2 px-1">
-            <Trophy className="w-4 h-4 text-[#1B6EF3]" />
+            <Trophy className="w-4 h-4 text-[#1C6FBF]" />
             <h3 className="text-sm font-bold text-white">
               All {activeSport.charAt(0).toUpperCase() + activeSport.slice(1)} Matches
             </h3>
-            <span className="text-[10px] font-semibold text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
+            <span className="text-[10px] font-semibold text-[#8B949E] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
               {sportMatches.length}
             </span>
           </div>
@@ -83,8 +83,8 @@ export default function SportsTab() {
       {/* Empty State */}
       {sportMatches.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Trophy className="w-10 h-10 text-[#64748B] mb-3" />
-          <p className="text-sm text-[#94A3B8]">No matches available for this sport</p>
+          <Trophy className="w-10 h-10 text-[#6E7681] mb-3" />
+          <p className="text-sm text-[#8B949E]">No matches available for this sport</p>
         </div>
       )}
     </div>

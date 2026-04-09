@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Match, Score, Outcome } from '@/types';
+import type { Match, Score, Outcome, LiveMatchData } from '@/types';
 
 // ─── Match Store State ────────────────────────────────────────────────────────
 
@@ -24,6 +24,7 @@ interface MatchActions {
   getFeaturedMatches: () => Match[];
   getMatchesBySport: (sportId: string) => Match[];
   getMatchesByLeague: (leagueId: string) => Match[];
+  updateLiveData: (matchId: string, liveData: Partial<LiveMatchData>) => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -180,4 +181,20 @@ export const useMatchStore = create<MatchState & MatchActions>()((set, get) => (
     const state = get();
     return Object.values(state.matches).filter((m) => m.leagueId === leagueId);
   },
+
+  updateLiveData: (matchId, liveData) =>
+    set((s) => {
+      const match = s.matches[matchId];
+      if (!match || !match.liveData) return s;
+
+      return {
+        matches: {
+          ...s.matches,
+          [matchId]: {
+            ...match,
+            liveData: { ...match.liveData, ...liveData },
+          },
+        },
+      };
+    }),
 }));

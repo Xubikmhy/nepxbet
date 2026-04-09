@@ -2,9 +2,10 @@
 
 import React from 'react';
 import { motion } from 'framer-motion';
-import { Tv } from 'lucide-react';
+import { Tv, ChevronRight } from 'lucide-react';
 import type { Match, Market } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
+import { useUIStore } from '@/store/useUIStore';
 import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
@@ -88,18 +89,30 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
   const isFinished = match.status === 'finished';
   const isSuspended = match.status === 'suspended';
   const hasMoreMarkets = match.marketCount > match.markets.length;
+  const openMatchDetail = useUIStore((s) => s.openMatchDetail);
 
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
 
+  const handleCardClick = (e: React.MouseEvent) => {
+    // Don't trigger if clicking odds button or more-markets button
+    const target = e.target as HTMLElement;
+    if (target.closest('.odds-btn') || target.closest('button[aria-label*="more"]')) return;
+    openMatchDetail(match.id);
+  };
+
   return (
     <motion.article
+      onClick={handleCardClick}
+      role="button"
+      tabIndex={0}
+      aria-label={`View ${matchName} details`}
+      className={cn(
+        'bg-[#161B22] rounded-lg border border-[#21262D] overflow-hidden cursor-pointer hover:border-[#30363D] transition-colors duration-150',
+        isSuspended && 'opacity-60',
+      )}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANIMATION_TIMING.normal / 1000, ...SPRING_CONFIGS.gentle }}
-      className={cn(
-        'bg-[#161B22] rounded-lg border border-[#21262D] overflow-hidden',
-        isSuspended && 'opacity-60',
-      )}
     >
       {/* ── Top Row: League + Time/Live ── */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
@@ -189,7 +202,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
           {hasMoreMarkets && (
             <button
-              className="shrink-0 flex items-center justify-center h-[40px] min-w-[40px] px-2
+              className="shrink-0 flex items-center gap-0.5 h-[40px] min-w-[40px] px-2
                          bg-[#0D1117] border border-[#21262D] rounded-md
                          text-xs font-semibold text-[#8B949E]
                          hover:bg-[#1C2333] hover:text-[#E6EDF3]
@@ -197,6 +210,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
               aria-label={`${match.marketCount - match.markets.length} more markets available`}
             >
               +{match.marketCount - match.markets.length}
+              <ChevronRight className="w-3 h-3" />
             </button>
           )}
         </div>
