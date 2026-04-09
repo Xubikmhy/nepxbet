@@ -1,0 +1,217 @@
+'use client';
+
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Tv } from 'lucide-react';
+import type { Match, Market } from '@/types';
+import OddsButton from '@/components/betting/OddsButton';
+import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
+import { cn } from '@/lib/utils';
+
+interface MatchCardProps {
+  match: Match;
+}
+
+// ─── Country Code → Flag Emoji ──────────────────────────────────────────────────
+
+function countryCodeToFlag(code: string): string {
+  if (code.length !== 2) return '🌐';
+  const offset = 127397;
+  return String.fromCodePoint(
+    ...code.toUpperCase().split('').map((c) => c.charCodeAt(0) + offset),
+  );
+}
+
+// ─── Format Start Time ─────────────────────────────────────────────────────────
+
+function formatStartTime(isoTime: string): string {
+  const date = new Date(isoTime);
+  const now = new Date();
+
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  const isTomorrow =
+    date.getDate() === tomorrow.getDate() &&
+    date.getMonth() === tomorrow.getMonth() &&
+    date.getFullYear() === tomorrow.getFullYear();
+
+  const time = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+
+  if (isToday) return `Today ${time}`;
+  if (isTomorrow) return `Tomorrow ${time}`;
+
+  return date.toLocaleDateString('en-GB', {
+    day: 'numeric',
+    month: 'short',
+  }) + ` ${time}`;
+}
+
+// ─── Get Live Display Text ─────────────────────────────────────────────────────
+
+function getLiveDisplay(match: Match): string | null {
+  if (match.status !== 'live' || !match.liveData) return null;
+
+  const { minute, period } = match.liveData;
+
+  // Football: show minute with apostrophe
+  if (period.includes('Half') && minute != null) {
+    return `${minute}'`;
+  }
+
+  // Other sports: show period
+  return period;
+}
+
+// ─── Get Primary Market ────────────────────────────────────────────────────────
+
+function getPrimaryMarket(match: Match): Market | undefined {
+  if (match.markets.length === 0) return undefined;
+  // Markets are already sorted by displayOrder from mock data
+  return match.markets[0];
+}
+
+// ─── Match Card Component ─────────────────────────────────────────────────────
+
+const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
+  const primaryMarket = getPrimaryMarket(match);
+  const liveText = getLiveDisplay(match);
+  const isLive = match.status === 'live';
+  const isFinished = match.status === 'finished';
+  const isSuspended = match.status === 'suspended';
+  const hasMoreMarkets = match.marketCount > match.markets.length;
+
+  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+
+  return (
+    <motion.article
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: ANIMATION_TIMING.normal / 1000, ...SPRING_CONFIGS.gentle }}
+      className={cn(
+        'bg-[#161B22] rounded-lg border border-[#21262D] overflow-hidden',
+        isSuspended && 'opacity-60',
+      )}
+    >
+      {/* ── Top Row: League + Time/Live ── */}
+      <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
+        <div className="flex items-center gap-1.5 min-w-0">
+          <span className="text-sm" role="img" aria-label={match.countryCode}>
+            {countryCodeToFlag(match.countryCode)}
+          </span>
+          <span className="text-xs text-[#8B949E] truncate">
+            {match.leagueName}
+          </span>
+        </div>
+
+        <div className="flex items-center gap-2 shrink-0 ml-2">
+          {match.streamAvailable && (
+            <Tv className="w-3.5 h-3.5 text-brand-primary" aria-label="Live stream available" />
+          )}
+
+          {isLive && liveText && (
+            <div className="flex items-center gap-1">
+              <span className="live-dot" />
+              <span className="text-xs font-semibold text-live tabular-nums">
+                {liveText}
+              </span>
+            </div>
+          )}
+
+          {!isLive && !isFinished && !isSuspended && (
+            <span className="text-xs text-[#6E7681]">
+              {formatStartTime(match.startTime)}
+            </span>
+          )}
+
+          {isFinished && (
+            <span className="text-xs font-medium text-[#6E7681] bg-[#0D1117] px-1.5 py-0.5 rounded">
+              FT
+            </span>
+          )}
+
+          {isSuspended && (
+            <span className="text-xs font-medium text-warning bg-[#0D1117] px-1.5 py-0.5 rounded">
+              Susp
+            </span>
+          )}
+        </div>
+      </div>
+
+      {/* ── Teams Row ── */}
+      <div className="flex items-center justify-between px-3 py-1.5">
+        <span className={cn(
+          'text-sm font-medium truncate flex-1',
+          isFinished ? 'text-[#6E7681]' : 'text-[#E6EDF3]',
+        )}>
+          {match.homeTeam.shortName}
+        </span>
+
+        {(isLive || isFinished) && (
+          <span className={cn(
+            'text-sm font-bold tabular-nums px-2 min-w-[48px] text-center',
+            isLive ? 'text-live' : 'text-[#6E7681]',
+          )}>
+            {match.score.home} - {match.score.away}
+          </span>
+        )}
+
+        <span className={cn(
+          'text-sm font-medium truncate flex-1 text-right',
+          isFinished ? 'text-[#6E7681]' : 'text-[#E6EDF3]',
+        )}>
+          {match.awayTeam.shortName}
+        </span>
+      </div>
+
+      {/* ── Odds Row ── */}
+      {primaryMarket && !isFinished && (
+        <div className="flex items-center gap-1 px-3 pb-2.5 pt-0.5">
+          <div className="flex gap-1 flex-1">
+            {primaryMarket.outcomes.map((outcome) => (
+              <OddsButton
+                key={outcome.id}
+                outcome={outcome}
+                matchId={match.id}
+                matchName={matchName}
+                marketName={primaryMarket.displayName}
+              />
+            ))}
+          </div>
+
+          {hasMoreMarkets && (
+            <button
+              className="shrink-0 flex items-center justify-center h-[40px] min-w-[40px] px-2
+                         bg-[#0D1117] border border-[#21262D] rounded-md
+                         text-xs font-semibold text-[#8B949E]
+                         hover:bg-[#1C2333] hover:text-[#E6EDF3]
+                         transition-colors duration-150 cursor-pointer"
+              aria-label={`${match.marketCount - match.markets.length} more markets available`}
+            >
+              +{match.marketCount - match.markets.length}
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* ── Finished: no odds, just show muted bar ── */}
+      {isFinished && (
+        <div className="px-3 pb-2.5">
+          <div className="flex items-center justify-center h-[40px] bg-[#0D1117] border border-[#21262D] rounded-md">
+            <span className="text-xs text-[#6E7681]">Match completed</span>
+          </div>
+        </div>
+      )}
+    </motion.article>
+  );
+});
+
+export default MatchCard;

@@ -21,6 +21,7 @@ interface UIState {
   isDepositModalOpen: boolean;
   isRegisterOpen: boolean;
   isLoginOpen: boolean;
+  isAccountSheetOpen: boolean;
   toasts: Toast[];
 }
 
@@ -42,6 +43,9 @@ interface UIActions {
   closeRegister: () => void;
   openLogin: () => void;
   closeLogin: () => void;
+  openAccountSheet: () => void;
+  closeAccountSheet: () => void;
+  toggleAccountSheet: () => void;
   addToast: (toast: Omit<Toast, 'id'>) => void;
   removeToast: (id: string) => void;
 }
@@ -58,6 +62,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isDepositModalOpen: false,
   isRegisterOpen: false,
   isLoginOpen: false,
+  isAccountSheetOpen: false,
   toasts: [],
 
   // Actions
@@ -83,6 +88,10 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   openLogin: () => set({ isLoginOpen: true }),
   closeLogin: () => set({ isLoginOpen: false }),
+
+  openAccountSheet: () => set({ isAccountSheetOpen: true }),
+  closeAccountSheet: () => set({ isAccountSheetOpen: false }),
+  toggleAccountSheet: () => set((s) => ({ isAccountSheetOpen: !s.isAccountSheetOpen })),
 
   addToast: (toast) => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;

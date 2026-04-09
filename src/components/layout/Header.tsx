@@ -1,0 +1,71 @@
+'use client';
+
+import { Search, LogIn, Wallet, User } from 'lucide-react';
+import { useUserStore } from '@/store/useUserStore';
+import { useUIStore } from '@/store/useUIStore';
+import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
+
+export default function Header() {
+  const { isAuthenticated, balance } = useUserStore();
+  const { openLogin, openDepositModal, openAccountSheet } = useUIStore();
+
+  return (
+    <header
+      className="sticky top-0 flex items-center justify-between px-4 bg-[#1B6EF3] border-b border-white/10"
+      style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky }}
+    >
+      {/* Left: Logo */}
+      <div className="flex items-center gap-1 shrink-0">
+        <span className="text-lg font-extrabold tracking-tight text-white">
+          NEPX
+        </span>
+        <span className="text-lg font-extrabold tracking-tight text-[#FFB800]">
+          BET
+        </span>
+      </div>
+
+      {/* Center: Search input */}
+      <div className="relative flex-1 max-w-[260px] mx-3">
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
+        <input
+          type="text"
+          placeholder="Search events..."
+          className="w-full h-9 pl-9 pr-4 rounded-full bg-white/10 border border-white/20 text-sm text-white placeholder:text-white/40 outline-none focus:border-white/40 focus:bg-white/15 transition-colors"
+        />
+      </div>
+
+      {/* Right: Balance / Login */}
+      <div className="flex items-center gap-2 shrink-0">
+        {isAuthenticated ? (
+          <>
+            <button
+              onClick={openDepositModal}
+              className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 transition-colors"
+              aria-label="Deposit"
+            >
+              <Wallet className="w-3.5 h-3.5 text-white/80" />
+              <span className="text-sm font-semibold text-white/80 tabular-nums">
+                ₹{balance.toLocaleString('en-IN')}
+              </span>
+            </button>
+            <button
+              onClick={openAccountSheet}
+              className="flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 transition-colors"
+              aria-label="User profile"
+            >
+              <User className="w-4 h-4 text-white" />
+            </button>
+          </>
+        ) : (
+          <button
+            onClick={openLogin}
+            className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 text-white text-sm font-semibold transition-colors"
+          >
+            <LogIn className="w-3.5 h-3.5" />
+            <span>Login</span>
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}

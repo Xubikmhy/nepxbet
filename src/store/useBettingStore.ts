@@ -1,5 +1,13 @@
 import { create } from 'zustand';
 import type { BetSelection, BetType } from '@/types';
+import {
+  addBet as addStoredBet,
+  addTransaction,
+  getBets,
+  updateBet as updateStoredBet,
+} from '@/lib/localStorage';
+import type { StoredBet } from '@/lib/localStorage';
+import { useUserStore } from './useUserStore';
 
 // ─── Betting Store State ──────────────────────────────────────────────────────
 
@@ -10,6 +18,8 @@ interface BettingState {
   globalStake: number;
   isPlacingBet: boolean;
   lastBetResult: { success: boolean; message: string } | null;
+  /** User's bet history loaded from localStorage */
+  betHistory: StoredBet[];
 }
 
 // ─── Betting Store Actions ────────────────────────────────────────────────────
@@ -25,6 +35,8 @@ interface BettingActions {
   updateSelectionOdds: (selectionId: string, newOdds: number) => void;
   suspendSelection: (selectionId: string) => void;
   clearBetResult: () => void;
+  /** Load bet history from localStorage */
+  loadBets: () => void;
 }
 
 // ─── Betting Store Getters ────────────────────────────────────────────────────
@@ -48,6 +60,7 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
     globalStake: 0,
     isPlacingBet: false,
     lastBetResult: null,
+    betHistory: [],
 
     // Actions
     addSelection: (selection) => {
@@ -127,46 +140,84 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
         return;
       }
 
+      // Check authentication and balance
+      const userState = useUserStore.getState();
+      if (!userState.isAuthenticated) {
+        set({
+          lastBetResult: { success: false, message: 'Please login to place a bet.' },
+        });
+        return;
+      }
+
+      const stakeAmount = totalStake();
+      if (stakeAmount > userState.balance) {
+        set({
+          lastBetResult: { success: false, message: 'Insufficient balance. Please deposit funds.' },
+        });
+        return;
+      }
+
       set({ isPlacingBet: true });
 
       try {
-        const payload = {
-          betType,
-          selections: selections.map((sel) => ({
-            selectionId: sel.id,
-            matchId: sel.matchId,
-            odds: sel.currentOdds,
-            stake: betType === 'accumulator' ? state.globalStake : (state.stakes[sel.id] ?? 0),
-          })),
-          totalStake: totalStake(),
-        };
+        // Simulate a small network delay for realistic UX
+        await new Promise((resolve) => setTimeout(resolve, 300));
 
-        const res = await fetch('/api/bets', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
+        // Calculate total odds
+        const totalOdds = betType === 'accumulator'
+          ? selections.reduce((acc, sel) => acc * sel.currentOdds, 1)
+          : Math.max(...selections.map((s) => s.currentOdds));
+
+        const potentialWin = betType === 'accumulator'
+          ? totalOdds * state.globalStake
+          : selections.reduce((acc, sel) => acc + sel.currentOdds * (state.stakes[sel.id] ?? 0), 0);
+
+        // Build bet selections for storage
+        const betSelections = selections.map((sel) => ({
+          matchId: sel.matchId,
+          matchName: sel.matchName,
+          marketName: sel.marketName,
+          outcomeName: sel.outcomeName,
+          odds: sel.currentOdds,
+        }));
+
+        // Store the bet in localStorage
+        const newBet = addStoredBet({
+          userId: userState.userId,
+          betType: betType as 'single' | 'accumulator',
+          selections: betSelections,
+          stakes: { ...state.stakes },
+          globalStake: state.globalStake,
+          totalStake: stakeAmount,
+          totalOdds: Math.round(totalOdds * 100) / 100,
+          potentialWin: Math.round(potentialWin * 100) / 100,
+          status: 'pending',
         });
 
-        const data = await res.json();
+        // Deduct balance
+        const newBalance = userState.balance - stakeAmount;
+        useUserStore.getState().updateBalance(newBalance);
 
-        if (res.ok && data.success) {
-          set({
-            lastBetResult: { success: true, message: data.message ?? 'Bet placed successfully!' },
-            selections: [],
-            stakes: {},
-            globalStake: 0,
-          });
-        } else {
-          set({
-            lastBetResult: {
-              success: false,
-              message: data.message ?? 'Failed to place bet. Please try again.',
-            },
-          });
-        }
+        // Create transaction
+        addTransaction({
+          userId: userState.userId,
+          type: 'bet',
+          amount: stakeAmount,
+          balanceAfter: newBalance,
+          description: `Bet placed: ${selections.length} selection${selections.length > 1 ? 's' : ''} — ₹${stakeAmount.toLocaleString('en-IN')}`,
+        });
+
+        // Add to local bet history
+        set((s) => ({
+          betHistory: [newBet, ...s.betHistory],
+          lastBetResult: { success: true, message: `Bet placed! ₹${stakeAmount.toLocaleString('en-IN')} on ${selections.length} selection${selections.length > 1 ? 's' : ''}` },
+          selections: [],
+          stakes: {},
+          globalStake: 0,
+        }));
       } catch {
         set({
-          lastBetResult: { success: false, message: 'Network error. Please try again.' },
+          lastBetResult: { success: false, message: 'Failed to place bet. Please try again.' },
         });
       } finally {
         set({ isPlacingBet: false });
@@ -199,6 +250,19 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
       })),
 
     clearBetResult: () => set({ lastBetResult: null }),
+
+    /** Load bet history from localStorage for the current user */
+    loadBets: () => {
+      const userState = useUserStore.getState();
+      if (!userState.isAuthenticated) {
+        set({ betHistory: [] });
+        return;
+      }
+      const bets = getBets(userState.userId);
+      // Sort by date descending (most recent first)
+      bets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+      set({ betHistory: bets });
+    },
 
     // Getters
     selectionCount: () => get().selections.length,

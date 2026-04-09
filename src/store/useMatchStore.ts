@@ -13,6 +13,7 @@ interface MatchState {
 
 interface MatchActions {
   setMatches: (matches: Match[]) => void;
+  loadMatches: (matches: Match[]) => void;
   addMatches: (matches: Match[]) => void;
   updateScore: (matchId: string, score: Partial<Score>) => void;
   updateOdds: (matchId: string, marketId: string, outcomeId: string, newOdds: number) => void;
@@ -51,6 +52,8 @@ export const useMatchStore = create<MatchState & MatchActions>()((set, get) => (
       featuredMatchIds: featuredIds,
     });
   },
+
+  loadMatches: (matches) => { get().setMatches(matches); },
 
   addMatches: (matches) =>
     set((s) => {

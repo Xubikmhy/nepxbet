@@ -1,0 +1,152 @@
+'use client';
+
+import { motion } from 'framer-motion';
+import { Trophy, ChevronRight, Clock } from 'lucide-react';
+import { allMatches } from '@/lib/mockData';
+import type { Match } from '@/types';
+import { SPRING_CONFIGS } from '@/lib/constants';
+
+// ─── Format time helper ─────────────────────────────────────────────────────
+
+function formatStartTime(iso: string): string {
+  const date = new Date(iso);
+  return date.toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: true,
+  });
+}
+
+function formatTimeUntil(iso: string): string {
+  const diff = new Date(iso).getTime() - Date.now();
+  const hours = Math.floor(diff / (1000 * 60 * 60));
+  const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+  if (hours > 24) return `${Math.floor(hours / 24)}d`;
+  if (hours > 0) return `${hours}h ${mins}m`;
+  return `${mins}m`;
+}
+
+// ─── Popular Match Card ─────────────────────────────────────────────────────
+
+function PopularMatchCard({ match }: { match: Match }) {
+  const primaryMarket = match.markets[0];
+  const outcomes = primaryMarket?.outcomes.slice(0, 3) ?? [];
+
+  return (
+    <motion.div
+      whileTap={{ scale: 0.98 }}
+      className="bg-[#161B22] rounded-xl p-3 border border-border-subtle hover:border-border-default transition-colors duration-150"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[10px] text-text-muted truncate max-w-[75%]">
+          {match.leagueName}
+        </span>
+        <div className="flex items-center gap-1 text-text-muted">
+          <Clock className="w-3 h-3" />
+          <span className="text-[10px] tabular-nums">
+            {formatStartTime(match.startTime)}
+          </span>
+        </div>
+      </div>
+
+      {/* Teams */}
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <span className="text-xs font-medium text-text-primary truncate">
+          {match.homeTeam.shortName}
+        </span>
+        <span className="text-[10px] text-text-muted">vs</span>
+        <span className="text-xs font-medium text-text-primary truncate text-right">
+          {match.awayTeam.shortName}
+        </span>
+      </div>
+
+      {/* Time until */}
+      <div className="flex items-center gap-1 mb-2">
+        <span className="text-[10px] text-brand-secondary font-semibold">
+          Starts in {formatTimeUntil(match.startTime)}
+        </span>
+        {match.featured && (
+          <span className="text-[8px] bg-brand-secondary/15 text-brand-secondary px-1.5 py-0.5 rounded-full font-medium">
+            Featured
+          </span>
+        )}
+      </div>
+
+      {/* Odds */}
+      <div className="flex gap-1">
+        {outcomes.map((outcome) => (
+          <button
+            key={outcome.id}
+            className={`odds-btn flex-1 !h-8 !min-w-0 !text-xs ${
+              outcome.suspended ? 'suspended' : ''
+            }`}
+          >
+            <div className="flex flex-col items-center gap-0">
+              <span className="text-[9px] text-text-muted leading-none mb-0.5">
+                {outcome.shortLabel}
+              </span>
+              <span className="font-bold leading-none">{outcome.odds.toFixed(2)}</span>
+            </div>
+          </button>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Section Component ───────────────────────────────────────────────────────
+
+export default function PopularBetsSection() {
+  const popularMatches = allMatches
+    .filter((m) => m.featured && m.status === 'upcoming')
+    .slice(0, 4);
+
+  // Fallback: if not enough featured upcoming, add some upcoming
+  const matches =
+    popularMatches.length >= 2
+      ? popularMatches
+      : [
+          ...popularMatches,
+          ...allMatches
+            .filter((m) => m.status === 'upcoming' && !m.featured)
+            .slice(0, 4 - popularMatches.length),
+        ];
+
+  return (
+    <motion.section
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, delay: 0.2 }}
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Trophy className="w-4 h-4 text-brand-secondary" />
+          <h2 className="text-sm font-bold text-text-primary">Popular Bets</h2>
+        </div>
+        <button className="flex items-center gap-0.5 text-xs text-text-secondary hover:text-brand-primary transition-colors duration-150">
+          See All
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+
+      {/* 2-column grid */}
+      <div className="grid grid-cols-2 gap-3">
+        {matches.map((match, i) => (
+          <motion.div
+            key={match.id}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{
+              ...SPRING_CONFIGS.gentle,
+              delay: i * 0.06,
+            }}
+          >
+            <PopularMatchCard match={match} />
+          </motion.div>
+        ))}
+      </div>
+    </motion.section>
+  );
+}

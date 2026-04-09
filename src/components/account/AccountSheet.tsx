@@ -1,0 +1,308 @@
+'use client';
+
+import { useCallback, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  X,
+  Wallet,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  Settings,
+  LogOut,
+  Trophy,
+  TrendingUp,
+  TrendingDown,
+  User as UserIcon,
+  Mail,
+  Calendar,
+} from 'lucide-react';
+import { useUIStore } from '@/store/useUIStore';
+import { useUserStore } from '@/store/useUserStore';
+import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
+
+// ─── Animation Variants ──────────────────────────────────────────────────────
+
+const backdropVariants = {
+  hidden: { opacity: 0 },
+  visible: { opacity: 1 },
+  exit: { opacity: 0 },
+};
+
+const sheetVariants = {
+  hidden: { y: '100%' },
+  visible: {
+    y: 0,
+    transition: {
+      type: 'spring',
+      ...SPRING_CONFIGS.smooth,
+      damping: 30,
+      stiffness: 300,
+    },
+  },
+  exit: {
+    y: '100%',
+    transition: {
+      duration: ANIMATION_TIMING.betslipClose / 1000,
+      ease: [0.32, 0.72, 0, 1],
+    },
+  },
+};
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function formatCurrency(value: number): string {
+  return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+}
+
+// ─── AccountSheet Component ─────────────────────────────────────────────────
+
+export default function AccountSheet() {
+  const isAccountSheetOpen = useUIStore((s) => s.isAccountSheetOpen);
+  const closeAccountSheet = useUIStore((s) => s.closeAccountSheet);
+  const openDepositModal = useUIStore((s) => s.openDepositModal);
+  const addToast = useUIStore((s) => s.addToast);
+
+  const isAuthenticated = useUserStore((s) => s.isAuthenticated);
+  const username = useUserStore((s) => s.username);
+  const email = useUserStore((s) => s.email);
+  const balance = useUserStore((s) => s.balance);
+  const betStats = useUserStore((s) => s.betStats);
+  const logout = useUserStore((s) => s.logout);
+  const withdraw = useUserStore((s) => s.withdraw);
+
+  // Lock body scroll when open
+  useEffect(() => {
+    if (isAccountSheetOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => {
+      document.body.style.overflow = '';
+    };
+  }, [isAccountSheetOpen]);
+
+  const handleBackdropClick = useCallback(
+    (e: React.MouseEvent) => {
+      if (e.target === e.currentTarget) closeAccountSheet();
+    },
+    [closeAccountSheet]
+  );
+
+  const handleDeposit = useCallback(() => {
+    closeAccountSheet();
+    setTimeout(openDepositModal, 200);
+  }, [closeAccountSheet, openDepositModal]);
+
+  const handleWithdraw = useCallback(() => {
+    closeAccountSheet();
+    addToast({ type: 'info', title: 'Withdrawal', message: 'Withdrawal feature coming soon!' });
+  }, [closeAccountSheet, addToast]);
+
+  const handleSettings = useCallback(() => {
+    closeAccountSheet();
+    addToast({ type: 'info', title: 'Settings', message: 'Settings page coming soon!' });
+  }, [closeAccountSheet, addToast]);
+
+  const handleLogout = useCallback(() => {
+    closeAccountSheet();
+    logout();
+    addToast({ type: 'success', title: 'Logged Out', message: 'You have been signed out' });
+  }, [closeAccountSheet, logout, addToast]);
+
+  const winRate = betStats.totalBets > 0
+    ? ((betStats.won / betStats.totalBets) * 100).toFixed(1)
+    : '0.0';
+
+  return (
+    <AnimatePresence>
+      {isAccountSheetOpen && isAuthenticated && (
+        <div className="fixed inset-0" style={{ zIndex: Z_INDEX.modal }}>
+          {/* Backdrop */}
+          <motion.div
+            variants={backdropVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            transition={{ duration: ANIMATION_TIMING.betslipOpen / 1000 }}
+            className="absolute inset-0 bg-black/70"
+            onClick={handleBackdropClick}
+            aria-hidden="true"
+          />
+
+          {/* Sheet */}
+          <motion.div
+            variants={sheetVariants}
+            initial="hidden"
+            animate="visible"
+            exit="exit"
+            className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
+            style={{ maxWidth: '28rem', background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Account"
+          >
+            {/* Drag Handle */}
+            <div className="flex justify-center pt-3 pb-1 flex-shrink-0">
+              <div className="w-10 h-1 rounded-full bg-white/20" />
+            </div>
+
+            {/* Close button */}
+            <div className="flex justify-end px-4 pb-1 flex-shrink-0">
+              <button
+                onClick={closeAccountSheet}
+                className="flex items-center justify-center w-8 h-8 rounded-full text-white/50 hover:text-white hover:bg-white/10 transition-colors"
+                aria-label="Close"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {/* Scrollable Content */}
+            <div className="overflow-y-auto overscroll-contain px-6 pb-8 pt-2 max-h-[85vh]">
+              {/* User Profile Section */}
+              <div className="flex items-center gap-3">
+                <div
+                  className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0"
+                  style={{ background: 'rgba(27,110,243,0.15)' }}
+                >
+                  <UserIcon className="h-7 w-7" style={{ color: '#1B6EF3' }} />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h2 className="text-lg font-bold text-white truncate">{username}</h2>
+                  <div className="flex items-center gap-1.5 mt-0.5">
+                    <Mail className="h-3 w-3 text-[#64748B]" />
+                    <p className="text-xs text-[#94A3B8] truncate">{email}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Balance Card */}
+              <div
+                className="mt-5 rounded-xl p-4"
+                style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+              >
+                <div className="flex items-center gap-2 mb-1">
+                  <Wallet className="h-4 w-4 text-[#94A3B8]" />
+                  <span className="text-xs text-[#94A3B8]">Total Balance</span>
+                </div>
+                <p className="text-2xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
+              </div>
+
+              {/* Quick Actions */}
+              <div className="grid grid-cols-2 gap-3 mt-4">
+                <button
+                  onClick={handleDeposit}
+                  className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                  style={{
+                    background: 'rgba(27,110,243,0.1)',
+                    border: '1px solid rgba(27,110,243,0.3)',
+                    color: '#1B6EF3',
+                  }}
+                >
+                  <ArrowDownToLine className="h-4 w-4" />
+                  Deposit
+                </button>
+                <button
+                  onClick={handleWithdraw}
+                  className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                  style={{
+                    background: 'rgba(255,107,0,0.1)',
+                    border: '1px solid rgba(255,107,0,0.3)',
+                    color: '#FF6B00',
+                  }}
+                >
+                  <ArrowUpFromLine className="h-4 w-4" />
+                  Withdraw
+                </button>
+              </div>
+
+              {/* Bet Statistics */}
+              <div className="mt-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <Trophy className="h-4 w-4 text-[#94A3B8]" />
+                  <p className="text-sm font-semibold text-white">Bet Statistics</p>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  {/* Total Bets */}
+                  <div
+                    className="rounded-xl p-3 text-center"
+                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                  >
+                    <p className="text-lg font-bold text-white tabular-nums">{betStats.totalBets}</p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Total Bets</p>
+                  </div>
+
+                  {/* Won */}
+                  <div
+                    className="rounded-xl p-3 text-center"
+                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                  >
+                    <div className="flex items-center justify-center gap-1">
+                      <TrendingUp className="h-3 w-3 text-green-400" />
+                      <p className="text-lg font-bold text-green-400 tabular-nums">{betStats.won}</p>
+                    </div>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Won</p>
+                  </div>
+
+                  {/* Lost */}
+                  <div
+                    className="rounded-xl p-3 text-center"
+                    style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                  >
+                    <div className="flex items-center justify-center gap-1">
+                      <TrendingDown className="h-3 w-3 text-red-400" />
+                      <p className="text-lg font-bold text-red-400 tabular-nums">{betStats.lost}</p>
+                    </div>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Lost</p>
+                  </div>
+                </div>
+
+                {/* Additional Stats Row */}
+                <div
+                  className="mt-2 rounded-xl p-3 grid grid-cols-2 gap-4"
+                  style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                >
+                  <div>
+                    <p className="text-[10px] text-[#64748B]">Win Rate</p>
+                    <p className="text-sm font-semibold text-white tabular-nums">{winRate}%</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] text-[#64748B]">Total Staked</p>
+                    <p className="text-sm font-semibold text-white tabular-nums">{formatCurrency(betStats.totalStaked)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Settings & Logout */}
+              <div className="mt-5 space-y-2">
+                <button
+                  onClick={handleSettings}
+                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#94A3B8] hover:text-white hover:bg-white/5 transition-all"
+                  style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.05)' }}
+                >
+                  <Settings className="h-4 w-4" />
+                  Settings
+                </button>
+
+                <button
+                  onClick={handleLogout}
+                  className="w-full h-11 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid #EF4444',
+                    color: '#EF4444',
+                  }}
+                >
+                  <LogOut className="h-4 w-4" />
+                  Logout
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        </div>
+      )}
+    </AnimatePresence>
+  );
+}

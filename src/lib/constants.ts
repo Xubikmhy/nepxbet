@@ -1,8 +1,8 @@
 // ─── Layout Constants ─────────────────────────────────────────────────────────
 
-export const HEADER_HEIGHT = 52;
-export const SPORTS_NAV_HEIGHT = 44;
-export const BOTTOM_NAV_HEIGHT = 60;
+export const HEADER_HEIGHT = 48;
+export const SPORTS_NAV_HEIGHT = 40;
+export const BOTTOM_NAV_HEIGHT = 56;
 export const BETSLIP_HANDLE = 4;
 
 // ─── Component Dimensions ─────────────────────────────────────────────────────
