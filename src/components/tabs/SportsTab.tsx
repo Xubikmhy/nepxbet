@@ -32,9 +32,12 @@ function groupByLeague(matches: Match[]): Record<string, Match[]> {
 
 export default function SportsTab() {
   const activeSport = useUIStore((s) => s.activeSport);
-  const getMatchesBySport = useMatchStore((s) => s.getMatchesBySport);
+  const matches = useMatchStore((s) => s.matches);
 
-  const sportMatches = useMemo(() => getMatchesBySport(activeSport), [getMatchesBySport, activeSport]);
+  // Derive matches from the raw store object so React re-renders when matches load
+  const sportMatches = useMemo(() => {
+    return Object.values(matches).filter((m) => m.sportId === activeSport);
+  }, [matches, activeSport]);
   const leagueGroups = useMemo(() => groupByLeague(sportMatches), [sportMatches]);
 
   return (

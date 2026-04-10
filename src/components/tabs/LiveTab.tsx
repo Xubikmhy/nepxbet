@@ -45,9 +45,13 @@ function groupByLeague(matches: Match[]): Record<string, Match[]> {
 // ─── Live Tab Component ─────────────────────────────────────────────────────
 
 export default function LiveTab() {
-  const getLiveMatches = useMatchStore((s) => s.getLiveMatches);
+  const matches = useMatchStore((s) => s.matches);
+  const liveMatchIds = useMatchStore((s) => s.liveMatchIds);
 
-  const liveMatches = useMemo(() => getLiveMatches(), [getLiveMatches]);
+  const liveMatches = useMemo(
+    () => liveMatchIds.map((id) => matches[id]).filter(Boolean) as Match[],
+    [matches, liveMatchIds]
+  );
   const sportGroups = useMemo(() => groupBySport(liveMatches), [liveMatches]);
 
   const totalLive = liveMatches.length;
