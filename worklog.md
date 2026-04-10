@@ -958,3 +958,82 @@ Rewrote ResultsSection.tsx and ExpressOfDay.tsx to match updated design specific
 - All components use `'use client'` directive
 - Data sourced from `useMatchStore` (ResultsSection) and `allMatches` from mockData (ExpressOfDay)
 - Both components follow the Nepxbet dark design system with exact hex colors from spec
+
+---
+Task ID: ui-store-layout
+Agent: fullstack-developer
+Task: UI Store matchFilter state + layout updates (SportsNav, HeroBannerSlider, SportsTab, QuickAccessGrid, FloatingBetslipButton)
+
+Work Log:
+- Verified useUIStore.ts already has matchFilter state, setMatchFilter action, and MatchFilter import ✅
+- Verified HeroBannerSlider.tsx dots already positioned with absolute bottom-3 inside relative section ✅
+- Verified SportsNav.tsx active state already has bg-[#1C6FBF]/10 ✅
+- Verified SportsTab.tsx already has gap-0, matchFilter-based filtering, and filter pill with clear button ✅
+- Added Virtuals "Coming Soon" toast handler in QuickAccessGrid.tsx handleQuickAccess switch
+- Updated FloatingBetslipButton in page.tsx from plain button to motion.button with scale enter/exit animations
+- Wrapped FloatingBetslipButton with AnimatePresence in page.tsx JSX
+- Updated button styling to pill shape with inline gold badge instead of absolute-positioned badge
+
+Stage Summary:
+- 4 of 6 items already implemented from previous tasks; 2 changes applied
+- QuickAccessGrid: Virtuals button now shows "Coming soon" info toast
+- FloatingBetslipButton: upgraded to Framer Motion with scale animation + AnimatePresence wrapper
+- `bun run lint` — 0 errors, 0 warnings
+
+---
+## Task: Build Agent Dashboard Tab
+**Date**: 2025-07-15
+**Agent**: fullstack-developer
+
+### Summary
+Built the complete Agent Dashboard component (`AgentTab.tsx`) for the Nepxbet sportsbook's 3-tier RBAC system. The component provides agents with a full management interface including stats overview, pending top-up request handling with screenshot viewing, player management with inline top-up, and player creation. Wired it into the main page tab router.
+
+### Files Created
+
+1. **`src/components/tabs/AgentTab.tsx`** — Agent management dashboard (~560 lines)
+   - **ScreenshotModal sub-component**: Full-screen modal overlay with backdrop blur for viewing payment screenshots (base64 data URLs). Close via backdrop click or X button.
+   - **Agent Stats Overview** (3 cards in grid-cols-3):
+     - My Balance (Wallet icon, gold #FFB800 amount)
+     - Total Players (Users icon, white count)
+     - Pending Requests (Clock icon, red accent border + red text when > 0)
+     - Cards use bg-[#1E293B] with border-white/5 and staggered Framer Motion entry
+   - **Pending Top-Up Requests Section**:
+     - Header with Clock icon (gold), count badge (red bg), and Refresh button
+     - Each request card: player avatar + name, formatted date, amount (gold), payment method badge
+     - Screenshot thumbnail (h-24) with hover overlay (Eye icon) → opens ScreenshotModal
+     - Approve button (emerald bg) calls `approveTopUpRequest`, shows success toast, refreshes list
+     - Reject button (red outline) toggles inline reason input with AnimatePresence expand
+     - Reject flow: text input + Confirm button + Cancel button; Enter key submits
+     - Empty state: Clock icon + "No pending requests"
+   - **My Players Section**:
+     - Header with Users icon (blue), count badge, "+ Create Player" button (blue bg)
+     - Grid of player cards (grid-cols-1 sm:grid-cols-2): avatar initial, username, join date, balance (gold)
+     - Quick Top-Up button (blue/10 outline) toggles inline amount input with ₹ prefix
+     - Top-up: numeric input + Check confirm button + X cancel; Enter key submits
+     - Calls `topUpPlayerByAgent`, shows toast, refreshes data
+     - Empty state when no players
+   - **Create Player Form** (inline, toggleable with AnimatePresence height animation):
+     - Username, Email, Password inputs with validation error messages
+     - Validation: min 3 chars for username/password, valid email required
+     - Create button (emerald) + Cancel button
+     - Calls `createPlayer`, shows toast, resets form, hides form
+   - **Role guard**: Shows "Agent access required" message if user is not AGENT role
+   - All localStorage operations via `src/lib/localStorage` (no API)
+   - Uses `useUserStore` for userId, role, balance, refreshTopUpRequests
+   - Uses `useUIStore` for addToast
+   - All buttons use `btn-press` class for native mobile press feel
+   - Staggered Framer Motion animations for cards and list items
+   - tabular-nums for all numeric displays
+   - Mobile-first responsive design
+
+### Files Modified
+
+2. **`src/app/page.tsx`** — Added AgentTab to tab router
+   - Import already present from previous task
+   - Added `case 'agent': return <AgentTab />;` in TabContent switch (between 'my-bets' and 'admin')
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- `npx tsc --noEmit` — 0 errors in AgentTab.tsx (pre-existing errors in other files unchanged)
+- Component renders when `activeTab === 'agent'`
+- Follows existing dark theme: #0F172A base, #1E293B surface, #1C6FBF brand blue, #FFB800 gold

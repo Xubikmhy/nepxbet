@@ -26,7 +26,7 @@ export default function AppShell({ children }: AppShellProps) {
       <main
         className="flex-1"
         style={{
-          paddingTop: `${TOP_OFFSET}px`,
+          paddingTop: 0,
           paddingBottom: `${BOTTOM_OFFSET}px`,
         }}
       >

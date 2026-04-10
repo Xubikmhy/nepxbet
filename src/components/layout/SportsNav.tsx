@@ -106,7 +106,7 @@ export default function SportsNav() {
                 text-sm font-medium whitespace-nowrap shrink-0
                 transition-all duration-200 btn-press cursor-pointer
                 ${isActive
-                  ? 'text-[#1C6FBF]'
+                  ? 'text-[#1C6FBF] bg-[#1C6FBF]/10'
                   : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'
                 }
               `}

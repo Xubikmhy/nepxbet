@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
+import { useUIStore } from '@/store/useUIStore';
 import { SportId } from '@/types';
 import { SPORTS_CATEGORIES } from '@/lib/constants';
 
@@ -98,10 +99,20 @@ const itemVariants = {
   }),
 };
 
+// ─── Map quick-access labels to sport slugs ─────────────────────────────────
+
+const LABEL_TO_SPORT_SLUG: Record<string, string> = {
+  Cricket: 'cricket',
+  Football: 'football',
+  Tennis: 'tennis',
+  Basketball: 'basketball',
+};
+
 export default function QuickAccessGrid() {
   const matchesMap = useMatchStore((s) => s.matches);
   const liveMatchIds = useMatchStore((s) => s.liveMatchIds);
   const featuredIds = useMatchStore((s) => s.featuredMatchIds);
+  const { setActiveTab, setMatchFilter, setActiveSport, addToast } = useUIStore();
 
   const allMatches = useMemo(
     () => Object.values(matchesMap),
@@ -132,6 +143,41 @@ export default function QuickAccessGrid() {
     return counts;
   }, [allMatches, liveMatchIds, featuredIds]);
 
+  const handleQuickAccess = (label: string) => {
+    switch (label) {
+      case 'Live':
+        setActiveTab('live');
+        break;
+      case 'Popular':
+        setMatchFilter('popular');
+        setActiveTab('sports');
+        break;
+      case 'High Odds':
+        setMatchFilter('high-odds');
+        setActiveTab('sports');
+        break;
+      case 'Casino':
+        setActiveTab('casino');
+        break;
+      case 'Results':
+        setMatchFilter('all');
+        addToast({ type: 'info', title: 'Coming soon', message: 'Results feature is under development.' });
+        break;
+      case 'Virtuals':
+        addToast({ type: 'info', title: 'Coming soon', message: 'Virtuals feature is under development.' });
+        break;
+      default: {
+        const slug = LABEL_TO_SPORT_SLUG[label];
+        if (slug) {
+          setActiveSport(slug);
+          setActiveTab('sports');
+          setMatchFilter('all');
+        }
+        break;
+      }
+    }
+  };
+
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
@@ -150,6 +196,7 @@ export default function QuickAccessGrid() {
               initial="hidden"
               animate="visible"
               whileTap={{ scale: 0.95 }}
+              onClick={() => handleQuickAccess(item.label)}
               className="relative flex flex-col items-center gap-1.5 rounded-xl bg-[#1E293B] p-2.5 sm:p-3 hover:bg-[#334155] transition-colors duration-150 overflow-hidden cursor-pointer"
               aria-label={item.label}
             >

@@ -7,6 +7,7 @@ import {
   XCircle,
   AlertTriangle,
   Info,
+  ShoppingCart,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import LoginModal from '@/components/auth/LoginModal';
@@ -23,7 +24,10 @@ import LiveTab from '@/components/tabs/LiveTab';
 import CasinoTab from '@/components/tabs/CasinoTab';
 import PromotionsTab from '@/components/tabs/PromotionsTab';
 import MyBetsTab from '@/components/tabs/MyBetsTab';
+import AgentTab from '@/components/tabs/AgentTab';
+import SuperAdminTab from '@/components/tabs/SuperAdminTab';
 import { useMatchStore } from '@/store/useMatchStore';
+import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { allMatches } from '@/lib/mockData';
@@ -108,9 +112,39 @@ function TabContent({ activeTab }: { activeTab: ActiveTab }) {
       return <PromotionsTab />;
     case 'my-bets':
       return <MyBetsTab />;
+    case 'agent':
+      return <AgentTab />;
+    case 'admin':
+      return <SuperAdminTab />;
     default:
       return <SportsTab />;
   }
+}
+
+// ─── Floating Betslip Button ───────────────────────────────────────────────
+
+function FloatingBetslipButton() {
+  const selectionCount = useBettingStore((s) => s.selections.length);
+  const isBetslipOpen = useUIStore((s) => s.isBetslipOpen);
+  const openBetslip = useUIStore((s) => s.openBetslip);
+
+  if (selectionCount === 0 || isBetslipOpen) return null;
+
+  return (
+    <motion.button
+      onClick={openBetslip}
+      initial={{ scale: 0 }}
+      animate={{ scale: 1 }}
+      exit={{ scale: 0 }}
+      className="fixed bottom-[72px] right-4 z-[80] flex items-center gap-2 h-12 px-4 rounded-full bg-[#1C6FBF] text-white font-semibold shadow-lg shadow-[#1C6FBF]/30 btn-press cursor-pointer"
+      aria-label={`Open betslip (${selectionCount} selections)`}
+    >
+      <ShoppingCart className="w-5 h-5" />
+      <span className="bg-[#FFB800] text-black text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+        {selectionCount > 99 ? '99+' : selectionCount}
+      </span>
+    </motion.button>
+  );
 }
 
 // ─── Main Page ──────────────────────────────────────────────────────────────
@@ -155,6 +189,9 @@ export default function Home() {
       <MatchDetail />
       <NotificationCenter />
       <ToastContainer />
+      <AnimatePresence>
+        <FloatingBetslipButton />
+      </AnimatePresence>
     </>
   );
 }

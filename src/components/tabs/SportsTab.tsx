@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Trophy } from 'lucide-react';
+import { Trophy, X } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useUIStore } from '@/store/useUIStore';
 import MatchCard from '@/components/betting/MatchCard';
@@ -32,16 +32,37 @@ function groupByLeague(matches: Match[]): Record<string, Match[]> {
 
 export default function SportsTab() {
   const activeSport = useUIStore((s) => s.activeSport);
+  const matchFilter = useUIStore((s) => s.matchFilter);
+  const setMatchFilter = useUIStore((s) => s.setMatchFilter);
   const matches = useMatchStore((s) => s.matches);
 
   // Derive matches from the raw store object so React re-renders when matches load
   const sportMatches = useMemo(() => {
-    return Object.values(matches).filter((m) => m.sportId === activeSport);
-  }, [matches, activeSport]);
+    const base = Object.values(matches).filter((m) => m.sportId === activeSport);
+    // Apply match filter
+    switch (matchFilter) {
+      case 'live':
+        return base.filter((m) => m.status === 'live');
+      case 'popular':
+        return base.filter((m) => m.featured === true);
+      case 'high-odds':
+        return base.filter((m) =>
+          m.markets.some((market) =>
+            market.outcomes.some((o) => o.odds >= 5.0 && !o.suspended)
+          )
+        );
+      default:
+        return base;
+    }
+  }, [matches, activeSport, matchFilter]);
   const leagueGroups = useMemo(() => groupByLeague(sportMatches), [sportMatches]);
 
+  const filterLabel = matchFilter !== 'all'
+    ? { live: '🔍 Showing Live matches only', popular: '🔍 Showing Popular matches only', 'high-odds': '🔍 Showing High Odds matches only' }[matchFilter]
+    : null;
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-0">
       {/* Home Sections */}
       <HeroBannerSlider banners={promoBanners} />
       <QuickAccessGrid />
@@ -65,6 +86,22 @@ export default function SportsTab() {
               {sportMatches.length}
             </span>
           </div>
+
+          {/* Filter indicator pill */}
+          {filterLabel && (
+            <div className="flex items-center gap-2 px-1">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FFB800] bg-[#FFB800]/10 border border-[#FFB800]/20 px-3 py-1.5 rounded-full">
+                {filterLabel}
+                <button
+                  onClick={() => setMatchFilter('all')}
+                  className="hover:text-white transition-colors cursor-pointer"
+                  aria-label="Clear filter"
+                >
+                  <X className="w-3 h-3" />
+                </button>
+              </span>
+            </div>
+          )}
 
           {/* Leagues */}
           {Object.entries(leagueGroups).map(([leagueId, leagueMatches]) => {

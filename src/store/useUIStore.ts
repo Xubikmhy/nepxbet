@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { ActiveTab } from '@/types';
+import type { ActiveTab, MatchFilter } from '@/types';
 
 // ─── Toast Types ──────────────────────────────────────────────────────────────
 
@@ -27,6 +27,7 @@ interface UIState {
   selectedMatchId: string | null;
   toasts: Toast[];
   isSimulatingLive: boolean;
+  matchFilter: MatchFilter;
 }
 
 // ─── UI Store Actions ─────────────────────────────────────────────────────────
@@ -59,6 +60,7 @@ interface UIActions {
   addToast: (toast: Omit<Toast, 'id'>) => void;
   removeToast: (id: string) => void;
   setSimulatingLive: (value: boolean) => void;
+  setMatchFilter: (filter: MatchFilter) => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -79,6 +81,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   selectedMatchId: null,
   toasts: [],
   isSimulatingLive: false,
+  matchFilter: 'all' as MatchFilter,
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -138,4 +141,6 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
       // storage unavailable
     }
   },
+
+  setMatchFilter: (filter) => set({ matchFilter: filter }),
 }));

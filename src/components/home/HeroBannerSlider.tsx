@@ -79,9 +79,9 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
         </div>
       </div>
 
-      {/* Dot indicators */}
+      {/* Dot indicators (overlaid at bottom of banner) */}
       {banners.length > 1 && (
-        <div className="flex items-center justify-center gap-1.5 mt-3">
+        <div className="absolute bottom-3 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
           {banners.map((_, index) => (
             <button
               key={index}
@@ -89,8 +89,8 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
               aria-label={`Go to slide ${index + 1}`}
               className={`transition-all duration-300 rounded-full ${
                 index === selectedIndex
-                  ? 'w-5 h-1.5 bg-brand-primary'
-                  : 'w-1.5 h-1.5 bg-[#475569] hover:bg-[#94A3B8]'
+                  ? 'w-5 h-1.5 bg-[#1C6FBF]'
+                  : 'w-1.5 h-1.5 bg-white/40 hover:bg-white/70'
               }`}
             />
           ))}

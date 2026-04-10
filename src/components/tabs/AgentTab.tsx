@@ -1,0 +1,683 @@
+'use client';
+
+import { useState, useMemo, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Users,
+  Wallet,
+  Clock,
+  Plus,
+  Check,
+  X,
+  Eye,
+  Image,
+  UserPlus,
+  AlertTriangle,
+} from 'lucide-react';
+import { useUserStore } from '@/store/useUserStore';
+import { useUIStore } from '@/store/useUIStore';
+import {
+  getPlayersByAgent,
+  createPlayer,
+  topUpPlayerByAgent,
+  getTopUpRequests,
+  approveTopUpRequest,
+  rejectTopUpRequest,
+} from '@/lib/localStorage';
+import type { StoredUser, TopUpRequest } from '@/lib/localStorage';
+
+// ─── Animation Variants ──────────────────────────────────────────────────────
+
+const staggerContainer = {
+  animate: { transition: { staggerChildren: 0.06 } },
+};
+
+const itemVariant = {
+  initial: { opacity: 0, y: 10 },
+  animate: { opacity: 1, y: 0 },
+};
+
+// ─── Screenshot Modal ────────────────────────────────────────────────────────
+
+function ScreenshotModal({
+  dataUrl,
+  onClose,
+}: {
+  dataUrl: string;
+  onClose: () => void;
+}) {
+  return (
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.2 }}
+      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+      onClick={onClose}
+    >
+      {/* Backdrop */}
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" />
+
+      {/* Image */}
+      <motion.div
+        initial={{ scale: 0.9, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        exit={{ scale: 0.9, opacity: 0 }}
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="relative max-w-lg w-full max-h-[80vh] rounded-2xl overflow-hidden border border-white/10"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Close button */}
+        <button
+          onClick={onClose}
+          className="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-black/60 flex items-center justify-center text-white hover:bg-black/80 transition-colors cursor-pointer"
+          aria-label="Close screenshot"
+        >
+          <X className="w-4 h-4" />
+        </button>
+
+        {/* Screenshot */}
+        <img
+          src={dataUrl}
+          alt="Payment screenshot"
+          className="w-full h-full object-contain"
+        />
+      </motion.div>
+    </motion.div>
+  );
+}
+
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+function formatCurrency(amount: number): string {
+  return `₹${amount.toLocaleString('en-IN')}`;
+}
+
+function formatDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+// ─── Main Component ──────────────────────────────────────────────────────────
+
+export default function AgentTab() {
+  const userId = useUserStore((s) => s.userId);
+  const role = useUserStore((s) => s.role);
+  const balance = useUserStore((s) => s.balance);
+  const refreshTopUpRequests = useUserStore((s) => s.refreshTopUpRequests);
+  const addToast = useUIStore((s) => s.addToast);
+
+  // Local UI state
+  const [players, setPlayers] = useState<StoredUser[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<TopUpRequest[]>([]);
+  const [showCreateForm, setShowCreateForm] = useState(false);
+  const [topUpTargetId, setTopUpTargetId] = useState<string | null>(null);
+  const [topUpAmount, setTopUpAmount] = useState('');
+  const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
+  const [screenshotModalUrl, setScreenshotModalUrl] = useState<string | null>(null);
+
+  // Create player form
+  const [newUsername, setNewUsername] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // ── Data Loading ──
+  const loadData = useCallback(() => {
+    if (userId) {
+      setPlayers(getPlayersByAgent(userId));
+      setPendingRequests(getTopUpRequests(userId).filter((r) => r.status === 'PENDING'));
+    }
+  }, [userId]);
+
+  // Load on mount
+  useState(() => {
+    loadData();
+  });
+
+  // Re-derive pending count from store for reactive updates
+  const pendingCount = pendingRequests.length;
+
+  // ── Handlers ──
+
+  const handleApprove = useCallback(
+    (requestId: string) => {
+      const result = approveTopUpRequest(requestId);
+      if (result.success) {
+        addToast({ type: 'success', title: 'Approved', message: result.message });
+        loadData();
+        refreshTopUpRequests();
+      } else {
+        addToast({ type: 'error', title: 'Error', message: result.message });
+      }
+    },
+    [addToast, loadData, refreshTopUpRequests],
+  );
+
+  const handleReject = useCallback(
+    (requestId: string) => {
+      const reason = rejectReasons[requestId] || '';
+      const result = rejectTopUpRequest(requestId, reason);
+      if (result.success) {
+        addToast({ type: 'info', title: 'Rejected', message: result.message });
+        setRejectReasons((prev) => {
+          const next = { ...prev };
+          delete next[requestId];
+          return next;
+        });
+        loadData();
+        refreshTopUpRequests();
+      } else {
+        addToast({ type: 'error', title: 'Error', message: result.message });
+      }
+    },
+    [addToast, rejectReasons, loadData, refreshTopUpRequests],
+  );
+
+  const handleTopUp = useCallback(
+    (playerId: string) => {
+      const amount = parseFloat(topUpAmount);
+      if (isNaN(amount) || amount <= 0) {
+        addToast({ type: 'error', title: 'Invalid amount', message: 'Enter a valid amount' });
+        return;
+      }
+      const result = topUpPlayerByAgent(userId, playerId, amount);
+      if (result.success) {
+        addToast({ type: 'success', title: 'Top-up successful', message: result.message });
+        setTopUpTargetId(null);
+        setTopUpAmount('');
+        loadData();
+      } else {
+        addToast({ type: 'error', title: 'Top-up failed', message: result.message });
+      }
+    },
+    [userId, topUpAmount, addToast, loadData],
+  );
+
+  const handleCreatePlayer = useCallback(() => {
+    const errors: Record<string, string> = {};
+
+    if (!newUsername.trim() || newUsername.trim().length < 3) {
+      errors.username = 'Username must be at least 3 characters';
+    }
+    if (!newEmail.trim() || !newEmail.trim().includes('@')) {
+      errors.email = 'Valid email is required';
+    }
+    if (!newPassword || newPassword.length < 3) {
+      errors.password = 'Password must be at least 3 characters';
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFormErrors(errors);
+      return;
+    }
+
+    try {
+      createPlayer(
+        { username: newUsername.trim(), email: newEmail.trim(), password: newPassword },
+        userId,
+      );
+      addToast({ type: 'success', title: 'Player created', message: `${newUsername.trim()} has been added` });
+      setNewUsername('');
+      setNewEmail('');
+      setNewPassword('');
+      setFormErrors({});
+      setShowCreateForm(false);
+      loadData();
+    } catch {
+      addToast({ type: 'error', title: 'Creation failed', message: 'Could not create player' });
+    }
+  }, [newUsername, newEmail, newPassword, userId, addToast, loadData]);
+
+  // ── Not an agent guard ──
+  if (role !== 'AGENT') {
+    return (
+      <div className="flex flex-col items-center justify-center py-16 text-center px-4">
+        <AlertTriangle className="w-12 h-12 text-[#64748B] mb-4" />
+        <p className="text-sm font-medium text-[#94A3B8]">Agent access required</p>
+        <p className="text-xs text-[#64748B] mt-1">Please log in as an agent to view this dashboard</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-5 pb-6">
+      {/* ── Stats Overview ───────────────────────────────────────────────── */}
+      <motion.div
+        className="grid grid-cols-3 gap-3"
+        variants={staggerContainer}
+        initial="initial"
+        animate="animate"
+      >
+        {/* My Balance */}
+        <motion.div
+          variants={itemVariant}
+          className="bg-[#1E293B] rounded-xl p-3 flex flex-col items-center gap-1.5 border border-white/5"
+        >
+          <Wallet className="w-5 h-5 text-[#1C6FBF]" />
+          <span className="text-[10px] text-[#94A3B8] font-medium uppercase tracking-wide">Balance</span>
+          <span className="text-sm font-bold text-[#FFB800] tabular-nums">
+            {formatCurrency(balance)}
+          </span>
+        </motion.div>
+
+        {/* Total Players */}
+        <motion.div
+          variants={itemVariant}
+          className="bg-[#1E293B] rounded-xl p-3 flex flex-col items-center gap-1.5 border border-white/5"
+        >
+          <Users className="w-5 h-5 text-[#1C6FBF]" />
+          <span className="text-[10px] text-[#94A3B8] font-medium uppercase tracking-wide">Players</span>
+          <span className="text-sm font-bold text-white tabular-nums">{players.length}</span>
+        </motion.div>
+
+        {/* Pending Requests */}
+        <motion.div
+          variants={itemVariant}
+          className={`bg-[#1E293B] rounded-xl p-3 flex flex-col items-center gap-1.5 border ${
+            pendingCount > 0 ? 'border-red-500/30' : 'border-white/5'
+          }`}
+        >
+          <Clock className={`w-5 h-5 ${pendingCount > 0 ? 'text-red-400' : 'text-[#1C6FBF]'}`} />
+          <span className="text-[10px] text-[#94A3B8] font-medium uppercase tracking-wide">Pending</span>
+          <span
+            className={`text-sm font-bold tabular-nums ${
+              pendingCount > 0 ? 'text-red-400' : 'text-white'
+            }`}
+          >
+            {pendingCount}
+          </span>
+        </motion.div>
+      </motion.div>
+
+      {/* ── Pending Top-Up Requests ──────────────────────────────────────── */}
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <Clock className="w-4 h-4 text-[#FFB800]" />
+            <h2 className="text-sm font-bold text-white">Pending Top-Up Requests</h2>
+            {pendingCount > 0 && (
+              <span className="text-[10px] font-bold text-white bg-red-500 px-1.5 py-0.5 rounded-full tabular-nums">
+                {pendingCount}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={loadData}
+            className="text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+          >
+            Refresh
+          </button>
+        </div>
+
+        {pendingRequests.length === 0 ? (
+          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-8 flex flex-col items-center text-center">
+            <Clock className="w-8 h-8 text-[#64748B] mb-2" />
+            <p className="text-xs text-[#64748B]">No pending requests</p>
+          </div>
+        ) : (
+          <motion.div
+            className="flex flex-col gap-3"
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+          >
+            {pendingRequests.map((req) => (
+              <motion.div
+                key={req.id}
+                variants={itemVariant}
+                layout
+                className="bg-[#1E293B] rounded-xl border border-white/5 p-4 flex flex-col gap-3"
+              >
+                {/* Player name + date */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-8 h-8 rounded-full bg-[#1C6FBF]/20 flex items-center justify-center">
+                      <Users className="w-4 h-4 text-[#1C6FBF]" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-white">{req.playerName}</p>
+                      <p className="text-[10px] text-[#64748B]">{formatDateTime(req.createdAt)}</p>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-[#FFB800] tabular-nums">
+                    {formatCurrency(req.amount)}
+                  </span>
+                </div>
+
+                {/* Method */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-medium text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full">
+                    {req.method}
+                  </span>
+                </div>
+
+                {/* Screenshot thumbnail */}
+                {req.screenshotDataUrl && (
+                  <button
+                    onClick={() => setScreenshotModalUrl(req.screenshotDataUrl)}
+                    className="relative w-full h-24 rounded-lg overflow-hidden border border-white/10 bg-[#0F172A] flex items-center justify-center cursor-pointer group"
+                  >
+                    <img
+                      src={req.screenshotDataUrl}
+                      alt="Payment screenshot"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <Eye className="w-5 h-5 text-white" />
+                    </div>
+                  </button>
+                )}
+
+                {/* Actions */}
+                <div className="flex items-center gap-2">
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => handleApprove(req.id)}
+                    className="flex-1 flex items-center justify-center gap-1.5 h-9 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer"
+                  >
+                    <Check className="w-3.5 h-3.5" />
+                    Approve
+                  </motion.button>
+
+                  <AnimatePresence>
+                    {rejectReasons[req.id] !== undefined ? (
+                      <motion.div
+                        initial={{ opacity: 0, width: 0 }}
+                        animate={{ opacity: 1, width: 'auto' }}
+                        exit={{ opacity: 0, width: 0 }}
+                        className="flex items-center gap-1.5 overflow-hidden"
+                      >
+                        <input
+                          type="text"
+                          placeholder="Reason..."
+                          value={rejectReasons[req.id]}
+                          onChange={(e) =>
+                            setRejectReasons((prev) => ({ ...prev, [req.id]: e.target.value }))
+                          }
+                          className="w-24 h-9 bg-[#0F172A] border border-white/10 rounded-lg px-2 text-xs text-white placeholder-[#64748B] focus:outline-none focus:border-red-500/50"
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleReject(req.id);
+                          }}
+                          autoFocus
+                        />
+                        <motion.button
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => handleReject(req.id)}
+                          className="h-9 px-3 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center gap-1"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                          Confirm
+                        </motion.button>
+                        <button
+                          onClick={() =>
+                            setRejectReasons((prev) => {
+                              const next = { ...prev };
+                              delete next[req.id];
+                              return next;
+                            })
+                          }
+                          className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+                          aria-label="Cancel reject"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </motion.div>
+                    ) : (
+                      <motion.button
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => setRejectReasons((prev) => ({ ...prev, [req.id]: '' }))}
+                        className="flex-1 flex items-center justify-center gap-1.5 h-9 bg-red-600/20 hover:bg-red-600/30 text-red-400 text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer border border-red-500/20"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                        Reject
+                      </motion.button>
+                    )}
+                  </AnimatePresence>
+                </div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </motion.section>
+
+      {/* ── My Players ───────────────────────────────────────────────────── */}
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
+        <div className="flex items-center justify-between px-1">
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-[#1C6FBF]" />
+            <h2 className="text-sm font-bold text-white">My Players</h2>
+            <span className="text-[10px] font-semibold text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
+              {players.length}
+            </span>
+          </div>
+          <motion.button
+            whileTap={{ scale: 0.96 }}
+            onClick={() => setShowCreateForm((prev) => !prev)}
+            className="flex items-center gap-1.5 text-xs font-semibold text-white bg-[#1C6FBF] hover:bg-[#165AA7] px-3 py-1.5 rounded-lg btn-press transition-colors cursor-pointer"
+          >
+            <UserPlus className="w-3.5 h-3.5" />
+            Create Player
+          </motion.button>
+        </div>
+
+        {/* Create Player Form */}
+        <AnimatePresence>
+          {showCreateForm && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.25 }}
+              className="overflow-hidden"
+            >
+              <div className="bg-[#1E293B] rounded-xl border border-white/5 p-4 flex flex-col gap-3">
+                <h3 className="text-xs font-bold text-[#94A3B8] uppercase tracking-wide">New Player</h3>
+
+                {/* Username */}
+                <div>
+                  <input
+                    type="text"
+                    placeholder="Username"
+                    value={newUsername}
+                    onChange={(e) => {
+                      setNewUsername(e.target.value);
+                      if (formErrors.username) setFormErrors((p) => ({ ...p, username: '' }));
+                    }}
+                    className={`w-full h-10 bg-[#0F172A] border rounded-lg px-3 text-sm text-white placeholder-[#64748B] focus:outline-none transition-colors ${
+                      formErrors.username ? 'border-red-500/50 focus:border-red-500' : 'border-white/10 focus:border-[#1C6FBF]/50'
+                    }`}
+                  />
+                  {formErrors.username && (
+                    <p className="text-[10px] text-red-400 mt-1">{formErrors.username}</p>
+                  )}
+                </div>
+
+                {/* Email */}
+                <div>
+                  <input
+                    type="email"
+                    placeholder="Email"
+                    value={newEmail}
+                    onChange={(e) => {
+                      setNewEmail(e.target.value);
+                      if (formErrors.email) setFormErrors((p) => ({ ...p, email: '' }));
+                    }}
+                    className={`w-full h-10 bg-[#0F172A] border rounded-lg px-3 text-sm text-white placeholder-[#64748B] focus:outline-none transition-colors ${
+                      formErrors.email ? 'border-red-500/50 focus:border-red-500' : 'border-white/10 focus:border-[#1C6FBF]/50'
+                    }`}
+                  />
+                  {formErrors.email && (
+                    <p className="text-[10px] text-red-400 mt-1">{formErrors.email}</p>
+                  )}
+                </div>
+
+                {/* Password */}
+                <div>
+                  <input
+                    type="password"
+                    placeholder="Password"
+                    value={newPassword}
+                    onChange={(e) => {
+                      setNewPassword(e.target.value);
+                      if (formErrors.password) setFormErrors((p) => ({ ...p, password: '' }));
+                    }}
+                    className={`w-full h-10 bg-[#0F172A] border rounded-lg px-3 text-sm text-white placeholder-[#64748B] focus:outline-none transition-colors ${
+                      formErrors.password ? 'border-red-500/50 focus:border-red-500' : 'border-white/10 focus:border-[#1C6FBF]/50'
+                    }`}
+                  />
+                  {formErrors.password && (
+                    <p className="text-[10px] text-red-400 mt-1">{formErrors.password}</p>
+                  )}
+                </div>
+
+                {/* Actions */}
+                <div className="flex items-center gap-2">
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    onClick={handleCreatePlayer}
+                    className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                  >
+                    <Plus className="w-4 h-4" />
+                    Create
+                  </motion.button>
+                  <motion.button
+                    whileTap={{ scale: 0.96 }}
+                    onClick={() => {
+                      setShowCreateForm(false);
+                      setFormErrors({});
+                    }}
+                    className="h-10 px-4 bg-white/5 hover:bg-white/10 text-[#94A3B8] text-sm font-semibold rounded-lg btn-press transition-colors cursor-pointer"
+                  >
+                    Cancel
+                  </motion.button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Players Grid */}
+        {players.length === 0 && !showCreateForm ? (
+          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-8 flex flex-col items-center text-center">
+            <Users className="w-8 h-8 text-[#64748B] mb-2" />
+            <p className="text-xs text-[#64748B]">No players yet</p>
+            <p className="text-[10px] text-[#64748B] mt-1">Create your first player to get started</p>
+          </div>
+        ) : (
+          <motion.div
+            className="grid grid-cols-1 sm:grid-cols-2 gap-3"
+            variants={staggerContainer}
+            initial="initial"
+            animate="animate"
+          >
+            {players.map((player) => (
+              <motion.div
+                key={player.id}
+                variants={itemVariant}
+                layout
+                className="bg-[#1E293B] rounded-xl border border-white/5 p-4 flex flex-col gap-3"
+              >
+                {/* Player info */}
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-9 h-9 rounded-full bg-[#1C6FBF]/20 flex items-center justify-center text-sm font-bold text-[#1C6FBF]">
+                      {player.username.charAt(0).toUpperCase()}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-white">{player.username}</p>
+                      <p className="text-[10px] text-[#64748B]">Joined {formatDate(player.createdAt)}</p>
+                    </div>
+                  </div>
+                  <span className="text-sm font-bold text-[#FFB800] tabular-nums">
+                    {formatCurrency(player.balance)}
+                  </span>
+                </div>
+
+                {/* Top-up control */}
+                <AnimatePresence>
+                  {topUpTargetId === player.id ? (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.2 }}
+                      className="overflow-hidden"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="flex-1 relative">
+                          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">₹</span>
+                          <input
+                            type="number"
+                            placeholder="0"
+                            value={topUpAmount}
+                            onChange={(e) => setTopUpAmount(e.target.value)}
+                            className="w-full h-9 bg-[#0F172A] border border-white/10 rounded-lg pl-6 pr-3 text-sm text-white placeholder-[#64748B] focus:outline-none focus:border-[#1C6FBF]/50 tabular-nums"
+                            autoFocus
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') handleTopUp(player.id);
+                            }}
+                          />
+                        </div>
+                        <motion.button
+                          whileTap={{ scale: 0.96 }}
+                          onClick={() => handleTopUp(player.id)}
+                          className="h-9 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer"
+                        >
+                          <Check className="w-4 h-4" />
+                        </motion.button>
+                        <button
+                          onClick={() => {
+                            setTopUpTargetId(null);
+                            setTopUpAmount('');
+                          }}
+                          className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+                          aria-label="Cancel top-up"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.button
+                      whileTap={{ scale: 0.96 }}
+                      onClick={() => setTopUpTargetId(player.id)}
+                      className="w-full h-8 bg-[#1C6FBF]/10 hover:bg-[#1C6FBF]/20 text-[#1C6FBF] text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+                    >
+                      <Wallet className="w-3.5 h-3.5" />
+                      Quick Top-Up
+                    </motion.button>
+                  )}
+                </AnimatePresence>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </motion.section>
+
+      {/* ── Screenshot Modal ─────────────────────────────────────────────── */}
+      <AnimatePresence>
+        {screenshotModalUrl && (
+          <ScreenshotModal
+            dataUrl={screenshotModalUrl}
+            onClose={() => setScreenshotModalUrl(null)}
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
