@@ -122,6 +122,28 @@ function TabContent({ activeTab }: { activeTab: ActiveTab }) {
   }
 }
 
+// ─── Role Redirect Guard ───────────────────────────────────────────────────
+// Prevents unauthorized users from viewing admin/agent tabs.
+
+function RoleRedirectGuard({ children }: { children: React.ReactNode }) {
+  const activeTab = useUIStore((s) => s.activeTab);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
+  const role = useUserStore((s) => s.role);
+
+  useEffect(() => {
+    // Players can't access admin or agent tabs
+    if (role === 'PLAYER' && (activeTab === 'admin' || activeTab === 'agent')) {
+      setActiveTab('sports');
+    }
+    // Agents can't access admin tab
+    if (role === 'AGENT' && activeTab === 'admin') {
+      setActiveTab('agent');
+    }
+  }, [activeTab, role, setActiveTab]);
+
+  return <>{children}</>;
+}
+
 // ─── Floating Betslip Button ───────────────────────────────────────────────
 
 function FloatingBetslipButton() {
@@ -166,17 +188,19 @@ export default function Home() {
       <SessionHydrator />
 
       <AppShell>
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={activeTab}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.2 }}
-          >
-            <TabContent activeTab={activeTab} />
-          </motion.div>
-        </AnimatePresence>
+        <RoleRedirectGuard>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.2 }}
+            >
+              <TabContent activeTab={activeTab} />
+            </motion.div>
+          </AnimatePresence>
+        </RoleRedirectGuard>
       </AppShell>
 
       {/* Global Modals (outside AppShell) */}

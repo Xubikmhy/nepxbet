@@ -1121,3 +1121,114 @@ Stage Summary:
 - All UI features functional: role badges, role-based nav, top-up modal with screenshot upload
 - Responsive grid for PopularBetsSection (1/2/3 columns)
 - Zero-margin layout improvements in SportsTab
+
+---
+Task ID: 2-a
+Agent: general-purpose
+Task: Update SportsTab for zero-margin layout + responsive grid for match cards
+
+Work Log:
+- Removed `py-3` from first home sections div (banner + quick access) — now `flex flex-col px-4`
+- Removed `gap-3` from second home sections div — now `flex flex-col px-4`
+- Wrapped match card list inside each league group in a responsive CSS grid:
+  - `grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2`
+- League headers remain full-width above the grid
+
+Stage Summary:
+- Zero-margin layout: banner/quick access section has no vertical padding, sections flow tighter
+- Match cards now render in a responsive grid (1→2→3→4 columns) instead of a flat list
+- ESLint passes with 0 errors
+- Only file modified: `src/components/tabs/SportsTab.tsx`
+
+---
+
+## Task 2-c: Transaction History in AgentTab + Demo Credentials in LoginModal
+
+**Date:** $(date '+%Y-%m-%d %H:%M')
+
+### Changes Made
+
+#### 1. AgentTab.tsx — Transaction History Section
+- Imported `Receipt` icon from lucide-react
+- Imported `getTransactions` function and `Transaction` type from `@/lib/localStorage`
+- Added `agentTransactions` state initialized from `getTransactions(userId).slice(0, 20)`
+- Updated `loadData` callback to also refresh `agentTransactions`
+- Added new **Transaction History** section with:
+  - Section header with Receipt icon and title
+  - Scrollable list (max-h-300px, no-scrollbar) showing up to 20 recent transactions
+  - Each transaction shows description, timestamp, and color-coded amount (green for deposits/topups, red for withdrawals)
+  - Empty state with icon and "No transactions yet" message
+
+#### 2. LoginModal.tsx — Demo Credentials Quick Access
+- Added **Quick Demo Login** section below social login buttons and before the Register link
+- Three demo account buttons with color-coded dots:
+  - SuperAdmin (red) — `master_admin` / `Admin@2026`
+  - Agent (yellow) — `nepal_agent01` / `Agent@2026`
+  - Player (blue) — `sagar_player` / `Player@2026`
+- Each button auto-fills username and password fields and clears any errors
+
+### Files Modified
+- `src/components/tabs/AgentTab.tsx`
+- `src/components/auth/LoginModal.tsx`
+
+### Verification
+- ESLint: 0 errors
+- Dev server: compiles successfully
+
+---
+## Task 2-b: Add QR Code + Bank Details to TopUpRequestModal
+**Date**: 2025-07-15
+**Agent**: TopUpRequestModal Enhancer (Task ID: 2-b)
+
+### Summary
+Added a QR Code + Bank Details section to the TopUpRequestModal that appears after selecting a payment method and before the screenshot upload area. Each payment method (UPI, Bank Transfer, IMPS) displays relevant bank details with copy-to-clipboard functionality. The QR code uses a deterministic fixed pattern to avoid re-render flickering.
+
+### Files Modified
+
+1. **`src/components/wallet/TopUpRequestModal.tsx`** — Added QR Code + Bank Details section
+   - Added `Copy` and `Check` icon imports from lucide-react
+   - Added `QR_PATTERN` constant: a fixed 5×5 binary array for deterministic QR code rendering (no Math.random)
+   - Added `CopyButton` sub-component: copies text to clipboard with visual feedback (Copy → Check icon for 1.5s)
+   - Added `DetailRow` sub-component: reusable label-value row with inline copy button, bg-[#0D1117] styling
+   - Inserted QR Code & Bank Details section between Payment Method selection and Screenshot Upload:
+     - Conditionally rendered when `selectedMethod` is truthy
+     - Framer Motion fade+slide-up animation (opacity 0→1, y 8→0)
+     - QR Code: 128×128px white container with 5×5 grid pattern in brand-blue (#1C6FBF) / white, "Scan to pay" label
+     - Method-specific details:
+       - **UPI**: UPI ID (`nepxbet@upi`) + Name (`NepxBet Payments`)
+       - **Bank Transfer**: Bank (`Nepal Investment Bank`) + Account No (`1234567890123`) + IFSC (`NIBL0012345`) + Name (`NepxBet Pvt Ltd`)
+       - **IMPS**: IMPS Number (`9876543210`) + Name (`NepxBet Payments`)
+     - Helper text: "Send the exact amount and upload the payment screenshot below"
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- Dev server compiles successfully
+- No new files created
+
+---
+Task ID: 1
+Agent: Main Orchestrator
+Task: Complete "Golden Triangle" RBAC System + UI Refinements
+
+Work Log:
+- Read all existing files to assess project state (worklog, localStorage, stores, types, tabs, modals, layout)
+- Seeded 3 hardcoded demo accounts in localStorage.ts: master_admin (SUPERADMIN), nepal_agent01 (AGENT), sagar_player (PLAYER linked to agent)
+- Dispatched 3 parallel subagent tasks:
+  - Task 2-a: Zero-margin layout + responsive grid in SportsTab (1col→2col→3col→4col)
+  - Task 2-b: QR Code + Bank Details in TopUpRequestModal (UPI/Bank/IMPS methods)
+  - Task 2-c: Transaction history in AgentTab + Demo credentials in LoginModal
+- Added RoleRedirectGuard component in page.tsx (players blocked from admin/agent tabs, agents blocked from admin)
+- Enhanced LoginModal with one-tap demo login buttons (auto-login + auto-switch to role tab)
+- Auto-switch to role-specific tab after login (SuperAdmin→admin, Agent→agent)
+- ESLint passes clean, dev server compiles successfully
+
+Stage Summary:
+- Demo accounts: master_admin/Admin@2026, nepal_agent01/Agent@2026, sagar_player/Player@2026
+- Player sagar_player is pre-linked to Agent nepal_agent01 via parentId for end-to-end top-up testing
+- Responsive grid: grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 for match cards
+- TopUpRequestModal now shows QR code + method-specific bank details with copy-to-clipboard
+- AgentTab shows transaction history with color-coded amounts
+- LoginModal has Quick Demo Login section with one-tap auto-login
+- RoleRedirectGuard prevents unauthorized tab access
+- All features end-to-end testable: SuperAdmin creates/funds Agent → Agent approves Player top-up → Player balance updates
+

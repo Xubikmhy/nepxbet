@@ -13,6 +13,7 @@ import {
   Image,
   UserPlus,
   AlertTriangle,
+  Receipt,
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
@@ -23,8 +24,9 @@ import {
   getTopUpRequests,
   approveTopUpRequest,
   rejectTopUpRequest,
+  getTransactions,
 } from '@/lib/localStorage';
-import type { StoredUser, TopUpRequest } from '@/lib/localStorage';
+import type { StoredUser, TopUpRequest, Transaction } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -133,6 +135,9 @@ export default function AgentTab() {
   const [topUpAmount, setTopUpAmount] = useState('');
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [screenshotModalUrl, setScreenshotModalUrl] = useState<string | null>(null);
+  const [agentTransactions, setAgentTransactions] = useState<Transaction[]>(() =>
+    userId ? getTransactions(userId).slice(0, 20) : []
+  );
 
   // Create player form
   const [newUsername, setNewUsername] = useState('');
@@ -147,6 +152,7 @@ export default function AgentTab() {
       const r = getTopUpRequests(userId).filter((req) => req.status === 'PENDING');
       setPlayers(p);
       setPendingRequests(r);
+      setAgentTransactions(getTransactions(userId).slice(0, 20));
     }
   }, [userId]);
 
@@ -671,6 +677,36 @@ export default function AgentTab() {
             ))}
           </motion.div>
         )}
+      </motion.section>
+
+      {/* ── Transaction History ──────────────────────────────────────────── */}
+      <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
+        <div className="flex items-center gap-2 px-1">
+          <Receipt className="w-4 h-4 text-[#1C6FBF]" />
+          <h2 className="text-sm font-bold text-white">Transaction History</h2>
+        </div>
+
+        {/* Transaction list */}
+        <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto no-scrollbar">
+          {agentTransactions.length === 0 ? (
+            <div className="bg-[#1E293B] rounded-xl border border-white/5 p-6 flex flex-col items-center text-center">
+              <Receipt className="w-8 h-8 text-[#64748B] mb-2" />
+              <p className="text-xs text-[#64748B]">No transactions yet</p>
+            </div>
+          ) : (
+            agentTransactions.map((tx) => (
+              <div key={tx.id} className="bg-[#1E293B] rounded-xl border border-white/5 px-4 py-3 flex items-center gap-3">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-white truncate">{tx.description}</p>
+                  <p className="text-[10px] text-[#64748B]">{formatDateTime(tx.timestamp)}</p>
+                </div>
+                <span className={`text-sm font-bold tabular-nums ${tx.type === 'withdraw' || (tx.type === 'topup_agent' && tx.amount < 0) ? 'text-red-400' : 'text-green-400'}`}>
+                  {tx.type === 'withdraw' ? '-' : tx.type === 'topup_agent' ? '+' : '+'}{formatCurrency(tx.amount)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
       </motion.section>
 
       {/* ── Screenshot Modal ─────────────────────────────────────────────── */}

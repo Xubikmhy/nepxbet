@@ -64,11 +64,11 @@ export default function SportsTab() {
   return (
     <div className="flex flex-col">
       {/* Home Sections */}
-      <div className="flex flex-col px-4 py-3 gap-3">
+      <div className="flex flex-col px-4">
         <HeroBannerSlider banners={promoBanners} />
         <QuickAccessGrid />
       </div>
-      <div className="flex flex-col px-4 gap-3">
+      <div className="flex flex-col px-4">
         <LiveMatchesSection />
         <PopularBetsSection />
         <PromoSection />
@@ -121,9 +121,11 @@ export default function SportsTab() {
                   matchCount={leagueMatches.length}
                   isLive={hasLive}
                 />
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2">
                 {leagueMatches.map((match) => (
                   <MatchCard key={match.id} match={match} />
                 ))}
+              </div>
               </div>
             );
           })}

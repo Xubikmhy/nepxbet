@@ -98,30 +98,61 @@ function setItem<T>(key: string, value: T): void {
   }
 }
 
-// ─── Seed Default SuperAdmin ───────────────────────────────────────────────
+// ─── Seed Demo Accounts ("Golden Triangle") ─────────────────────────────────
+// Three pre-loaded accounts for end-to-end testing of the RBAC flow.
+// SuperAdmin → creates/funds Agent → Agent approves Player top-up requests
 
-function seedSuperAdmin(): void {
+const DEMO_ACCOUNTS: StoredUser[] = [
+  {
+    id: 'demo-superadmin-001',
+    username: 'master_admin',
+    email: 'master_admin@nepxbet.com',
+    password: 'Admin@2026',
+    balance: 10000000, // ∞ effectively
+    currency: 'INR',
+    role: 'SUPERADMIN',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'demo-agent-001',
+    username: 'nepal_agent01',
+    email: 'nepal_agent01@nepxbet.com',
+    password: 'Agent@2026',
+    balance: 0,
+    currency: 'INR',
+    role: 'AGENT',
+    createdAt: new Date().toISOString(),
+  },
+  {
+    id: 'demo-player-001',
+    username: 'sagar_player',
+    email: 'sagar_player@nepxbet.com',
+    password: 'Player@2026',
+    balance: 0,
+    currency: 'INR',
+    role: 'PLAYER',
+    parentId: 'demo-agent-001', // linked to nepal_agent01
+    createdAt: new Date().toISOString(),
+  },
+];
+
+function seedDemoAccounts(): void {
   const users = getUsers();
-  const exists = users.some((u) => u.role === 'SUPERADMIN');
-  if (!exists) {
-    const admin: StoredUser = {
-      id: 'admin-super-001',
-      username: 'admin',
-      email: 'admin@nepxbet.com',
-      password: 'admin123',
-      balance: 1000000,
-      currency: 'INR',
-      role: 'SUPERADMIN',
-      createdAt: new Date().toISOString(),
-    };
-    users.push(admin);
-    setItem(KEYS.USERS_DB, users);
+
+  // Seed demo accounts only if they don't already exist (by username)
+  for (const demo of DEMO_ACCOUNTS) {
+    const exists = users.some((u) => u.username === demo.username);
+    if (!exists) {
+      users.push(demo);
+    }
   }
+
+  setItem(KEYS.USERS_DB, users);
 }
 
 // Call seed on module load (client-side only)
 if (typeof window !== 'undefined') {
-  seedSuperAdmin();
+  seedDemoAccounts();
 }
 
 // ─── User CRUD ──────────────────────────────────────────────────────────────

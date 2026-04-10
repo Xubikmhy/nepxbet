@@ -15,6 +15,8 @@ import {
   Smartphone,
   Building2,
   ArrowRightLeft,
+  Copy,
+  Check,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
@@ -52,6 +54,57 @@ const PAYMENT_METHODS = [
 // ─── Quick Amounts ─────────────────────────────────────────────────────────
 
 const QUICK_AMOUNTS = [100, 500, 1000, 5000, 10000];
+
+// ─── Deterministic QR Pattern (5x5 grid) ─────────────────────────────────
+// Fixed pattern so it doesn't change on re-renders (no Math.random)
+const QR_PATTERN = [
+  1, 1, 1, 0, 1,
+  1, 0, 1, 1, 0,
+  1, 1, 1, 0, 1,
+  0, 1, 0, 1, 1,
+  1, 0, 1, 1, 1,
+];
+
+// ─── Copy Button Sub-component ────────────────────────────────────────────
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+
+  const handleCopy = useCallback(() => {
+    navigator.clipboard.writeText(text).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    });
+  }, [text]);
+
+  return (
+    <button
+      onClick={handleCopy}
+      className="flex items-center justify-center w-6 h-6 rounded-md hover:bg-white/10 transition-colors cursor-pointer"
+      aria-label="Copy to clipboard"
+    >
+      {copied ? (
+        <Check className="w-3 h-3 text-emerald-400" />
+      ) : (
+        <Copy className="w-3 h-3 text-[#64748B]" />
+      )}
+    </button>
+  );
+}
+
+// ─── Bank Details Row Sub-component ───────────────────────────────────────
+
+function DetailRow({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex justify-between items-center px-3 py-2 bg-[#0D1117] rounded-lg gap-2">
+      <span className="text-[10px] text-[#64748B] flex-shrink-0">{label}</span>
+      <div className="flex items-center gap-1.5 min-w-0">
+        <span className="text-xs font-medium text-white truncate">{value}</span>
+        <CopyButton text={value} />
+      </div>
+    </div>
+  );
+}
 
 // ─── Main Component ─────────────────────────────────────────────────────────
 
@@ -381,6 +434,69 @@ export default function TopUpRequestModal() {
                       })}
                     </div>
                   </div>
+
+                  {/* QR Code & Bank Details */}
+                  {selectedMethod && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ duration: 0.25 }}
+                      className="flex flex-col gap-3"
+                    >
+                      <label className="text-xs font-semibold text-[#94A3B8] uppercase tracking-wide">
+                        Payment Details
+                      </label>
+
+                      <div className="bg-[#0F172A] rounded-xl border border-white/10 p-4 flex flex-col items-center gap-3">
+                        {/* QR Code */}
+                        <div className="w-32 h-32 bg-white rounded-xl flex items-center justify-center p-2">
+                          <div className="w-full h-full bg-[#0F172A] rounded-lg flex flex-col items-center justify-center gap-1">
+                            <div className="grid grid-cols-5 grid-rows-5 gap-[2px] w-20 h-20">
+                              {QR_PATTERN.map((filled, i) => (
+                                <div
+                                  key={i}
+                                  className={`rounded-[1px] ${
+                                    filled ? 'bg-[#1C6FBF]' : 'bg-white'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                            <span className="text-[8px] text-[#64748B] mt-1">
+                              Scan to pay
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Bank details based on method */}
+                        <div className="w-full flex flex-col gap-1.5">
+                          {selectedMethod === 'upi' && (
+                            <>
+                              <DetailRow label="UPI ID" value="nepxbet@upi" />
+                              <DetailRow label="Name" value="NepxBet Payments" />
+                            </>
+                          )}
+                          {selectedMethod === 'bank' && (
+                            <>
+                              <DetailRow label="Bank" value="Nepal Investment Bank" />
+                              <DetailRow label="Account No" value="1234567890123" />
+                              <DetailRow label="IFSC" value="NIBL0012345" />
+                              <DetailRow label="Name" value="NepxBet Pvt Ltd" />
+                            </>
+                          )}
+                          {selectedMethod === 'imps' && (
+                            <>
+                              <DetailRow label="IMPS Number" value="9876543210" />
+                              <DetailRow label="Name" value="NepxBet Payments" />
+                            </>
+                          )}
+                        </div>
+
+                        <p className="text-[10px] text-[#64748B] text-center">
+                          Send the exact amount and upload the payment screenshot below
+                        </p>
+                      </div>
+                    </motion.div>
+                  )}
 
                   {/* Screenshot Upload */}
                   <div className="flex flex-col gap-2">

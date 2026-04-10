@@ -63,6 +63,7 @@ const inputClassName =
 
 function LoginForm({ onClose }: { onClose: () => void }) {
   const openRegister = useUIStore((s) => s.openRegister);
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
   const addToast = useUIStore((s) => s.addToast);
   const login = useUserStore((s) => s.login);
 
@@ -97,12 +98,37 @@ function LoginForm({ onClose }: { onClose: () => void }) {
     setIsLoading(false);
 
     if (result.success) {
+      // Auto-switch to role-specific tab after login
+      const role = useUserStore.getState().role;
+      if (role === 'SUPERADMIN') setActiveTab('admin');
+      else if (role === 'AGENT') setActiveTab('agent');
+
       onClose();
       addToast({ type: 'success', title: 'Welcome back!', message: `Signed in as ${usernameOrEmail.trim()}` });
     } else {
       setErrors({ general: result.error });
     }
-  }, [validate, login, usernameOrEmail, password, onClose, addToast]);
+  }, [validate, login, usernameOrEmail, password, onClose, addToast, setActiveTab]);
+
+  // Quick login handler for demo buttons
+  const handleQuickLogin = useCallback(async (username: string, pass: string, role: string) => {
+    setIsLoading(true);
+    setErrors({});
+    setUsernameOrEmail(username);
+    setPassword(pass);
+
+    const result = await login(username, pass);
+    setIsLoading(false);
+
+    if (result.success) {
+      if (role === 'SUPERADMIN') setActiveTab('admin');
+      else if (role === 'AGENT') setActiveTab('agent');
+      onClose();
+      addToast({ type: 'success', title: `Welcome, ${username}!`, message: `Logged in as ${role}` });
+    } else {
+      setErrors({ general: result.error });
+    }
+  }, [login, onClose, addToast, setActiveTab]);
 
   const handleSwitchToRegister = useCallback(() => {
     onClose();
@@ -304,6 +330,38 @@ function LoginForm({ onClose }: { onClose: () => void }) {
             </svg>
             Apple
           </button>
+        </div>
+
+        {/* Demo Accounts Quick Access */}
+        <div className="mt-4 pt-4 border-t border-white/10">
+          <p className="text-[10px] text-[#64748B] text-center mb-2.5 uppercase tracking-wider font-medium">
+            Quick Demo Login
+          </p>
+          <div className="flex flex-col gap-1.5">
+            {[
+              { label: 'SuperAdmin', username: 'master_admin', pass: 'Admin@2026', color: '#EF4444', role: 'SUPERADMIN' },
+              { label: 'Agent', username: 'nepal_agent01', pass: 'Agent@2026', color: '#FFB800', role: 'AGENT' },
+              { label: 'Player', username: 'sagar_player', pass: 'Player@2026', color: '#1C6FBF', role: 'PLAYER' },
+            ].map((demo) => (
+              <button
+                key={demo.username}
+                type="button"
+                disabled={isLoading}
+                onClick={() => handleQuickLogin(demo.username, demo.pass, demo.role)}
+                className="flex items-center gap-3 w-full h-9 rounded-lg bg-white/5 border border-white/10 text-left px-3 hover:bg-white/10 hover:border-white/20 transition-colors btn-press cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
+              >
+                <span
+                  className="w-2 h-2 rounded-full flex-shrink-0"
+                  style={{ backgroundColor: demo.color }}
+                />
+                <span className="text-xs font-medium text-white">{demo.label}</span>
+                <span className="text-[10px] text-[#64748B] truncate flex-1">{demo.username}</span>
+                {isLoading && (
+                  <Loader2 className="w-3 h-3 text-[#64748B] animate-spin flex-shrink-0" />
+                )}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Register Link */}
