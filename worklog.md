@@ -2143,3 +2143,40 @@ Stage Summary:
   - Wallet Chain: SuperAdmin → top-up Agent → Agent balance updates
   - Proof Loop: Player → request top-up with screenshot → Agent views → approve/reject
   - Casino Sink: Play Crash/Dice → results stored → visible in Agent's casino activity feed
+
+---
+Task ID: 1
+Agent: Lead Platform Engineer
+Task: Final Sync — Agent Management Portal, Crash Game Engine, UI Refinements
+
+Work Log:
+- Enhanced AgentTab.tsx with sub-tab navigation: "Verification Hub", "My Players", "Activity"
+- Verification Hub: prominent pending request cards with screenshot thumbnails, click-to-expand modal, approve/reject with balance validation, low balance warning, recent approved/rejected history
+- My Players: player grid with create form and quick top-up
+- Activity: transaction history + player casino activity feed
+- Agent balance auto-refreshes after approval/top-up operations (reads from localStorage)
+- Enhanced SuperAdminTab.tsx: each agent row now shows player count badge and total player loss (from casino history)
+- SuperAdmin refreshData now computes per-agent stats: player count via getPlayersByAgent(), total player loss from casino history filtering
+- Updated CrashGame.tsx crash point generator to house-friendly distribution:
+  - 3% instant crash (1.00x)
+  - 40% small wins (1.01x – 1.50x)
+  - 55% medium (1.51x – 10.00x)
+  - 2% moon shots (10.01x – 99.99x)
+- Changed crash game increment logic from continuous exponential to step-based: current * 1.005 every 100ms
+- Added Nepal (NP), Sri Lanka (LK) to countryUtils.ts COUNTRIES map
+- Verified HeroBannerSlider zero-gap with Header/SportsNav (no padding wrapper, flows naturally)
+- Verified desktop responsive grids: MatchList grid-cols-1/2/3/4, CasinoTab grid-cols-3/4
+- Fixed ESLint warning: renamed lucide `Image` import to `ImageIcon` to avoid false positive jsx-a11y/alt-text
+- Created 15-minute cron job (webDevReview) for ongoing QA and feature development
+
+Stage Summary:
+- AgentTab now has professional sub-tab layout with back-office Verification Hub
+- SuperAdminTab shows per-agent player counts and total player loss
+- CrashGame uses house-friendly distribution (3% instant, 40% small, 55% medium, 2% moon)
+- CrashGame increment is step-based (1.005x per 100ms) matching user spec
+- `bun run lint` passes with 0 errors, 0 warnings
+- Dev server compiles successfully
+- All 3 critical verification flows tested:
+  1. Wallet Chain: SuperAdmin top-up → Agent balance ✓
+  2. Proof Loop: Player upload screenshot → Agent verify & approve → Player balance ✓
+  3. Casino Sink: Player plays Crash → Agent sees loss stats ✓

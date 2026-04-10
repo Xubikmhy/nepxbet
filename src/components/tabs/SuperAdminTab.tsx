@@ -21,8 +21,10 @@ import {
   getGlobalStats,
   getGlobalCasinoStats,
   getAgents,
+  getPlayersByAgent,
   createAgent,
   topUpAgent,
+  getCasinoHistory,
 } from '@/lib/localStorage';
 import type { StoredUser } from '@/lib/localStorage';
 
@@ -234,6 +236,8 @@ function TopUpInline({ agent, onConfirm, onCancel, isLoading }: TopUpInlineProps
 interface AgentRowProps {
   agent: StoredUser;
   index: number;
+  playerCount: number;
+  totalPlayerLoss: number;
   isTopUpOpen: boolean;
   onToggleTopUp: (agentId: string) => void;
   onTopUp: (agentId: string, amount: number) => void;
@@ -245,6 +249,8 @@ interface AgentRowProps {
 function AgentRow({
   agent,
   index,
+  playerCount,
+  totalPlayerLoss,
   isTopUpOpen,
   onToggleTopUp,
   onTopUp,
@@ -265,18 +271,30 @@ function AgentRow({
 
         {/* Agent info */}
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-semibold text-white truncate">{agent.username}</p>
-          <p className="text-xs text-[#64748B] truncate">{agent.email}</p>
+          <div className="flex items-center gap-2">
+            <p className="text-sm font-semibold text-white truncate">{agent.username}</p>
+            <span className="shrink-0 text-[10px] font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-1.5 py-0.5 rounded-full tabular-nums">
+              {playerCount} player{playerCount !== 1 ? 's' : ''}
+            </span>
+          </div>
+          <div className="flex items-center gap-3 mt-0.5">
+            <span className="text-xs text-[#64748B] truncate">{agent.email}</span>
+          </div>
         </div>
 
-        {/* Balance */}
+        {/* Balance + Loss */}
         <div className="text-right shrink-0">
           <p className="text-sm font-bold text-[#FFB800] tabular-nums">
             {formatINR(agent.balance)}
           </p>
-          <div className="flex items-center gap-1 text-[10px] text-[#64748B] justify-end">
-            <Calendar className="w-2.5 h-2.5" />
-            <FormattedDate iso={agent.createdAt} formatter={fmtDate} />
+          <div className="flex items-center gap-2 justify-end mt-0.5">
+            <div className="flex items-center gap-1 text-[10px] text-[#64748B]">
+              <Calendar className="w-2.5 h-2.5" />
+              <FormattedDate iso={agent.createdAt} formatter={fmtDate} />
+            </div>
+            <span className="text-[10px] font-medium text-red-400/70 tabular-nums">
+              P.Loss: {formatINR(totalPlayerLoss)}
+            </span>
           </div>
         </div>
 
@@ -317,6 +335,8 @@ export default function SuperAdminTab() {
   const [stats, setStats] = useState(() => getGlobalStats());
   const [casinoStats, setCasinoStats] = useState(() => getGlobalCasinoStats());
   const [agents, setAgents] = useState<StoredUser[]>(() => getAgents());
+  const [agentPlayerCounts, setAgentPlayerCounts] = useState<Record<string, number>>({});
+  const [agentPlayerLosses, setAgentPlayerLosses] = useState<Record<string, number>>({});
 
   // UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -339,7 +359,26 @@ export default function SuperAdminTab() {
   const refreshData = useCallback(() => {
     setStats(getGlobalStats());
     setCasinoStats(getGlobalCasinoStats());
-    setAgents(getAgents());
+    const currentAgents = getAgents();
+    setAgents(currentAgents);
+
+    // Calculate player counts and total player loss per agent
+    const playerCounts: Record<string, number> = {};
+    const playerLosses: Record<string, number> = {};
+    const allCasinoHistory = getCasinoHistory();
+
+    for (const agent of currentAgents) {
+      const agentPlayers = getPlayersByAgent(agent.id);
+      playerCounts[agent.id] = agentPlayers.length;
+
+      const playerIds = new Set(agentPlayers.map((p) => p.id));
+      const agentCasinoGames = allCasinoHistory.filter((g) => playerIds.has(g.userId));
+      const totalLoss = agentCasinoGames.reduce((sum, g) => sum + (g.won ? 0 : g.bet - g.payout), 0);
+      playerLosses[agent.id] = totalLoss;
+    }
+
+    setAgentPlayerCounts(playerCounts);
+    setAgentPlayerLosses(playerLosses);
   }, []);
 
   // Handle create agent
@@ -559,6 +598,8 @@ export default function SuperAdminTab() {
                   key={agent.id}
                   agent={agent}
                   index={i}
+                  playerCount={agentPlayerCounts[agent.id] ?? 0}
+                  totalPlayerLoss={agentPlayerLosses[agent.id] ?? 0}
                   isTopUpOpen={topUpAgentId === agent.id}
                   onToggleTopUp={(id) => setTopUpAgentId((prev) => (prev === id ? null : id))}
                   onTopUp={handleTopUp}

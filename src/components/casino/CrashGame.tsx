@@ -20,13 +20,29 @@ type GamePhase = 'waiting' | 'running' | 'crashed';
 
 interface Pt { x: number; y: number; }
 
-// ─── Provably Fair Crash Point ────────────────────────────────────────────────
+// ─── Crash Point Generator (House-Friendly Distribution) ──────────────────
+// Distribution:
+//   3%  → Instant Crash (1.00x)
+//   40% → Small Wins (1.01x – 1.50x)
+//   55% → Medium (1.51x – 10.00x)
+//   2%  → Moon Shots (10.01x – 99.99x)
 
 function generateCrashPoint(): number {
-  const e = 2 ** 52;
-  const h = crypto.getRandomValues(new Uint32Array(1))[0];
-  if (h % 33 === 0) return 1.00;
-  return Math.floor((100 * e - h) / (e - h)) / 100;
+  const bytes = crypto.getRandomValues(new Uint32Array(2));
+ const r = (bytes[0] % 10000) / 100;       // 0.00 – 99.99
+  const inner = (bytes[1] % 10000) / 10000;  // 0.0000 – 0.9999
+
+  // 3% instant crash
+  if (r < 3) return 1.00;
+
+  // 40% small wins (1.01 – 1.50)
+  if (r < 43) return 1.01 + inner * 0.49;
+
+  // 2% moon shots (10.00+)
+  if (r > 98) return 10.00 + inner * 90;
+
+  // 55% medium (1.51 – 10.00)
+  return 1.51 + inner * 8.49;
 }
 
 // ─── Crash Chip ───────────────────────────────────────────────────────────────
@@ -171,14 +187,19 @@ export default function CrashGame() {
   useEffect(() => { updateBalanceRef.current = updateBalance; }, [updateBalance]);
   useEffect(() => { betAmountRef.current = betAmount; }, [betAmount]);
 
-  // ─── Game Loop (ref-based, no useCallback circular deps) ───────────────
+  // ─── Game Loop (step-based: current * 1.005 every 100ms) ───────────────
+  const lastTickRef = useRef(0);
   const gameLoopRef = useRef<() => void>(() => {});
 
   gameLoopRef.current = () => {
     if (phaseRef.current !== 'running') return;
 
-    const elapsed = (performance.now() - startTimeRef.current) / 1000;
-    const mult = 1.00 * Math.pow(Math.E, 0.06 * elapsed);
+    const now = performance.now();
+    const elapsed = (now - startTimeRef.current) / 1000;
+
+    // Step-based multiplier: current * 1.005 every 100ms
+    const steps = Math.floor((now - startTimeRef.current) / 100);
+    const mult = Math.pow(1.005, steps);
     multiplierRef.current = mult;
 
     const lastPt = pointsRef.current[pointsRef.current.length - 1];
