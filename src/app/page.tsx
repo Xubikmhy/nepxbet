@@ -18,6 +18,7 @@ import AccountSheet from '@/components/account/AccountSheet';
 import BetslipDrawer from '@/components/betting/BetslipDrawer';
 import SearchOverlay from '@/components/search/SearchOverlay';
 import MatchDetail from '@/components/match/MatchDetail';
+import NotificationCenter from '@/components/notification/NotificationCenter';
 import SportsTab from '@/components/tabs/SportsTab';
 import LiveTab from '@/components/tabs/LiveTab';
 import CasinoTab from '@/components/tabs/CasinoTab';
@@ -188,6 +189,7 @@ export default function Home() {
       <BetslipDrawer />
       <SearchOverlay />
       <MatchDetail />
+      <NotificationCenter />
       <ToastContainer />
     </>
   );

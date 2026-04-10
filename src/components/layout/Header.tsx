@@ -1,13 +1,13 @@
 'use client';
 
-import { Search, LogIn, Wallet, User } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
 
 export default function Header() {
   const { isAuthenticated, balance } = useUserStore();
-  const { openLogin, openDepositModal, openAccountSheet, openSearch } = useUIStore();
+  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications } = useUIStore();
 
   return (
     <header
@@ -40,6 +40,16 @@ export default function Header() {
       <div className="flex items-center gap-2 shrink-0">
         {isAuthenticated ? (
           <>
+            {/* Notification Bell */}
+            <button
+              onClick={openNotifications}
+              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 transition-colors cursor-pointer"
+              aria-label="Open notifications"
+            >
+              <Bell className="w-4 h-4 text-white/80" />
+              {/* Unread dot */}
+              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1C6FBF]" />
+            </button>
             <button
               onClick={openDepositModal}
               className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 transition-colors"

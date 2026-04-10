@@ -23,6 +23,7 @@ interface UIState {
   isRegisterOpen: boolean;
   isLoginOpen: boolean;
   isAccountSheetOpen: boolean;
+  isNotificationOpen: boolean;
   selectedMatchId: string | null;
   toasts: Toast[];
   isSimulatingLive: boolean;
@@ -51,6 +52,8 @@ interface UIActions {
   openAccountSheet: () => void;
   closeAccountSheet: () => void;
   toggleAccountSheet: () => void;
+  openNotifications: () => void;
+  closeNotifications: () => void;
   openMatchDetail: (matchId: string) => void;
   closeMatchDetail: () => void;
   addToast: (toast: Omit<Toast, 'id'>) => void;
@@ -72,6 +75,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isRegisterOpen: false,
   isLoginOpen: false,
   isAccountSheetOpen: false,
+  isNotificationOpen: false,
   selectedMatchId: null,
   toasts: [],
   isSimulatingLive: false,
@@ -106,6 +110,9 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   openAccountSheet: () => set({ isAccountSheetOpen: true }),
   closeAccountSheet: () => set({ isAccountSheetOpen: false }),
   toggleAccountSheet: () => set((s) => ({ isAccountSheetOpen: !s.isAccountSheetOpen })),
+
+  openNotifications: () => set({ isNotificationOpen: true }),
+  closeNotifications: () => set({ isNotificationOpen: false }),
 
   openMatchDetail: (matchId) => set({ selectedMatchId: matchId }),
   closeMatchDetail: () => set({ selectedMatchId: null }),

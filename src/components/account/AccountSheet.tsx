@@ -213,9 +213,9 @@ export default function AccountSheet() {
                   onClick={handleWithdraw}
                   className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
                   style={{
-                    background: 'rgba(255,107,0,0.1)',
-                    border: '1px solid rgba(255,107,0,0.3)',
-                    color: '#FF6B00',
+                    background: 'rgba(28,111,191,0.1)',
+                    border: '1px solid rgba(28,111,191,0.3)',
+                    color: '#1C6FBF',
                   }}
                 >
                   <ArrowUpFromLine className="h-4 w-4" />

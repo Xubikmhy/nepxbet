@@ -246,8 +246,8 @@ export default function WithdrawModal() {
                       className="mt-3 rounded-xl p-4 flex items-center gap-3"
                       style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
-                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(255,107,0,0.15)' }}>
-                        <Wallet className="h-5 w-5" style={{ color: '#FF6B00' } as React.CSSProperties} />
+                      <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'rgba(28,111,191,0.15)' }}>
+                        <Wallet className="h-5 w-5" style={{ color: '#1C6FBF' } as React.CSSProperties} />
                       </div>
                       <div className="flex-1">
                         <p className="text-xs text-[#94A3B8]">Available Balance</p>
@@ -268,18 +268,18 @@ export default function WithdrawModal() {
                               onClick={() => setPaymentMethod(method.id)}
                               className="flex-1 h-auto py-3 rounded-xl flex flex-col items-center justify-center gap-1.5 transition-all active:scale-[0.97]"
                               style={{
-                                background: isActive ? 'rgba(255,107,0,0.1)' : '#0D1117',
-                                border: isActive ? '1px solid #FF6B00' : '1px solid rgba(255,255,255,0.1)',
+                                background: isActive ? 'rgba(28,111,191,0.1)' : '#0D1117',
+                                border: isActive ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
                               }}
                             >
-                              <Icon className="h-4 w-4" style={{ color: isActive ? '#FF6B00' : '#64748B' } as React.CSSProperties} />
+                              <Icon className="h-4 w-4" style={{ color: isActive ? '#1C6FBF' : '#64748B' } as React.CSSProperties} />
                               <span
                                 className="text-[11px] font-medium"
                                 style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
                               >
                                 {method.label}
                               </span>
-                              <span className="text-[9px]" style={{ color: isActive ? '#FF6B00' : '#64748B' }}>
+                              <span className="text-[9px]" style={{ color: isActive ? '#1C6FBF' : '#64748B' }}>
                                 {method.description}
                               </span>
                             </button>
@@ -294,7 +294,7 @@ export default function WithdrawModal() {
                         <p className="text-xs font-medium text-[#94A3B8]">Amount</p>
                         <button
                           onClick={handleWithdrawAll}
-                          className="text-[10px] font-semibold text-[#FF6B00] hover:underline cursor-pointer"
+                          className="text-[10px] font-semibold text-[#1C6FBF] hover:underline cursor-pointer"
                         >
                           Withdraw All
                         </button>
@@ -306,9 +306,9 @@ export default function WithdrawModal() {
                             onClick={() => handleQuickAmount(amount)}
                             className="h-9 px-4 rounded-full text-sm font-semibold transition-all active:scale-[0.96]"
                             style={{
-                              background: selectedAmount === amount ? '#FF6B00' : '#0D1117',
+                              background: selectedAmount === amount ? '#1C6FBF' : '#0D1117',
                               color: selectedAmount === amount ? '#FFFFFF' : '#94A3B8',
-                              border: selectedAmount === amount ? '1px solid #FF6B00' : '1px solid rgba(255,255,255,0.1)',
+                              border: selectedAmount === amount ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
                             }}
                           >
                             ₹{amount.toLocaleString('en-IN')}
@@ -330,8 +330,8 @@ export default function WithdrawModal() {
                           onChange={(e) => handleCustomAmountChange(e.target.value)}
                           onFocus={(e) => {
                             setSelectedAmount(null);
-                            e.target.style.borderColor = '#FF6B00';
-                            e.target.style.boxShadow = '0 0 0 3px rgba(255,107,0,0.3)';
+                            e.target.style.borderColor = '#1C6FBF';
+                            e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
                           }}
                           onBlur={(e) => {
                             e.target.style.borderColor = 'rgba(255,255,255,0.1)';
@@ -366,7 +366,7 @@ export default function WithdrawModal() {
                       onClick={handleSubmit}
                       disabled={!isAmountValid}
                       className="w-full h-12 mt-6 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
-                      style={{ background: '#FF6B00' }}
+                      style={{ background: '#1C6FBF' }}
                     >
                       Withdraw {formatCurrency(activeAmount)}
                       <ArrowRight className="h-4 w-4" />
@@ -385,15 +385,15 @@ export default function WithdrawModal() {
                             >
                               <div
                                 className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                                style={{ background: 'rgba(255,107,0,0.1)' }}
+                                style={{ background: 'rgba(28,111,191,0.1)' }}
                               >
-                                <ArrowUpCircle className="h-4 w-4 text-[#FF6B00]" />
+                                <ArrowUpCircle className="h-4 w-4 text-[#1C6FBF]" />
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-white truncate">{tx.description}</p>
                                 <p className="text-[11px] text-[#64748B]">{formatTimeAgo(tx.timestamp)}</p>
                               </div>
-                              <span className="text-sm font-semibold text-[#FF6B00] tabular-nums">
+                              <span className="text-sm font-semibold text-[#1C6FBF] tabular-nums">
                                 -{formatCurrency(tx.amount)}
                               </span>
                             </div>
@@ -448,8 +448,8 @@ export default function WithdrawModal() {
                     </div>
 
                     {/* Info note */}
-                    <div className="mt-4 flex items-start gap-2 p-3 rounded-lg" style={{ background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.15)' }}>
-                      <ShieldCheck className="h-4 w-4 text-[#FF6B00] flex-shrink-0 mt-0.5" />
+                    <div className="mt-4 flex items-start gap-2 p-3 rounded-lg" style={{ background: 'rgba(28,111,191,0.08)', border: '1px solid rgba(28,111,191,0.15)' }}>
+                      <ShieldCheck className="h-4 w-4 text-[#1C6FBF] flex-shrink-0 mt-0.5" />
                       <p className="text-[11px] text-[#94A3B8] leading-relaxed">
                         Your withdrawal request will be processed securely. The amount will be deducted from your balance immediately.
                       </p>
@@ -458,7 +458,7 @@ export default function WithdrawModal() {
                     {/* Action Buttons */}
                     <div className="flex gap-3 mt-6">
                       <button
-                        onClick={() => handleSetStep('form')}
+                        onClick={() => setStep('form')}
                         className="flex-1 h-12 rounded-xl text-sm font-semibold transition-all active:scale-[0.97]"
                         style={{
                           background: '#0D1117',
@@ -471,7 +471,7 @@ export default function WithdrawModal() {
                       <button
                         onClick={handleConfirm}
                         className="flex-1 h-12 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2"
-                        style={{ background: '#FF6B00' }}
+                        style={{ background: '#1C6FBF' }}
                       >
                         Confirm
                         <ArrowRight className="h-4 w-4" />
@@ -490,8 +490,8 @@ export default function WithdrawModal() {
                     transition={{ duration: 0.15 }}
                     className="flex flex-col items-center justify-center py-16"
                   >
-                    <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(255,107,0,0.15)' }}>
-                      <Loader2 className="h-8 w-8 text-[#FF6B00] animate-spin" />
+                    <div className="w-16 h-16 rounded-full flex items-center justify-center mb-6" style={{ background: 'rgba(28,111,191,0.15)' }}>
+                      <Loader2 className="h-8 w-8 text-[#1C6FBF] animate-spin" />
                     </div>
                     <h3 className="text-lg font-bold text-white">Processing Withdrawal</h3>
                     <p className="text-sm text-[#94A3B8] mt-2">Please wait while we process your request...</p>
@@ -519,7 +519,7 @@ export default function WithdrawModal() {
                     </motion.div>
 
                     <h3 className="text-lg font-bold text-white">Withdrawal Initiated!</h3>
-                    <p className="text-2xl font-bold text-[#FF6B00] tabular-nums mt-2">{formatCurrency(activeAmount)}</p>
+                    <p className="text-2xl font-bold text-[#1C6FBF] tabular-nums mt-2">{formatCurrency(activeAmount)}</p>
                     <p className="text-sm text-[#94A3B8] mt-1 text-center">
                       via {selectedMethodLabel}
                     </p>
@@ -543,7 +543,7 @@ export default function WithdrawModal() {
                     <button
                       onClick={handleDone}
                       className="w-full h-12 mt-6 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98]"
-                      style={{ background: '#FF6B00' }}
+                      style={{ background: '#1C6FBF' }}
                     >
                       Done
                     </button>

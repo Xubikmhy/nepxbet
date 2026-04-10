@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Wallet, CreditCard, Building2, Smartphone, Loader2, ArrowDownCircle, ArrowUpCircle } from 'lucide-react';
+import { X, Wallet, CreditCard, Building2, Smartphone, Loader2, ArrowDownCircle, ArrowUpCircle, QrCode } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
@@ -38,7 +38,7 @@ const drawerVariants = {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-const QUICK_AMOUNTS = [100, 500, 1000, 5000, 10000];
+const QUICK_AMOUNTS = [100, 500, 1000, 5000, 10000, 25000];
 
 const PAYMENT_METHODS = [
   { id: 'upi', label: 'UPI', icon: Smartphone },
@@ -292,6 +292,37 @@ export default function DepositModal() {
                   })}
                 </div>
               </div>
+
+              {/* UPI QR Code Placeholder */}
+              {paymentMethod === 'upi' && (
+                <motion.div
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.2 }}
+                  className="mt-5"
+                >
+                  <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Scan to Pay</p>
+                  <div
+                    className="w-full rounded-xl p-5 flex flex-col items-center justify-center gap-3"
+                    style={{
+                      background: '#0D1117',
+                      border: '2px dashed rgba(28,111,191,0.3)',
+                    }}
+                  >
+                    <div
+                      className="w-32 h-32 rounded-lg flex flex-col items-center justify-center gap-2"
+                      style={{ background: 'rgba(255,255,255,0.03)' }}
+                    >
+                      <QrCode className="h-14 w-14 text-[#1C6FBF] opacity-60" />
+                      <span className="text-[11px] font-medium text-[#64748B]">QR Code</span>
+                    </div>
+                    <p className="text-[11px] text-[#94A3B8] text-center leading-relaxed">
+                      Scan this QR code with any UPI app to pay<br />
+                      <span className="text-[#64748B]">Google Pay · PhonePe · Paytm · BHIM</span>
+                    </p>
+                  </div>
+                </motion.div>
+              )}
 
               {/* Deposit Button */}
               <button
