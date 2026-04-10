@@ -7,6 +7,7 @@ const KEYS = {
   BET_STATS: 'nepxbet_bet_stats',
   BETS: 'nepxbet_bets',
   TOPUP_REQUESTS: 'nepxbet_topup_requests',
+  CASINO_HISTORY: 'nepxbet_casino_history',
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -494,4 +495,100 @@ export function incrementBetStats(userId: string, type: 'won' | 'lost', stake: n
     stats.totalWon += winAmount;
   }
   updateBetStats(userId, stats);
+}
+
+// ─── Casino Game History ──────────────────────────────────────────────────
+
+export interface CasinoGameResult {
+  id: string;
+  userId: string;
+  username: string;
+  game: 'crash' | 'dice';
+  bet: number;
+  multiplier: number;
+  payout: number;
+  crashPoint?: number; // for crash game
+  diceTarget?: number;
+  diceDirection?: 'over' | 'under';
+  diceRoll?: number;
+  won: boolean;
+  timestamp: string;
+}
+
+export interface CasinoStats {
+  totalGames: number;
+  totalWagered: number;
+  totalWon: number;
+  totalLost: number;
+  netProfit: number;
+  crashGamesPlayed: number;
+  crashGamesWon: number;
+  diceGamesPlayed: number;
+  diceGamesWon: number;
+  biggestMultiplier: number;
+  biggestWin: number;
+}
+
+export function addCasinoGameResult(result: Omit<CasinoGameResult, 'id' | 'timestamp'>): CasinoGameResult {
+  const all = getItem<CasinoGameResult[]>(KEYS.CASINO_HISTORY, []);
+  const newResult: CasinoGameResult = {
+    ...result,
+    id: `casino-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    timestamp: new Date().toISOString(),
+  };
+  all.unshift(newResult); // newest first
+  // Keep last 200 games
+  if (all.length > 200) all.length = 200;
+  setItem(KEYS.CASINO_HISTORY, all);
+  return newResult;
+}
+
+export function getCasinoHistory(userId?: string): CasinoGameResult[] {
+  const all = getItem<CasinoGameResult[]>(KEYS.CASINO_HISTORY, []);
+  if (userId) {
+    return all.filter((g) => g.userId === userId);
+  }
+  return all;
+}
+
+export function getCasinoStats(userId?: string): CasinoStats {
+  const history = getCasinoHistory(userId);
+  return {
+    totalGames: history.length,
+    totalWagered: history.reduce((s, g) => s + g.bet, 0),
+    totalWon: history.filter((g) => g.won).reduce((s, g) => s + g.payout, 0),
+    totalLost: history.filter((g) => !g.won).reduce((s, g) => s + g.bet, 0),
+    netProfit: history.reduce((s, g) => s + (g.won ? g.payout - g.bet : -g.bet), 0),
+    crashGamesPlayed: history.filter((g) => g.game === 'crash').length,
+    crashGamesWon: history.filter((g) => g.game === 'crash' && g.won).length,
+    diceGamesPlayed: history.filter((g) => g.game === 'dice').length,
+    diceGamesWon: history.filter((g) => g.game === 'dice' && g.won).length,
+    biggestMultiplier: history.reduce((max, g) => Math.max(max, g.multiplier), 0),
+    biggestWin: history.reduce((max, g) => (g.won ? Math.max(max, g.payout) : max), 0),
+  };
+}
+
+export function getGlobalCasinoStats(): {
+  totalCasinoBets: number;
+  totalCasinoWagered: number;
+  totalCasinoPayouts: number;
+  houseProfit: number;
+} {
+  const all = getCasinoHistory();
+  const totalWagered = all.reduce((s, g) => s + g.bet, 0);
+  const totalPayouts = all.filter((g) => g.won).reduce((s, g) => s + g.payout, 0);
+  return {
+    totalCasinoBets: all.length,
+    totalCasinoWagered: totalWagered,
+    totalCasinoPayouts: totalPayouts,
+    houseProfit: totalWagered - totalPayouts,
+  };
+}
+
+export function getRecentCrashHistory(limit = 15): Array<{ crashPoint: number; won: boolean }> {
+  const all = getCasinoHistory();
+  return all
+    .filter((g) => g.game === 'crash' && g.crashPoint !== undefined)
+    .slice(0, limit)
+    .map((g) => ({ crashPoint: g.crashPoint!, won: g.won }));
 }

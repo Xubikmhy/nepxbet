@@ -26,8 +26,9 @@ import {
   approveTopUpRequest,
   rejectTopUpRequest,
   getTransactions,
+  getCasinoHistory,
 } from '@/lib/localStorage';
-import type { StoredUser, TopUpRequest, Transaction } from '@/lib/localStorage';
+import type { StoredUser, TopUpRequest, Transaction, CasinoGameResult } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -122,6 +123,12 @@ export default function AgentTab() {
   const [agentTransactions, setAgentTransactions] = useState<Transaction[]>(() =>
     userId ? getTransactions(userId).slice(0, 20) : []
   );
+  const [playerCasinoActivity, setPlayerCasinoActivity] = useState<CasinoGameResult[]>(() =>
+    userId ? getCasinoHistory().filter((g) => {
+      const playerIds = getPlayersByAgent(userId).map((p) => p.id);
+      return playerIds.includes(g.userId);
+    }).slice(0, 10) : []
+  );
 
   // Create player form
   const [newUsername, setNewUsername] = useState('');
@@ -158,6 +165,11 @@ export default function AgentTab() {
       setPlayers(p);
       setPendingRequests(r);
       setAgentTransactions(getTransactions(userId).slice(0, 20));
+      // Casino activity for all my players
+      const playerIds = p.map((pl) => pl.id);
+      setPlayerCasinoActivity(
+        getCasinoHistory().filter((g) => playerIds.includes(g.userId)).slice(0, 10)
+      );
     }
   }, [userId]);
 
@@ -713,6 +725,39 @@ export default function AgentTab() {
           )}
         </div>
       </motion.section>
+
+      {/* ── Player Casino Activity ──────────────────────────────────────── */}
+      {playerCasinoActivity.length > 0 && (
+        <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
+          <div className="flex items-center gap-2 px-1">
+            <Receipt className="w-4 h-4 text-[#FFB800]" />
+            <h2 className="text-sm font-bold text-white">Player Casino Activity</h2>
+            <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
+              {playerCasinoActivity.length}
+            </span>
+          </div>
+          <div className="flex flex-col gap-2 max-h-[250px] overflow-y-auto no-scrollbar">
+            {playerCasinoActivity.map((g) => (
+              <div key={g.id} className={`bg-[#1E293B] rounded-xl border border-white/5 px-4 py-3 flex items-center gap-3 ${
+                g.won ? 'border-[#22C55E]/10' : 'border-red-500/10'
+              }`}>
+                <div className="w-8 h-8 rounded-full bg-[#1C6FBF]/20 flex items-center justify-center text-sm font-bold text-[#1C6FBF]">
+                  {g.username.charAt(0).toUpperCase()}
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-white truncate">{g.username} — {g.game === 'crash' ? 'Crash' : 'Dice'}</p>
+                  <p className="text-[10px] text-[#64748B]">
+                    Bet ₹{g.bet} {g.game === 'crash' ? `@ ${g.crashPoint?.toFixed(2)}x` : `(${g.diceDirection} ${g.diceTarget})`}
+                  </p>
+                </div>
+                <span className={`text-xs font-bold tabular-nums ${g.won ? 'text-[#22C55E]' : 'text-red-400'}`}>
+                  {g.won ? `+₹${g.payout.toFixed(0)}` : `-₹${g.bet}`}
+                </span>
+              </div>
+            ))}
+          </div>
+        </motion.section>
+      )}
 
       {/* ── Screenshot Modal ─────────────────────────────────────────────── */}
       <AnimatePresence>

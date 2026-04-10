@@ -12,6 +12,8 @@ export interface Toast {
 
 // ─── UI Store State ───────────────────────────────────────────────────────────
 
+type CasinoGameType = 'crash' | 'dice' | null;
+
 interface UIState {
   activeTab: ActiveTab;
   activeSport: string;
@@ -29,6 +31,7 @@ interface UIState {
   toasts: Toast[];
   isSimulatingLive: boolean;
   matchFilter: MatchFilter;
+  activeCasinoGame: CasinoGameType;
 }
 
 // ─── UI Store Actions ─────────────────────────────────────────────────────────
@@ -64,6 +67,8 @@ interface UIActions {
   removeToast: (id: string) => void;
   setSimulatingLive: (value: boolean) => void;
   setMatchFilter: (filter: MatchFilter) => void;
+  openCasinoGame: (game: CasinoGameType) => void;
+  closeCasinoGame: () => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -86,6 +91,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   toasts: [],
   isSimulatingLive: false,
   matchFilter: 'all' as MatchFilter,
+  activeCasinoGame: null as CasinoGameType,
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -150,4 +156,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   },
 
   setMatchFilter: (filter) => set({ matchFilter: filter }),
+
+  openCasinoGame: (game) => set({ activeCasinoGame: game }),
+  closeCasinoGame: () => set({ activeCasinoGame: null }),
 }));

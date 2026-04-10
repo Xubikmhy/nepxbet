@@ -19,6 +19,7 @@ import { useUIStore } from '@/store/useUIStore';
 import FormattedDate from '@/components/ui/FormattedDate';
 import {
   getGlobalStats,
+  getGlobalCasinoStats,
   getAgents,
   createAgent,
   topUpAgent,
@@ -314,6 +315,7 @@ export default function SuperAdminTab() {
 
   // Data state
   const [stats, setStats] = useState(() => getGlobalStats());
+  const [casinoStats, setCasinoStats] = useState(() => getGlobalCasinoStats());
   const [agents, setAgents] = useState<StoredUser[]>(() => getAgents());
 
   // UI state
@@ -336,6 +338,7 @@ export default function SuperAdminTab() {
   // Refresh data
   const refreshData = useCallback(() => {
     setStats(getGlobalStats());
+    setCasinoStats(getGlobalCasinoStats());
     setAgents(getAgents());
   }, []);
 
@@ -473,7 +476,32 @@ export default function SuperAdminTab() {
         ))}
       </motion.div>
 
-      {/* ── Agents Management ────────────────────────────────────────────── */}
+      {/* Casino Revenue */}
+      <div className="flex flex-col gap-3">
+        <div className="flex items-center gap-2">
+          <TrendingUp className="w-4 h-4 text-[#FFB800]" />
+          <h3 className="text-sm font-bold text-white">Casino Revenue</h3>
+          <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
+            {casinoStats.totalCasinoBets} bets
+          </span>
+        </div>
+        <div className="grid grid-cols-3 gap-2">
+          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-3 flex flex-col items-center gap-1">
+            <span className="text-[10px] text-[#64748B] font-medium uppercase">Wagered</span>
+            <span className="text-sm font-bold text-white tabular-nums">{formatINR(casinoStats.totalCasinoWagered)}</span>
+          </div>
+          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-3 flex flex-col items-center gap-1">
+            <span className="text-[10px] text-[#64748B] font-medium uppercase">Payouts</span>
+            <span className="text-sm font-bold text-red-400 tabular-nums">{formatINR(casinoStats.totalCasinoPayouts)}</span>
+          </div>
+          <div className="bg-[#22C55E]/5 rounded-xl border border-[#22C55E]/20 p-3 flex flex-col items-center gap-1">
+            <span className="text-[10px] text-[#64748B] font-medium uppercase">House Profit</span>
+            <span className="text-sm font-bold text-[#22C55E] tabular-nums">{formatINR(casinoStats.houseProfit)}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Agents Management */}
       <motion.div variants={itemVariants} className="flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-center justify-between">

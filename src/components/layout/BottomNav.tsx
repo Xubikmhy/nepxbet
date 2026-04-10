@@ -51,10 +51,14 @@ export default function BottomNav() {
 
   useEffect(() => {
     if (prevActiveTabRef.current !== activeTab) {
-      setBouncingTab(activeTab);
       prevActiveTabRef.current = activeTab;
       const timer = setTimeout(() => setBouncingTab(null), 400);
-      return () => clearTimeout(timer);
+      // Trigger bounce via timeout to avoid synchronous setState in effect
+      const startTimer = setTimeout(() => setBouncingTab(activeTab), 0);
+      return () => {
+        clearTimeout(timer);
+        clearTimeout(startTimer);
+      };
     }
   }, [activeTab]);
 

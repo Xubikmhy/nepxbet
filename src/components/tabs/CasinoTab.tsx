@@ -4,6 +4,7 @@ import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
+import { useUIStore } from '@/store/useUIStore';
 import type { CasinoGame } from '@/types';
 
 // ─── Category Types ─────────────────────────────────────────────────────────
@@ -470,10 +471,28 @@ export default function CasinoTab() {
     return games;
   }, [activeCategory, searchQuery]);
 
+  const openCasinoGame = useUIStore((s) => s.openCasinoGame);
+
   const handlePlayGame = (game: CasinoGame) => {
     addRecentGameId(game.id);
-    // Refresh the recently played section by dispatching a custom event
     window.dispatchEvent(new CustomEvent('nepxbet-recent-played'));
+
+    // Open playable games directly
+    if (game.name === 'Aviator' || game.name === 'JetX' || game.name === 'Spaceman') {
+      openCasinoGame('crash');
+      return;
+    }
+    if (game.name === 'Mega Ball' || game.name === 'Speed Baccarat') {
+      openCasinoGame('dice');
+      return;
+    }
+
+    // Other games: show toast placeholder
+    useUIStore.getState().addToast({
+      type: 'info',
+      title: `${game.name}`,
+      message: 'This game is coming soon! Try Crash or Dice.',
+    });
   };
 
   return (

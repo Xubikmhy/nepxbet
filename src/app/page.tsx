@@ -20,6 +20,7 @@ import BetslipDrawer from '@/components/betting/BetslipDrawer';
 import SearchOverlay from '@/components/search/SearchOverlay';
 import MatchDetail from '@/components/match/MatchDetail';
 import NotificationCenter from '@/components/notification/NotificationCenter';
+import CasinoGameOverlay from '@/components/casino/CasinoGameOverlay';
 import SportsTab from '@/components/tabs/SportsTab';
 import LiveTab from '@/components/tabs/LiveTab';
 import CasinoTab from '@/components/tabs/CasinoTab';
@@ -215,6 +216,7 @@ export default function Home() {
       <MatchDetail />
       <NotificationCenter />
       <ToastContainer />
+      <CasinoGameOverlay />
       <AnimatePresence>
         <FloatingBetslipButton />
       </AnimatePresence>
