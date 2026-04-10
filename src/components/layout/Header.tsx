@@ -57,7 +57,7 @@ export default function Header() {
             >
               <Wallet className="w-3.5 h-3.5 text-white/80" />
               <span className="text-sm font-semibold text-white/80 tabular-nums">
-                ₹{balance.toLocaleString('en-IN')}
+                ₹{(balance ?? 0).toLocaleString('en-IN')}
               </span>
             </button>
             <button

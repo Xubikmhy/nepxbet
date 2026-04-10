@@ -118,7 +118,7 @@ const DEMO_ACCOUNTS: StoredUser[] = [
     username: 'nepal_agent01',
     email: 'nepal_agent01@nepxbet.com',
     password: 'Agent@2026',
-    balance: 0,
+    balance: 50000, // Agent starting balance to fund players
     currency: 'INR',
     role: 'AGENT',
     createdAt: new Date().toISOString(),
@@ -128,7 +128,7 @@ const DEMO_ACCOUNTS: StoredUser[] = [
     username: 'sagar_player',
     email: 'sagar_player@nepxbet.com',
     password: 'Player@2026',
-    balance: 0,
+    balance: 5000, // Player starting balance for testing
     currency: 'INR',
     role: 'PLAYER',
     parentId: 'demo-agent-001', // linked to nepal_agent01
@@ -139,10 +139,13 @@ const DEMO_ACCOUNTS: StoredUser[] = [
 function seedDemoAccounts(): void {
   const users = getUsers();
 
-  // Seed demo accounts only if they don't already exist (by username)
+  // Seed demo accounts — update balances if they already exist
   for (const demo of DEMO_ACCOUNTS) {
-    const exists = users.some((u) => u.username === demo.username);
-    if (!exists) {
+    const idx = users.findIndex((u) => u.username === demo.username);
+    if (idx >= 0) {
+      // Update existing demo account balance
+      users[idx].balance = demo.balance;
+    } else {
       users.push(demo);
     }
   }

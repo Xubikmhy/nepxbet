@@ -1130,12 +1130,17 @@ export default function MatchDetail() {
   const selectedMatchId = useUIStore((s) => s.selectedMatchId);
   const closeMatchDetail = useUIStore((s) => s.closeMatchDetail);
 
+  // Debug: log re-renders
+  useEffect(() => {
+    console.log('[MatchDetail] render, selectedMatchId:', selectedMatchId);
+  }, [selectedMatchId]);
+
   // Body scroll lock when overlay is open
   useEffect(() => {
     if (selectedMatchId) {
       document.body.style.overflow = 'hidden';
     } else {
-      document.body.style.overflow = '';
+      document.style.overflow = '';
     }
     return () => {
       document.body.style.overflow = '';

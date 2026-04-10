@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect, useCallback, useMemo } from 'react';
+import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import type { LucideIcon } from 'lucide-react';
@@ -33,6 +33,7 @@ export default function BottomNav() {
   const role = useUserStore((s) => s.role);
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+  const prevActiveTabRef = useRef(activeTab);
 
   // Compute tabs dynamically based on user role
   const tabs = useMemo(() => {
@@ -44,6 +45,18 @@ export default function BottomNav() {
     }
     return dynamic;
   }, [role]);
+
+  // Track which tab should play bounce animation
+  const [bouncingTab, setBouncingTab] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (prevActiveTabRef.current !== activeTab) {
+      setBouncingTab(activeTab);
+      prevActiveTabRef.current = activeTab;
+      const timer = setTimeout(() => setBouncingTab(null), 400);
+      return () => clearTimeout(timer);
+    }
+  }, [activeTab]);
 
   // Sliding indicator: compute position from active tab
   const updateIndicator = useCallback(() => {
@@ -103,7 +116,9 @@ export default function BottomNav() {
             aria-current={isActive ? 'page' : undefined}
           >
             <div className="relative">
-              <Icon className="w-[18px] h-[18px]" />
+              <div className={bouncingTab === tab.id ? 'nav-icon-bounce' : ''}>
+                <Icon className="w-[18px] h-[18px]" />
+              </div>
 
               {/* Live count badge (red) */}
               {tab.badge !== undefined && tab.badge > 0 && (

@@ -101,9 +101,9 @@ export const Z_INDEX = {
   sticky: 20,
   fixed: 30,
   modalBackdrop: 40,
-  modal: 50,
+  modal: 100,
   popover: 60,
   toast: 70,
   tooltip: 80,
-  betslip: 90,
+  betslip: 90, // Note: full-screen modals (z:100) render above betslip
 } as const;

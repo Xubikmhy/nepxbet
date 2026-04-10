@@ -123,7 +123,8 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
     <motion.button
       ref={buttonRef}
       onClick={handleClick}
-      whileTap={{ scale: 0.95 }}
+      whileHover={{ scale: 1.02 }}
+      whileTap={{ scale: 0.97 }}
       transition={SPRING_CONFIGS.default}
       className={cn(
         'odds-btn',
