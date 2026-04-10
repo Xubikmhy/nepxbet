@@ -56,16 +56,16 @@ function SportCard({
   return (
     <motion.button
       whileTap={{ scale: 0.95 }}
-      className="flex flex-col items-center gap-2 min-w-[76px] flex-shrink-0 rounded-xl bg-[#1E293B] p-3 border border-border-subtle hover:border-border-default hover:bg-[#334155] transition-colors duration-150"
+      className="flex flex-col items-center gap-2 min-w-[76px] flex-shrink-0 rounded-xl bg-[#1E293B] p-3 border border-white/5 hover:border-white/10 hover:bg-[#334155] transition-colors duration-150"
     >
-      <div className="w-10 h-10 rounded-full bg-brand-primary/10 flex items-center justify-center">
-        {createElement(IconComponent, { className: 'w-5 h-5 text-brand-primary' })}
+      <div className="w-10 h-10 rounded-full bg-[#1C6FBF]/10 flex items-center justify-center">
+        {createElement(IconComponent, { className: 'w-5 h-5 text-[#1C6FBF]' })}
       </div>
       <div className="flex flex-col items-center gap-0.5">
-        <span className="text-[10px] font-medium text-text-primary leading-tight text-center">
+        <span className="text-[10px] font-medium text-white leading-tight text-center">
           {name}
         </span>
-        <span className="text-[9px] text-text-muted tabular-nums">
+        <span className="text-[9px] text-[#64748B] tabular-nums">
           {matchCount} matches
         </span>
       </div>
@@ -85,8 +85,8 @@ export default function SportHighlightSection() {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-brand-primary" />
-          <h2 className="text-sm font-bold text-text-primary">Top Sports</h2>
+          <Trophy className="w-4 h-4 text-[#1C6FBF]" />
+          <h2 className="text-sm font-bold text-white">Top Sports</h2>
         </div>
       </div>
 

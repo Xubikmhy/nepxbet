@@ -693,3 +693,17 @@ a:active,
   animation: place-bet-pulse 2s ease-in-out infinite;
   box-shadow: 0 4px 20px -2px rgba(28, 111, 191, 0.5), 0 0 0 0 rgba(28, 111, 191, 0.4);
 }
+
+/* ─── Promo Featured Card Animated Border Glow ───────────── */
+@keyframes promo-border-glow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(255, 184, 0, 0.3), 0 0 20px rgba(28, 111, 191, 0.15), inset 0 0 0 1px rgba(255, 184, 0, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(255, 184, 0, 0.5), 0 0 32px rgba(28, 111, 191, 0.25), inset 0 0 0 1px rgba(255, 184, 0, 0.4);
+  }
+}
+
+.promo-featured-glow {
+  animation: promo-border-glow 2.5s ease-in-out infinite;
+}

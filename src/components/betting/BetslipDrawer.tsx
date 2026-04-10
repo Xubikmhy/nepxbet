@@ -168,16 +168,16 @@ function SelectionCard({
       {/* Row 1: Match info + Remove */}
       <div className="flex items-start justify-between gap-2">
         <div className="flex-1 min-w-0">
-          <p className="text-xs text-text-secondary truncate leading-tight">
+          <p className="text-xs text-[#94A3B8] truncate leading-tight">
             {selection.matchName}
           </p>
-          <p className="text-xs text-text-muted truncate leading-tight mt-0.5">
+          <p className="text-xs text-[#64748B] truncate leading-tight mt-0.5">
             {selection.marketName}
           </p>
         </div>
         <button
           onClick={() => onRemove(selection.id)}
-          className="flex-shrink-0 p-1 rounded-md text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors btn-press"
+          className="flex-shrink-0 p-1 rounded-md text-[#64748B] hover:text-white hover:bg-white/10 transition-colors btn-press"
           aria-label={`Remove ${selection.outcomeName}`}
         >
           <X className="h-3.5 w-3.5" />
@@ -186,7 +186,7 @@ function SelectionCard({
 
       {/* Row 2: Outcome + Odds */}
       <div className="flex items-center justify-between mt-2">
-        <span className="text-sm font-medium text-text-primary truncate pr-2">
+        <span className="text-sm font-medium text-white truncate pr-2">
           {selection.outcomeName}
         </span>
         <div className="flex items-center gap-1 flex-shrink-0">
@@ -202,7 +202,7 @@ function SelectionCard({
                 ? 'text-success bg-success/10'
                 : selection.oddsChanged === 'down'
                   ? 'text-danger bg-danger/10'
-                  : 'text-text-primary bg-white/10'
+                  : 'text-white bg-white/10'
             }`}
           >
             {formatOdds(selection.currentOdds)}
@@ -519,7 +519,7 @@ export default function BetslipDrawer() {
               {/* ─── Header ──────────────────────────────────────── */}
               <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-white/10">
                 <div className="flex items-center gap-2">
-                  <h2 className="text-base font-semibold text-text-primary">
+                  <h2 className="text-base font-semibold text-white">
                     Bet Slip
                   </h2>
                   {selectionCount > 0 && (
@@ -533,7 +533,7 @@ export default function BetslipDrawer() {
                   {selectionCount > 0 && (
                     <button
                       onClick={handleClearAll}
-                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-text-muted hover:text-[#FF4444] hover:bg-[#FF4444]/10 transition-colors btn-press"
+                      className="flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-medium text-[#64748B] hover:text-[#FF4444] hover:bg-[#FF4444]/10 transition-colors btn-press"
                       aria-label="Clear all selections"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
@@ -542,7 +542,7 @@ export default function BetslipDrawer() {
                   )}
                   <button
                     onClick={closeBetslip}
-                    className="flex items-center justify-center w-8 h-8 rounded-md text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors btn-press"
+                    className="flex items-center justify-center w-8 h-8 rounded-md text-[#64748B] hover:text-white hover:bg-white/10 transition-colors btn-press"
                     aria-label="Close bet slip"
                   >
                     <X className="h-4 w-4" />
@@ -570,7 +570,7 @@ export default function BetslipDrawer() {
                           style={{ background: '#0D1117', border: '1px solid rgba(255,184,0,0.15)' }}
                         >
                           <div className="flex-1 min-w-0 mr-3">
-                            <p className="text-xs text-text-primary truncate">
+                            <p className="text-xs text-white truncate">
                               {bet.selections[0]?.matchName || 'Bet'}
                               {bet.selections.length > 1 && ` +${bet.selections.length - 1}`}
                             </p>
@@ -604,12 +604,12 @@ export default function BetslipDrawer() {
                   /* Empty State */
                   <div className="flex flex-col items-center justify-center px-6 py-12 min-h-[200px]">
                     <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mb-4">
-                      <Wallet className="h-7 w-7 text-text-muted" />
+                      <Wallet className="h-7 w-7 text-[#64748B]" />
                     </div>
-                    <p className="text-sm font-medium text-text-secondary text-center">
+                    <p className="text-sm font-medium text-[#94A3B8] text-center">
                       Click on odds to add selections
                     </p>
-                    <p className="text-xs text-text-muted text-center mt-1">
+                    <p className="text-xs text-[#64748B] text-center mt-1">
                       Add selections from any match to build your bet
                     </p>
                   </div>
@@ -624,7 +624,7 @@ export default function BetslipDrawer() {
                         className={`flex-1 h-9 rounded-md text-xs font-semibold uppercase tracking-wide transition-all duration-200 btn-press ${
                           betType === type
                             ? 'text-white shadow-md'
-                            : 'text-text-muted hover:text-text-secondary'
+                            : 'text-[#64748B] hover:text-[#94A3B8]'
                         }`}
                         style={
                           betType === type
@@ -678,7 +678,7 @@ export default function BetslipDrawer() {
                         <div className="rounded-lg border border-white/10 bg-[#0D1117] p-3 space-y-2.5">
                           {/* Combined Odds */}
                           <div className="flex items-center justify-between">
-                            <span className="text-xs text-text-secondary">Combined Odds</span>
+                            <span className="text-xs text-[#94A3B8]">Combined Odds</span>
                             <span className="text-sm font-semibold text-[#1C6FBF] tabular-nums">
                               {formatOdds(totalOdds)}
                             </span>
@@ -716,7 +716,7 @@ export default function BetslipDrawer() {
                           </div>
 
                           {/* Selection Count Info */}
-                          <p className="text-[11px] text-text-muted text-center">
+                          <p className="text-[11px] text-[#64748B] text-center">
                             {selectionCount} selections &middot; Combined odds {formatOdds(totalOdds)}
                           </p>
                         </div>
@@ -725,7 +725,7 @@ export default function BetslipDrawer() {
                   </AnimatePresence>
 
                   {/* Min/Max stake hint */}
-                  <p className="text-[10px] text-text-muted text-center mt-2">
+                  <p className="text-[10px] text-[#64748B] text-center mt-2">
                     Min: ₹{MIN_STAKE} &middot; Max: ₹{MAX_STAKE.toLocaleString('en-IN')}
                   </p>
 
@@ -766,7 +766,7 @@ export default function BetslipDrawer() {
                         </span>
                         <button
                           onClick={clearBetResult}
-                          className="ml-auto text-text-muted hover:text-text-primary btn-press"
+                          className="ml-auto text-[#64748B] hover:text-white btn-press"
                         >
                           <X className="h-3 w-3" />
                         </button>
@@ -778,15 +778,15 @@ export default function BetslipDrawer() {
                   <div className="px-4 pt-3 pb-2 space-y-1.5">
                     {/* Total Stake */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-text-secondary">Total Stake</span>
-                      <span className="text-sm font-semibold text-text-primary tabular-nums">
+                      <span className="text-xs text-[#94A3B8]">Total Stake</span>
+                      <span className="text-sm font-semibold text-white tabular-nums">
                         {formatCurrency(totalStake)}
                       </span>
                     </div>
 
                     {/* Potential Win */}
                     <div className="flex items-center justify-between">
-                      <span className="text-xs text-text-secondary">Potential Win</span>
+                      <span className="text-xs text-[#94A3B8]">Potential Win</span>
                       <span className="text-sm font-bold text-success tabular-nums">
                         {formatCurrency(potentialWin)}
                       </span>

@@ -16,15 +16,15 @@ function CompactMatchCard({ match }: { match: Match }) {
   const marketName = primaryMarket?.displayName ?? 'Match Odds';
 
   return (
-    <div className="min-w-[260px] sm:min-w-[300px] bg-[#1E293B] rounded-xl p-3 flex-shrink-0 snap-start border border-border-subtle hover:border-border-default transition-colors duration-150">
+    <div className="min-w-[260px] sm:min-w-[300px] bg-[#1E293B] rounded-xl p-3 flex-shrink-0 snap-start border border-white/5 hover:border-white/10 transition-colors duration-150">
       {/* Header: League + Live badge */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] text-text-muted truncate max-w-[70%]">
+        <span className="text-[10px] text-[#64748B] truncate max-w-[70%]">
           {match.leagueName}
         </span>
         <div className="flex items-center gap-1">
           <span className="live-dot" />
-          <span className="text-[10px] font-bold text-live tabular-nums">
+          <span className="text-[10px] font-bold text-[#FF4444] tabular-nums">
             {match.liveData?.minute}&apos;
           </span>
         </div>
@@ -34,18 +34,18 @@ function CompactMatchCard({ match }: { match: Match }) {
       <div className="flex items-center justify-between gap-2 mb-2">
         <div className="flex-1 min-w-0">
           <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-xs font-medium text-text-primary truncate">
+            <span className="text-xs font-medium text-white truncate">
               {match.homeTeam.shortName}
             </span>
-            <span className="text-sm font-bold text-text-primary tabular-nums">
+            <span className="text-sm font-bold text-white tabular-nums">
               {match.score.home}
             </span>
           </div>
           <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-text-primary truncate">
+            <span className="text-xs font-medium text-white truncate">
               {match.awayTeam.shortName}
             </span>
-            <span className="text-sm font-bold text-text-primary tabular-nums">
+            <span className="text-sm font-bold text-white tabular-nums">
               {match.score.away}
             </span>
           </div>
@@ -54,7 +54,7 @@ function CompactMatchCard({ match }: { match: Match }) {
 
       {/* Period indicator */}
       {match.liveData && (
-        <p className="text-[10px] text-text-muted mb-2">
+        <p className="text-[10px] text-[#64748B] mb-2">
           {match.liveData.period}
           {match.liveData.isStoppage ? ' +{match.liveData.minute}' : ''}
         </p>
@@ -94,15 +94,15 @@ export default function LiveMatchesSection() {
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5">
             <span className="live-dot" />
-            <h2 className="text-sm font-bold text-text-primary uppercase tracking-wide">
+            <h2 className="text-sm font-bold text-white uppercase tracking-wide">
               LIVE NOW
             </h2>
           </div>
-          <span className="flex items-center justify-center min-w-[20px] h-[20px] rounded-full bg-live text-[10px] font-bold text-white leading-none px-1">
+          <span className="flex items-center justify-center min-w-[20px] h-[20px] rounded-full bg-[#FF4444] text-[10px] font-bold text-white leading-none px-1">
             {liveMatches.length}
           </span>
         </div>
-        <button className="flex items-center gap-0.5 text-xs text-text-secondary hover:text-brand-primary transition-colors duration-150">
+        <button className="flex items-center gap-0.5 text-xs text-[#94A3B8] hover:text-[#1C6FBF] transition-colors duration-150">
           See All
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
@@ -126,9 +126,9 @@ export default function LiveMatchesSection() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-8 bg-[#1E293B] rounded-xl border border-border-subtle">
-          <span className="text-xs text-text-muted">No live matches right now</span>
-          <span className="text-[10px] text-text-muted mt-1">Check back later</span>
+        <div className="flex flex-col items-center justify-center py-8 bg-[#1E293B] rounded-xl border border-white/5">
+          <span className="text-xs text-[#64748B]">No live matches right now</span>
+          <span className="text-[10px] text-[#64748B] mt-1">Check back later</span>
         </div>
       )}
     </motion.section>

@@ -125,6 +125,7 @@ export interface CasinoGame {
   isLive?: boolean;
   isHot?: boolean;
   isNew?: boolean;
+  rtp?: number;
 }
 
 // ─── UI Category Types ────────────────────────────────────────────────────────

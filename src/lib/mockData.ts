@@ -1148,6 +1148,17 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/spaceman.jpg",
     isNew: true,
   },
+  {
+    id: "casino-mines",
+    name: "Mines",
+    provider: "Spribe",
+    category: "crash",
+    thumbnail: "/games/mines.jpg",
+    isHot: true,
+    isNew: false,
+    isLive: false,
+    rtp: 97.0,
+  },
 ];
 
 // ─── Promo Banners ────────────────────────────────────────────────────────────

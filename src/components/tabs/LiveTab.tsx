@@ -1,12 +1,13 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Radio } from 'lucide-react';
+import { Radio, Trophy, CircleDot, Disc, Gamepad2 } from 'lucide-react';
 import { useMatchStore } from '@/store/useMatchStore';
 import MatchCard from '@/components/betting/MatchCard';
 import LeagueHeader from '@/components/sports/LeagueHeader';
 import LiveStatsBar from '@/components/live/LiveStatsBar';
+import MatchStatsWidget from '@/components/match/MatchStatsWidget';
 import type { Match } from '@/types';
 import { SportId } from '@/types';
 
@@ -18,6 +19,31 @@ const SPORT_NAMES: Record<string, string> = {
   [SportId.Basketball]: 'Basketball',
   [SportId.Tennis]: 'Tennis',
 };
+
+// ─── Sport filter config ───────────────────────────────────────────────────
+
+const SPORT_FILTERS = [
+  { id: 'all', label: 'All', icon: Radio },
+  { id: SportId.Football, label: 'Football', icon: Trophy },
+  { id: SportId.Cricket, label: 'Cricket', icon: CircleDot },
+  { id: SportId.Basketball, label: 'Basketball', icon: Disc },
+  { id: SportId.Tennis, label: 'Tennis', icon: Gamepad2 },
+] as const;
+
+// ─── Match status helper ───────────────────────────────────────────────────
+
+function getMatchStatusBadge(match: Match): { label: string; color: string } | null {
+  if (match.status === 'live' && match.liveData) {
+    const period = match.liveData.period.toLowerCase();
+    if (period.includes('half time') || period === 'ht') {
+      return { label: 'HT', color: 'bg-[#FFB800] text-black' };
+    }
+  }
+  if (match.status === 'finished') {
+    return { label: 'FT', color: 'bg-[#64748B] text-white' };
+  }
+  return null;
+}
 
 // ─── Group matches by sport ─────────────────────────────────────────────────
 
@@ -47,14 +73,28 @@ function groupByLeague(matches: Match[]): Record<string, Match[]> {
 export default function LiveTab() {
   const matches = useMatchStore((s) => s.matches);
   const liveMatchIds = useMatchStore((s) => s.liveMatchIds);
+  const [activeSportFilter, setActiveSportFilter] = useState<string>('all');
 
   const liveMatches = useMemo(
     () => liveMatchIds.map((id) => matches[id]).filter(Boolean) as Match[],
     [matches, liveMatchIds]
   );
-  const sportGroups = useMemo(() => groupBySport(liveMatches), [liveMatches]);
+
+  const filteredMatches = useMemo(() => {
+    if (activeSportFilter === 'all') return liveMatches;
+    return liveMatches.filter((m) => m.sportId === activeSportFilter);
+  }, [liveMatches, activeSportFilter]);
+
+  const sportGroups = useMemo(() => groupBySport(filteredMatches), [filteredMatches]);
 
   const totalLive = liveMatches.length;
+  const filteredLive = filteredMatches.length;
+
+  // First football match for stats widget
+  const firstFootballMatch = useMemo(
+    () => liveMatches.find((m) => m.sportId === SportId.Football),
+    [liveMatches]
+  );
 
   return (
     <div className="flex flex-col gap-4">
@@ -65,13 +105,52 @@ export default function LiveTab() {
           <Radio className="w-5 h-5 text-red-500" />
         </div>
         <h2 className="text-lg font-bold text-white">LIVE NOW</h2>
-        <span className="text-xs font-bold bg-red-500 text-white px-2 py-0.5 rounded-full tabular-nums">
-          {totalLive}
+        {/* Pulsing live count badge */}
+        <span className="relative">
+          <span className="absolute inset-0 rounded-full bg-red-500 animate-ping opacity-40" />
+          <span className="relative text-xs font-bold bg-red-500 text-white px-2.5 py-0.5 rounded-full tabular-nums">
+            {totalLive}
+          </span>
         </span>
       </div>
 
+      {/* Sport Filter Pills */}
+      {totalLive > 0 && (
+        <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+          {SPORT_FILTERS.map((sport) => {
+            const isActive = activeSportFilter === sport.id;
+            const count = sport.id === 'all'
+              ? totalLive
+              : liveMatches.filter((m) => m.sportId === sport.id).length;
+            return (
+              <button
+                key={sport.id}
+                onClick={() => setActiveSportFilter(sport.id)}
+                className={`
+                  flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold
+                  whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer
+                  ${isActive
+                    ? 'bg-[#1C6FBF] text-white shadow-[0_2px_8px_-2px_rgba(28,111,191,0.5)]'
+                    : 'bg-[#1E293B] text-[#94A3B8] hover:bg-[#253040] hover:text-white'
+                  }
+                `}
+              >
+                <sport.icon className="w-3.5 h-3.5" />
+                {sport.label}
+                <span className={`
+                  text-[10px] font-bold tabular-nums rounded-full px-1.5 py-px
+                  ${isActive ? 'bg-white/20' : 'bg-white/5'}
+                `}>
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {/* Live Stats Bar */}
-      {totalLive > 0 && <LiveStatsBar />}
+      {filteredLive > 0 && <LiveStatsBar />}
 
       {/* No Live Matches */}
       {totalLive === 0 && (
@@ -84,10 +163,18 @@ export default function LiveTab() {
         </div>
       )}
 
+      {/* Filtered but no results */}
+      {totalLive > 0 && filteredLive === 0 && (
+        <div className="flex flex-col items-center justify-center py-12 text-center">
+          <p className="text-sm text-[#94A3B8]">No live {SPORT_NAMES[activeSportFilter] || ''} matches right now</p>
+        </div>
+      )}
+
       {/* Matches Grouped by Sport */}
       {Object.entries(sportGroups).map(([sportId, matches]) => {
         const leagueGroups = groupByLeague(matches);
         const sportName = SPORT_NAMES[sportId] || sportId;
+        const isFirstFootballGroup = sportId === SportId.Football && firstFootballMatch;
 
         return (
           <div key={sportId} className="flex flex-col gap-2">
@@ -114,12 +201,42 @@ export default function LiveTab() {
                     matchCount={leagueMatches.length}
                     isLive
                   />
-                  {leagueMatches.map((match) => (
-                    <MatchCard key={match.id} match={match} />
-                  ))}
+                  {leagueMatches.map((match) => {
+                    const statusBadge = getMatchStatusBadge(match);
+                    return (
+                      <div key={match.id} className="relative">
+                        <MatchCard match={match} />
+                        {/* HT / FT Status Badge overlay */}
+                        {statusBadge && (
+                          <span className={`
+                            absolute top-2.5 left-1/2 -translate-x-1/2 z-10
+                            text-[10px] font-extrabold px-2 py-0.5 rounded-sm
+                            ${statusBadge.color}
+                          `}>
+                            {statusBadge.label}
+                          </span>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               );
             })}
+
+            {/* Match Stats Widget below first football match group */}
+            {isFirstFootballGroup && firstFootballMatch && (
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.15 }}
+              >
+                <MatchStatsWidget
+                  homeTeam={firstFootballMatch.homeTeam.shortName}
+                  awayTeam={firstFootballMatch.awayTeam.shortName}
+                  sport="football"
+                />
+              </motion.div>
+            )}
           </div>
         );
       })}

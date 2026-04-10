@@ -208,7 +208,7 @@ export default function QuickAccessGrid() {
               {/* Icon with count badge */}
               <div className="relative flex flex-col items-center gap-1.5">
                 <div className="relative">
-                  <Icon className="w-5 h-5 text-brand-primary" />
+                  <Icon className="w-5 h-5 text-[#1C6FBF]" />
                   {count > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center
                                      px-1 rounded-full bg-[#1C6FBF] text-[8px] font-bold text-white leading-none">
@@ -216,7 +216,7 @@ export default function QuickAccessGrid() {
                     </span>
                   )}
                 </div>
-                <span className="text-[9px] sm:text-[10px] text-text-secondary font-medium leading-tight text-center">
+                <span className="text-[9px] sm:text-[10px] text-[#94A3B8] font-medium leading-tight text-center">
                   {item.label}
                 </span>
               </div>

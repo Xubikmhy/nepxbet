@@ -12,7 +12,7 @@ export interface Toast {
 
 // ─── UI Store State ───────────────────────────────────────────────────────────
 
-type CasinoGameType = 'crash' | 'dice' | null;
+type CasinoGameType = 'crash' | 'dice' | 'mines' | null;
 
 interface UIState {
   activeTab: ActiveTab;

@@ -1,11 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Wallet,
-  ArrowDownToLine,
   ArrowUpFromLine,
   Settings,
   LogOut,
@@ -23,13 +22,20 @@ import {
   ChevronRight,
   Shield,
   Info,
+  Crown,
+  Palette,
+  Globe,
+  Bell,
+  Zap,
+  Plus,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
+import { useBettingStore } from '@/store/useBettingStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
 import type { Transaction } from '@/lib/localStorage';
-import { findUserById } from '@/lib/localStorage';
+import { findUserById, getTransactions } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -130,7 +136,64 @@ export default function AccountSheet() {
 
   const recentTransactions = useUserStore((s) => s.recentTransactions);
 
+  // Betting store for active bets
+  const betHistory = useBettingStore((s) => s.betHistory);
+  const loadBets = useBettingStore((s) => s.loadBets);
+
   const [activeTab, setActiveTab] = useState<'transactions' | 'settings'>('transactions');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+
+  // Load bet history when sheet opens
+  useEffect(() => {
+    if (isAccountSheetOpen && isAuthenticated) {
+      loadBets();
+    }
+  }, [isAccountSheetOpen, isAuthenticated, loadBets]);
+
+  // Animated balance counter
+  const [displayBalance, setDisplayBalance] = useState(0);
+  const prevBalanceRef = useRef(0);
+
+  useEffect(() => {
+    if (!isAccountSheetOpen) {
+      setDisplayBalance(0);
+      prevBalanceRef.current = 0;
+      return;
+    }
+    const start = prevBalanceRef.current;
+    const target = balance;
+    if (start === target) return;
+    const duration = 800;
+    const startTime = Date.now();
+    const animate = () => {
+      const elapsed = Date.now() - startTime;
+      const progress = Math.min(elapsed / duration, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplayBalance(Math.round(start + (target - start) * eased));
+      if (progress < 1) {
+        requestAnimationFrame(animate);
+      } else {
+        prevBalanceRef.current = target;
+      }
+    };
+    requestAnimationFrame(animate);
+  }, [isAccountSheetOpen, balance]);
+
+  // Spending breakdown from all transactions
+  const spendingBreakdown = useMemo(() => {
+    const userId = useUserStore.getState().userId;
+    if (!userId) return { totalDeposited: 0, totalWithdrawn: 0, totalWagered: 0, netPosition: 0 };
+    const allTx = getTransactions(userId);
+    const totalDeposited = allTx.filter((t) => t.type === 'deposit').reduce((sum, t) => sum + t.amount, 0);
+    const totalWithdrawn = allTx.filter((t) => t.type === 'withdraw').reduce((sum, t) => sum + t.amount, 0);
+    const totalWagered = allTx.filter((t) => t.type === 'bet').reduce((sum, t) => sum + t.amount, 0);
+    const totalWon = allTx.filter((t) => t.type === 'win').reduce((sum, t) => sum + t.amount, 0);
+    const netPosition = totalDeposited + totalWon - totalWithdrawn - totalWagered;
+    return { totalDeposited, totalWithdrawn, totalWagered, netPosition };
+  }, [recentTransactions]);
+
+  // Active bets count
+  const activeBetsCount = betHistory.filter((b) => b.status === 'pending').length;
 
   // Lock body scroll when open
   useEffect(() => {
@@ -252,19 +315,19 @@ export default function AccountSheet() {
                     {/* Role Badge */}
                     {role === 'SUPERADMIN' && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
-                        <Shield className="h-2.5 w-2.5" />
-                        SUPERADMIN
+                        <Shield className="h-3 w-3" />
+                        SUPER ADMIN
                       </span>
                     )}
                     {role === 'AGENT' && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#FFB800]/20 text-[#FFB800] border border-[#FFB800]/30">
-                        <Shield className="h-2.5 w-2.5" />
+                        <Crown className="h-3 w-3" />
                         AGENT
                       </span>
                     )}
                     {role === 'PLAYER' && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#1C6FBF]/20 text-[#1C6FBF] border border-[#1C6FBF]/30">
-                        <UserIcon className="h-2.5 w-2.5" />
+                        <UserIcon className="h-3 w-3" />
                         PLAYER
                       </span>
                     )}
@@ -276,58 +339,50 @@ export default function AccountSheet() {
                 </div>
               </div>
 
-              {/* Balance Card */}
+              {/* Quick Balance */}
               <div
-                className="mt-5 rounded-xl p-4"
-                style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                className="mt-5 rounded-xl p-5 relative overflow-hidden"
+                style={{ background: 'linear-gradient(135deg, #0D1117 0%, #162032 100%)', border: '1px solid rgba(28,111,191,0.15)' }}
               >
-                <div className="flex items-center gap-2 mb-1">
-                  <Wallet className="h-4 w-4 text-[#94A3B8]" />
-                  <span className="text-xs text-[#94A3B8]">Total Balance</span>
-                </div>
-                <p className="text-2xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
-              </div>
+                {/* Decorative glow */}
+                <div className="absolute top-0 right-0 w-28 h-28 rounded-full opacity-[0.04]" style={{ background: '#1C6FBF', transform: 'translate(30%, -30%)' }} />
 
-              {/* Quick Actions */}
-              <div className={`grid gap-3 mt-4 ${parentId ? 'grid-cols-3' : 'grid-cols-2'}`}>
-                <button
-                  onClick={handleDeposit}
-                  className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
-                  style={{
-                    background: 'rgba(28,111,191,0.1)',
-                    border: '1px solid rgba(28,111,191,0.3)',
-                    color: '#1C6FBF',
-                  }}
-                >
-                  <ArrowDownToLine className="h-4 w-4" />
-                  Deposit
-                </button>
-                <button
-                  onClick={handleWithdraw}
-                  className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
-                  style={{
-                    background: 'rgba(28,111,191,0.1)',
-                    border: '1px solid rgba(28,111,191,0.3)',
-                    color: '#1C6FBF',
-                  }}
-                >
-                  <ArrowUpFromLine className="h-4 w-4" />
-                  Withdraw
-                </button>
-                {parentId && (
-                  <button
-                    onClick={handleTopUpRequest}
-                    className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
-                    style={{
-                      background: 'rgba(255,184,0,0.1)',
-                      border: '1px solid rgba(255,184,0,0.3)',
-                      color: '#FFB800',
-                    }}
-                  >
-                    <ArrowUpCircle className="h-4 w-4" />
-                    Top-Up
-                  </button>
-                )}
+                <div className="relative z-10">
+                  <div className="flex items-center gap-2 mb-2">
+                    <Wallet className="h-4 w-4 text-[#94A3B8]" />
+                    <span className="text-xs text-[#94A3B8]">Available Balance</span>
+                  </div>
+                  <p className="text-3xl font-bold text-white tabular-nums tracking-tight">{formatCurrency(displayBalance)}</p>
+
+                  <div className={`grid gap-3 mt-4 ${parentId ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                    <button
+                      onClick={handleDeposit}
+                      className="h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold text-white transition-all active:scale-[0.97]"
+                      style={{ background: '#1C6FBF' }}
+                    >
+                      <Plus className="h-4 w-4" />
+                      Add Funds
+                    </button>
+                    <button
+                      onClick={handleWithdraw}
+                      className="h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                      style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.1)', color: '#94A3B8' }}
+                    >
+                      <ArrowUpFromLine className="h-4 w-4" />
+                      Withdraw
+                    </button>
+                    {parentId && (
+                      <button
+                        onClick={handleTopUpRequest}
+                        className="h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                        style={{ background: 'rgba(255,184,0,0.15)', border: '1px solid rgba(255,184,0,0.3)', color: '#FFB800' }}
+                      >
+                        <ArrowUpCircle className="h-4 w-4" />
+                        Top-Up
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               {/* Agent Info (for players with assigned agent) */}
@@ -348,6 +403,26 @@ export default function AccountSheet() {
                       {agentName ? `Contact ${agentName} for top-ups` : 'Contact your agent for top-ups'}
                     </p>
                   </div>
+                </div>
+              )}
+
+              {/* Active Bets Summary */}
+              {activeBetsCount > 0 && (
+                <div
+                  className="mt-4 rounded-xl px-4 py-3 flex items-center gap-3"
+                  style={{ background: 'rgba(28,111,191,0.08)', border: '1px solid rgba(28,111,191,0.2)' }}
+                >
+                  <div
+                    className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: 'rgba(28,111,191,0.15)' }}
+                  >
+                    <Zap className="h-4 w-4" style={{ color: '#1C6FBF' }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-medium text-white">{activeBetsCount} Active Bet{activeBetsCount !== 1 ? 's' : ''}</p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Waiting for results</p>
+                  </div>
+                  <div className="w-2 h-2 rounded-full bg-[#1C6FBF] animate-pulse" />
                 </div>
               )}
 
@@ -405,6 +480,60 @@ export default function AccountSheet() {
                   <div>
                     <p className="text-[10px] text-[#64748B]">Total Staked</p>
                     <p className="text-sm font-semibold text-white tabular-nums">{formatCurrency(betStats.totalStaked)}</p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Spending Breakdown */}
+              <div className="mt-5">
+                <div className="flex items-center gap-2 mb-3">
+                  <TrendingUp className="h-4 w-4 text-[#94A3B8]" />
+                  <p className="text-sm font-semibold text-white">Spending Breakdown</p>
+                </div>
+
+                <div
+                  className="rounded-xl p-4 space-y-3"
+                  style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                >
+                  {/* Total Deposited */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-green-400" />
+                      <span className="text-sm text-[#94A3B8]">Total Deposited</span>
+                    </div>
+                    <span className="text-sm font-semibold text-green-400 tabular-nums">{formatCurrency(spendingBreakdown.totalDeposited)}</span>
+                  </div>
+
+                  {/* Total Withdrawn */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-red-400" />
+                      <span className="text-sm text-[#94A3B8]">Total Withdrawn</span>
+                    </div>
+                    <span className="text-sm font-semibold text-red-400 tabular-nums">{formatCurrency(spendingBreakdown.totalWithdrawn)}</span>
+                  </div>
+
+                  {/* Total Wagered */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className="w-2 h-2 rounded-full bg-[#FFB800]" />
+                      <span className="text-sm text-[#94A3B8]">Total Wagered</span>
+                    </div>
+                    <span className="text-sm font-semibold text-[#FFB800] tabular-nums">{formatCurrency(spendingBreakdown.totalWagered)}</span>
+                  </div>
+
+                  {/* Divider */}
+                  <div className="border-t border-white/5" />
+
+                  {/* Net Position */}
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${spendingBreakdown.netPosition >= 0 ? 'bg-green-400' : 'bg-red-400'}`} />
+                      <span className="text-sm font-medium text-white">Net Position</span>
+                    </div>
+                    <span className={`text-sm font-bold tabular-nums ${spendingBreakdown.netPosition >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+                      {spendingBreakdown.netPosition >= 0 ? '+' : ''}{formatCurrency(spendingBreakdown.netPosition)}
+                    </span>
                   </div>
                 </div>
               </div>
@@ -536,6 +665,71 @@ export default function AccountSheet() {
                           transition={{ duration: ANIMATION_TIMING.fast / 1000 }}
                           className="space-y-3"
                         >
+                          {/* Theme */}
+                          <div
+                            className="rounded-xl p-4 flex items-center justify-between"
+                            style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'rgba(28,111,191,0.1)' }}>
+                                <Palette className="h-4 w-4" style={{ color: '#1C6FBF' }} />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-white">Theme</p>
+                                <p className="text-[10px] text-[#64748B] mt-0.5">App appearance</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm text-[#94A3B8]">Dark</span>
+                              <ChevronRight className="h-4 w-4 text-[#64748B]" />
+                            </div>
+                          </div>
+
+                          {/* Language */}
+                          <div
+                            className="rounded-xl p-4 flex items-center justify-between"
+                            style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                          >
+                            <div className="flex items-center gap-3">
+                              <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'rgba(28,111,191,0.1)' }}>
+                                <Globe className="h-4 w-4" style={{ color: '#1C6FBF' }} />
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-white">Language</p>
+                                <p className="text-[10px] text-[#64748B] mt-0.5">Display language</p>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-1.5">
+                              <span className="text-sm text-[#94A3B8]">English</span>
+                              <ChevronRight className="h-4 w-4 text-[#64748B]" />
+                            </div>
+                          </div>
+
+                          {/* Notifications */}
+                          <div
+                            className="rounded-xl p-4 flex items-center justify-between"
+                            style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                          >
+                            <div className="flex items-center gap-3 flex-1 min-w-0">
+                              <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: notificationsEnabled ? 'rgba(28,111,191,0.1)' : 'rgba(100,116,139,0.1)' }}>
+                                <Bell className="h-4 w-4" style={{ color: notificationsEnabled ? '#1C6FBF' : '#64748B' }} />
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm font-medium text-white">Notifications</p>
+                                <p className="text-[10px] text-[#64748B] mt-0.5">Bet results & promotions</p>
+                              </div>
+                            </div>
+                            <Switch
+                              checked={notificationsEnabled}
+                              onCheckedChange={setNotificationsEnabled}
+                              aria-label="Toggle notifications"
+                              className="data-[state=checked]:bg-[#1C6FBF] flex-shrink-0"
+                            />
+                          </div>
+
+                          {/* Divider */}
+                          <div className="border-t border-white/5 pt-1" />
+
                           {/* Clear All Data */}
                           <button
                             onClick={handleClearData}

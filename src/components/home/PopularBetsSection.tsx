@@ -43,14 +43,14 @@ function PopularMatchCard({ match }: { match: Match }) {
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
-      className="bg-[#1E293B] rounded-xl p-3 border border-border-subtle hover:border-border-default transition-colors duration-150"
+      className="bg-[#1E293B] rounded-xl p-3 border border-white/5 hover:border-white/10 transition-colors duration-150"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] text-text-muted truncate max-w-[75%]">
+        <span className="text-[10px] text-[#64748B] truncate max-w-[75%]">
           {match.leagueName}
         </span>
-        <div className="flex items-center gap-1 text-text-muted">
+        <div className="flex items-center gap-1 text-[#64748B]">
           <Clock className="w-3 h-3" />
           <span className="text-[10px] tabular-nums">
             <ClientTime iso={match.startTime} formatter={formatStart} />
@@ -60,22 +60,22 @@ function PopularMatchCard({ match }: { match: Match }) {
 
       {/* Teams */}
       <div className="flex items-center justify-between gap-2 mb-1">
-        <span className="text-xs font-medium text-text-primary truncate">
+        <span className="text-xs font-medium text-white truncate">
           {match.homeTeam.shortName}
         </span>
-        <span className="text-[10px] text-text-muted">vs</span>
-        <span className="text-xs font-medium text-text-primary truncate text-right">
+        <span className="text-[10px] text-[#64748B]">vs</span>
+        <span className="text-xs font-medium text-white truncate text-right">
           {match.awayTeam.shortName}
         </span>
       </div>
 
       {/* Time until */}
       <div className="flex items-center gap-1 mb-2">
-        <span className="text-[10px] text-brand-secondary font-semibold">
+        <span className="text-[10px] text-[#FFB800] font-semibold">
           Starts in <ClientTime iso={match.startTime} formatter={formatTime} />
         </span>
         {match.featured && (
-          <span className="text-[8px] bg-brand-secondary/15 text-brand-secondary px-1.5 py-0.5 rounded-full font-medium">
+          <span className="text-[8px] bg-[#FFB800]/15 text-[#FFB800] px-1.5 py-0.5 rounded-full font-medium">
             Featured
           </span>
         )}
@@ -126,10 +126,10 @@ export default function PopularBetsSection() {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-brand-secondary" />
-          <h2 className="text-sm font-bold text-text-primary">Popular Bets</h2>
+          <Trophy className="w-4 h-4 text-[#FFB800]" />
+          <h2 className="text-sm font-bold text-white">Popular Bets</h2>
         </div>
-        <button className="flex items-center gap-0.5 text-xs text-text-secondary hover:text-brand-primary transition-colors duration-150">
+        <button className="flex items-center gap-0.5 text-xs text-[#94A3B8] hover:text-[#1C6FBF] transition-colors duration-150">
           See All
           <ChevronRight className="w-3.5 h-3.5" />
         </button>
