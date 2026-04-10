@@ -1,6 +1,6 @@
 'use client';
 
-import { Search, LogIn, Wallet, User, Bell } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell, Plus } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
@@ -14,12 +14,20 @@ export default function Header() {
       className="sticky top-0 flex items-center justify-between px-4 bg-[#1C6FBF] border-b border-white/10 backdrop-blur-sm"
       style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky }}
     >
-      {/* Left: Logo */}
-      <div className="flex items-center gap-1 shrink-0">
-        <span className="text-lg font-extrabold tracking-tight text-white">
+      {/* Left: Logo with animated glow */}
+      <div className="relative flex items-center gap-1 shrink-0">
+        {/* Subtle animated glow behind logo */}
+        <span
+          className="absolute -inset-x-2 -inset-y-1 rounded-xl opacity-40 blur-md pointer-events-none"
+          style={{
+            background: 'radial-gradient(ellipse at center, rgba(28,111,191,0.5) 0%, transparent 70%)',
+            animation: 'logoGlow 3s ease-in-out infinite',
+          }}
+        />
+        <span className="relative text-lg font-extrabold tracking-tight text-white">
           NEPX
         </span>
-        <span className="text-lg font-extrabold tracking-tight text-[#FF6B00]">
+        <span className="relative text-lg font-extrabold tracking-tight text-[#FF6B00]">
           BET
         </span>
       </div>
@@ -52,7 +60,7 @@ export default function Header() {
             </button>
             <button
               onClick={openDepositModal}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/20 transition-colors duration-150 btn-press"
+              className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/25 shadow-[0_0_6px_rgba(255,255,255,0.08)] transition-colors duration-150 btn-press"
               aria-label="Deposit"
             >
               <Wallet className="w-3.5 h-3.5 text-white/80" />
@@ -60,6 +68,16 @@ export default function Header() {
                 ₹{(balance ?? 0).toLocaleString('en-IN')}
               </span>
             </button>
+            {/* Request Top-Up button (PLAYER only) */}
+            {role === 'PLAYER' && (
+              <button
+                onClick={() => useUIStore.getState().openTopUpRequest()}
+                className="flex items-center justify-center w-7 h-7 rounded-full bg-[#FFB800]/20 text-[#FFB800] hover:bg-[#FFB800]/30 transition-colors duration-150 btn-press"
+                aria-label="Request top-up"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            )}
             <button
               onClick={openAccountSheet}
               className="relative flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 transition-colors duration-150 btn-press"

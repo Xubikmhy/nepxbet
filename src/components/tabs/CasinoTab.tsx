@@ -225,7 +225,7 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.03 }}
       className="group rounded-xl overflow-hidden bg-[#1E293B] border border-white/5 cursor-pointer
-                 hover:border-white/10 transition-all duration-200 hover:scale-105"
+                 hover:border-white/10 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#1C6FBF]/10"
       whileTap={{ scale: 0.97 }}
       onClick={() => onPlay(game)}
     >
@@ -305,7 +305,7 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.08 }}
       className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#FFB800]/20 cursor-pointer
-                 hover:border-[#FFB800]/40 transition-all duration-200 hover:scale-105 group"
+                 hover:border-[#FFB800]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#FFB800]/10 group"
       onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}

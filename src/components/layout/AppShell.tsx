@@ -24,9 +24,8 @@ export default function AppShell({ children }: AppShellProps) {
 
       {/* Main scrollable content area */}
       <main
-        className="flex-1"
+        className="flex-1 pt-[env(safe-area-inset-top)]"
         style={{
-          paddingTop: 0,
           paddingBottom: `${BOTTOM_OFFSET}px`,
         }}
       >

@@ -3,6 +3,7 @@
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
+import { getTopUpRequests } from '@/lib/localStorage';
 import type { LucideIcon } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useBettingStore } from '@/store/useBettingStore';
@@ -31,9 +32,25 @@ export default function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
   const selectionCount = useBettingStore((s) => s.selections.length);
   const role = useUserStore((s) => s.role);
+  const userId = useUserStore((s) => s.userId);
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const prevActiveTabRef = useRef(activeTab);
+  const [agentPendingCount, setAgentPendingCount] = useState(0);
+
+  // Periodically check pending top-up requests for agents
+  useEffect(() => {
+    if (role !== 'AGENT' || !userId) {
+      return;
+    }
+    const check = () => {
+      const count = getTopUpRequests(userId).filter((r) => r.status === 'PENDING').length;
+      setAgentPendingCount(count);
+    };
+    check();
+    const interval = setInterval(check, 5000);
+    return () => clearInterval(interval);
+  }, [role, userId]);
 
   // Compute tabs dynamically based on user role
   const tabs = useMemo(() => {
@@ -89,10 +106,15 @@ export default function BottomNav() {
       className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0F172A] border-t border-white/5"
       style={{ zIndex: Z_INDEX.fixed }}
     >
-      {/* Sliding indicator line */}
+      {/* Sliding indicator line with glow */}
       <span
         className="bottom-nav-indicator absolute top-0 h-[2px] rounded-full bg-[#1C6FBF]"
-        style={{ left: 0, width: 0 }}
+        style={{
+          left: 0,
+          width: 0,
+          transition: 'left 0.3s ease, width 0.3s ease',
+          boxShadow: '0 0 8px rgba(28, 111, 191, 0.4)',
+        }}
       />
 
       {tabs.map((tab) => {
@@ -101,6 +123,8 @@ export default function BottomNav() {
 
         // Show bet count badge on My Bets tab if there are selections
         const showBetBadge = tab.id === 'my-bets' && selectionCount > 0;
+        // Show pending top-up count badge on Agent tab
+        const showAgentBadge = tab.id === 'agent' && agentPendingCount > 0;
 
         return (
           <button
@@ -135,6 +159,13 @@ export default function BottomNav() {
               {showBetBadge && (
                 <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FFB800] text-[9px] font-bold text-black leading-none">
                   {selectionCount}
+                </span>
+              )}
+
+              {/* Agent pending top-up requests badge (red) */}
+              {showAgentBadge && (
+                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FF4444] text-[9px] font-bold text-white leading-none">
+                  {agentPendingCount}
                 </span>
               )}
             </div>

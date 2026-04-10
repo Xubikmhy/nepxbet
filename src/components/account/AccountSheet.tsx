@@ -34,7 +34,14 @@ import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
-import { getBets, getCasinoHistory, getCurrentSession } from '@/lib/localStorage';
+import {
+  getBets,
+  getCasinoHistory,
+  getCasinoStats,
+  getCurrentSession,
+  type CasinoGameResult,
+  type CasinoStats,
+} from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -88,6 +95,10 @@ const staggerItem = {
 
 function formatCurrency(value: number): string {
   return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
+}
+
+function formatINR(n: number): string {
+  return '₹' + n.toLocaleString('en-IN');
 }
 
 function formatCompact(value: number): string {
@@ -222,6 +233,17 @@ export default function AccountSheet() {
     const casinoGames = casinoHistory.length;
 
     return { totalBets, totalWagered, totalWon, winRate, casinoGames, biggestWin };
+  }, [userId, isAccountSheetOpen]);
+
+  // Casino history data (derived from localStorage, re-compute when sheet opens)
+  const casinoStats = useMemo<CasinoStats | null>(() => {
+    if (!userId) return null;
+    return getCasinoStats(userId);
+  }, [userId, isAccountSheetOpen]);
+
+  const casinoHistory = useMemo<CasinoGameResult[]>(() => {
+    if (!userId) return [];
+    return getCasinoHistory(userId).slice(0, 10);
   }, [userId, isAccountSheetOpen]);
 
   // Lock body scroll when open
@@ -668,7 +690,93 @@ export default function AccountSheet() {
                 </div>
               </motion.section>
 
-              {/* ─── 5. Danger Zone ──────────────────────────────────────── */}
+              {/* ─── 5. Casino History ─────────────────────────────────── */}
+              {isAuthenticated && userId && (
+                <motion.section variants={staggerItem}>
+                  <div className="flex items-center gap-2 mb-3">
+                    <Gamepad2 className="h-4 w-4 text-[#94A3B8]" />
+                    <p className="text-sm font-semibold text-white">Casino History</p>
+                  </div>
+
+                  {/* Casino Stats Grid */}
+                  {casinoStats && casinoStats.totalGames > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mb-3">
+                      <div className="bg-[#1E293B] rounded-lg p-3 flex flex-col items-center justify-center gap-1 border border-white/5">
+                        <p className="text-[10px] text-[#94A3B8]">Games Played</p>
+                        <p className="text-sm font-bold text-white tabular-nums">{casinoStats.totalGames}</p>
+                      </div>
+                      <div className="bg-[#1E293B] rounded-lg p-3 flex flex-col items-center justify-center gap-1 border border-white/5">
+                        <p className="text-[10px] text-[#94A3B8]">Total Wagered</p>
+                        <p className="text-sm font-bold text-white tabular-nums">{formatINR(casinoStats.totalWagered)}</p>
+                      </div>
+                      <div className="bg-[#1E293B] rounded-lg p-3 flex flex-col items-center justify-center gap-1 border border-white/5">
+                        <p className="text-[10px] text-[#94A3B8]">Net Profit</p>
+                        <p
+                          className={`text-sm font-bold tabular-nums ${
+                            casinoStats.netProfit > 0 ? 'text-green-400' : casinoStats.netProfit < 0 ? 'text-red-400' : 'text-white'
+                          }`}
+                        >
+                          {formatINR(casinoStats.netProfit)}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Recent Casino Games List */}
+                  {casinoHistory.length > 0 ? (
+                    <div className="space-y-1.5 max-h-[250px] overflow-y-auto no-scrollbar">
+                      {casinoHistory.map((game) => {
+                        const gameIcons: Record<string, string> = {
+                          crash: '✈️',
+                          dice: '🎲',
+                          mines: '💣',
+                          plinko: '⚪',
+                        };
+                        const gameLabel = game.game.charAt(0).toUpperCase() + game.game.slice(1);
+                        return (
+                          <div
+                            key={game.id}
+                            className={`flex items-center gap-3 rounded-lg p-3 border-l-2 bg-[#1E293B] border border-white/5 ${
+                              game.won ? 'border-l-green-400' : 'border-l-red-400'
+                            }`}
+                          >
+                            <span className="text-lg flex-shrink-0">{gameIcons[game.game] || '🎯'}</span>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-xs font-medium text-white">{gameLabel}</p>
+                              <p className="text-[10px] text-[#64748B] tabular-nums">
+                                Bet: {formatINR(game.bet)} × {game.multiplier.toFixed(2)}x
+                              </p>
+                            </div>
+                            <div className="flex flex-col items-end flex-shrink-0">
+                              <span
+                                className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${
+                                  game.won ? 'bg-green-400/10 text-green-400' : 'bg-red-400/10 text-red-400'
+                                }`}
+                              >
+                                {game.won ? 'Won' : 'Lost'}
+                              </span>
+                              <p
+                                className={`text-xs font-bold tabular-nums mt-0.5 ${
+                                  game.won ? 'text-green-400' : 'text-[#64748B]'
+                                }`}
+                              >
+                                {game.won ? `+${formatINR(game.payout)}` : `-${formatINR(game.bet)}`}
+                              </p>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <div className="bg-[#1E293B] rounded-lg p-6 flex flex-col items-center justify-center border border-white/5">
+                      <Gamepad2 className="h-8 w-8 text-[#64748B] mb-2" />
+                      <p className="text-xs text-[#64748B]">No casino games played yet</p>
+                    </div>
+                  )}
+                </motion.section>
+              )}
+
+              {/* ─── 6. Danger Zone ──────────────────────────────────────── */}
               <motion.section variants={staggerItem}>
                 <div className="border-t border-white/5 pt-4">
                   <div className="flex items-center gap-2 mb-3">

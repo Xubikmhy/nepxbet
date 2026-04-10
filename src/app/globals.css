@@ -707,3 +707,15 @@ a:active,
 .promo-featured-glow {
   animation: promo-border-glow 2.5s ease-in-out infinite;
 }
+
+/* ─── Logo Glow Animation ────────────────────────────────────── */
+@keyframes logoGlow {
+  0%, 100% {
+    opacity: 0.3;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(1.08);
+  }
+}

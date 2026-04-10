@@ -12,8 +12,8 @@ import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { cn } from '@/lib/utils';
 import FormattedDate from '@/components/ui/FormattedDate';
-import { updateBet, addTransaction } from '@/lib/localStorage';
-import type { StoredBet } from '@/lib/localStorage';
+import { updateBet, addTransaction, getPlayerTopUpRequests } from '@/lib/localStorage';
+import type { StoredBet, TopUpRequest } from '@/lib/localStorage';
 
 // ─── Status Config ────────────────────────────────────────────────────────────
 
@@ -27,6 +27,14 @@ const STATUS_CONFIG = {
 // ─── Filter Config ────────────────────────────────────────────────────────────
 
 type BetFilter = 'all' | 'pending' | 'won' | 'lost';
+
+// ─── Top-Up Status Config ──────────────────────────────────────────────────────
+
+const TOPUP_STATUS_CONFIG = {
+  PENDING: { label: 'Pending', bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30' },
+  APPROVED: { label: 'Approved', bg: 'bg-green-500/20', text: 'text-green-400', border: 'border-green-500/30' },
+  REJECTED: { label: 'Rejected', bg: 'bg-red-500/20', text: 'text-red-400', border: 'border-red-500/30' },
+} as const;
 
 const FILTER_OPTIONS: { value: BetFilter; label: string }[] = [
   { value: 'all', label: 'All' },
@@ -44,6 +52,57 @@ function calculateCashOutAmount(potentialWin: number): number {
 
 function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+// ─── Bet Card Component ───────────────────────────────────────────────────────
+
+// ─── Top-Up Request Card ─────────────────────────────────────────────────────
+
+function TopUpRequestCard({ request, index }: { request: TopUpRequest; index: number }) {
+  const status = TOPUP_STATUS_CONFIG[request.status] || TOPUP_STATUS_CONFIG.PENDING;
+
+  const fmtDate = useCallback(
+    (iso: string) =>
+      new Date(iso).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }),
+    [],
+  );
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.25, delay: index * 0.04 }}
+      className="bg-[#1E293B] rounded-xl border border-white/5 overflow-hidden"
+    >
+      <div className="flex items-center justify-between p-4">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-[#334155] flex items-center justify-center">
+            <Wallet className="w-4 h-4 text-[#FFB800]" />
+          </div>
+          <div>
+            <p className="text-sm font-semibold text-white">₹{formatCurrency(request.amount)}</p>
+            <p className="text-[10px] text-[#64748B] mt-0.5">
+              {request.method}
+              <span className="mx-1.5">·</span>
+              <span className="flex items-center gap-1">
+                <Clock className="w-2.5 h-2.5" />
+                <FormattedDate iso={request.createdAt} formatter={fmtDate} />
+              </span>
+            </p>
+          </div>
+        </div>
+        <span className={`text-[10px] font-bold px-2.5 py-1 rounded-full border ${status.bg} ${status.text} ${status.border}`}>
+          {status.label}
+        </span>
+      </div>
+    </motion.div>
+  );
 }
 
 // ─── Bet Card Component ───────────────────────────────────────────────────────
@@ -393,14 +452,26 @@ function NoResultsState({ filter }: { filter: BetFilter }) {
 
 export default function MyBetsTab() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
+  const userId = useUserStore((s) => s.userId);
   const betHistory = useBettingStore((s) => s.betHistory);
   const loadBets = useBettingStore((s) => s.loadBets);
   const openLogin = useUIStore((s) => s.openLogin);
   const [activeFilter, setActiveFilter] = useState<BetFilter>('all');
+  const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>([]);
+
+  const loadTopUpRequests = useCallback(() => {
+    if (userId) {
+      setTopUpRequests(getPlayerTopUpRequests(userId));
+    }
+  }, [userId]);
 
   useEffect(() => {
     loadBets();
   }, [loadBets]);
+
+  useEffect(() => {
+    loadTopUpRequests(); // eslint-disable-line react-hooks/set-state-in-effect
+  }, [loadTopUpRequests]);
 
   // Filter bets
   const filteredBets = useMemo(() => {
@@ -521,6 +592,44 @@ export default function MyBetsTab() {
           ))}
         </motion.div>
       </AnimatePresence>
+
+      {/* ── My Top-Up Requests Section ── */}
+      <div className="flex flex-col gap-3 mt-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Wallet className="w-5 h-5 text-[#FFB800]" />
+            <h2 className="text-lg font-bold text-white">My Top-Up Requests</h2>
+            {topUpRequests.length > 0 && (
+              <span className="text-xs font-bold text-[#FFB800] bg-[#FFB800]/10 px-2 py-0.5 rounded-full">
+                {topUpRequests.length}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={loadTopUpRequests}
+            className="btn-press flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            Refresh
+          </button>
+        </div>
+
+        {topUpRequests.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-12 text-center">
+            <div className="w-14 h-14 rounded-full bg-[#1E293B] flex items-center justify-center mb-3">
+              <Wallet className="w-5 h-5 text-[#334155]" />
+            </div>
+            <p className="text-sm text-[#94A3B8]">No top-up requests yet</p>
+            <p className="text-xs text-[#64748B] mt-1">Your deposit requests will appear here</p>
+          </div>
+        ) : (
+          <div className="flex flex-col gap-3">
+            {topUpRequests.map((req, i) => (
+              <TopUpRequestCard key={req.id} request={req} index={i} />
+            ))}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
