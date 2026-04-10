@@ -151,6 +151,8 @@ export interface PromoBanner {
 
 // ─── User Types ───────────────────────────────────────────────────────────────
 
+export type UserRole = "SUPERADMIN" | "AGENT" | "PLAYER";
+
 export interface User {
   id: string;
   username: string;
@@ -158,7 +160,28 @@ export interface User {
   currency: Currency;
   avatar?: string;
   isLoggedIn: boolean;
+  role?: UserRole;
 }
+
+// ─── RBAC Types ──────────────────────────────────────────────────────────────
+
+export interface TopUpRequest {
+  id: string;
+  playerId: string;
+  playerName: string;
+  agentId: string;
+  amount: number;
+  method: string;
+  screenshotDataUrl: string;
+  status: "PENDING" | "APPROVED" | "REJECTED";
+  createdAt: string;
+  processedAt?: string;
+  note?: string;
+}
+
+// ─── Match Filter Types ──────────────────────────────────────────────────────
+
+export type MatchFilter = "all" | "live" | "popular" | "high-odds";
 
 // ─── App Store Types ──────────────────────────────────────────────────────────
 
@@ -171,4 +194,4 @@ export interface BetSlipState {
   isOpen: boolean;
 }
 
-export type ActiveTab = "sports" | "live" | "casino" | "promotions" | "my-bets";
+export type ActiveTab = "sports" | "live" | "casino" | "promotions" | "my-bets" | "admin" | "agent";

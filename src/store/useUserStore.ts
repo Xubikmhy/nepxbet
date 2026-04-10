@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { Currency } from '@/types';
+import type { UserRole } from '@/lib/localStorage';
 import {
   findUser,
   createUser,
@@ -10,9 +11,11 @@ import {
   addTransaction,
   getTransactions,
   getBetStats,
+  getTopUpRequests,
   type StoredUser,
   type Transaction,
   type BetStats,
+  type TopUpRequest,
 } from '@/lib/localStorage';
 
 // ─── User Store State ─────────────────────────────────────────────────────────
@@ -24,8 +27,11 @@ interface UserState {
   balance: number;
   currency: Currency;
   userId: string;
+  role: UserRole;
+  parentId?: string;
   betStats: BetStats;
   recentTransactions: Transaction[];
+  pendingTopUpRequests: TopUpRequest[];
 }
 
 // ─── User Store Actions ───────────────────────────────────────────────────────
@@ -40,6 +46,7 @@ interface UserActions {
   hydrateFromStorage: () => void;
   refreshTransactions: () => void;
   refreshBetStats: () => void;
+  refreshTopUpRequests: () => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -52,8 +59,11 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
   balance: 5000,
   currency: 'INR',
   userId: '',
+  role: 'PLAYER',
+  parentId: undefined,
   betStats: { totalBets: 0, won: 0, lost: 0, totalStaked: 0, totalWon: 0 },
   recentTransactions: [],
+  pendingTopUpRequests: [],
 
   // Actions
   login: async (usernameOrEmail, password) => {
@@ -76,8 +86,13 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
       userId: user.id,
       balance: user.balance,
       currency: user.currency as Currency,
+      role: user.role,
+      parentId: user.parentId,
       betStats: getBetStats(user.id),
       recentTransactions: getTransactions(user.id).slice(0, 10),
+      pendingTopUpRequests: user.role === 'AGENT'
+        ? getTopUpRequests(user.id).filter((r) => r.status === 'PENDING')
+        : [],
     });
 
     return { success: true };
@@ -101,7 +116,7 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
       return { success: false, error: 'Email is already registered' };
     }
 
-    const newUser = createUser({ username, email, password, currency: 'INR' });
+    const newUser = createUser({ username, email, password, currency: 'INR', role: 'PLAYER' });
     setCurrentSession(newUser);
 
     set({
@@ -111,8 +126,11 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
       userId: newUser.id,
       balance: newUser.balance,
       currency: newUser.currency as Currency,
+      role: newUser.role,
+      parentId: newUser.parentId,
       betStats: getBetStats(newUser.id),
       recentTransactions: [],
+      pendingTopUpRequests: [],
     });
 
     return { success: true };
@@ -126,8 +144,11 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
       email: '',
       userId: '',
       balance: 5000,
+      role: 'PLAYER',
+      parentId: undefined,
       betStats: { totalBets: 0, won: 0, lost: 0, totalStaked: 0, totalWon: 0 },
       recentTransactions: [],
+      pendingTopUpRequests: [],
     });
   },
 
@@ -149,16 +170,14 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
     set({ balance: newBalance });
     updateUserBalance(state.userId, newBalance);
 
-    // Record transaction
     addTransaction({
       userId: state.userId,
       type: 'deposit',
       amount,
       balanceAfter: newBalance,
-      description: `Deposit via UPI`,
+      description: 'Deposit via UPI',
     });
 
-    // Refresh transactions
     set({ recentTransactions: getTransactions(state.userId).slice(0, 10) });
   },
 
@@ -170,16 +189,14 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
     set({ balance: newBalance });
     updateUserBalance(state.userId, newBalance);
 
-    // Record transaction
     addTransaction({
       userId: state.userId,
       type: 'withdraw',
       amount,
       balanceAfter: newBalance,
-      description: `Withdrawal to Bank`,
+      description: 'Withdrawal to Bank',
     });
 
-    // Refresh transactions
     set({ recentTransactions: getTransactions(state.userId).slice(0, 10) });
     return true;
   },
@@ -194,8 +211,13 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
         userId: session.id,
         balance: session.balance,
         currency: session.currency as Currency,
+        role: (session.role as UserRole) || 'PLAYER',
+        parentId: session.parentId,
         betStats: getBetStats(session.id),
         recentTransactions: getTransactions(session.id).slice(0, 10),
+        pendingTopUpRequests: (session.role === 'AGENT')
+          ? getTopUpRequests(session.id).filter((r) => r.status === 'PENDING')
+          : [],
       });
     }
   },
@@ -211,6 +233,15 @@ export const useUserStore = create<UserState & UserActions>()((set, get) => ({
     const state = get();
     if (state.userId) {
       set({ betStats: getBetStats(state.userId) });
+    }
+  },
+
+  refreshTopUpRequests: () => {
+    const state = get();
+    if (state.userId && state.role === 'AGENT') {
+      set({
+        pendingTopUpRequests: getTopUpRequests(state.userId).filter((r) => r.status === 'PENDING'),
+      });
     }
   },
 }));

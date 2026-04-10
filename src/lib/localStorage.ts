@@ -6,9 +6,12 @@ const KEYS = {
   TRANSACTIONS: 'nepxbet_transactions',
   BET_STATS: 'nepxbet_bet_stats',
   BETS: 'nepxbet_bets',
+  TOPUP_REQUESTS: 'nepxbet_topup_requests',
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
+
+export type UserRole = 'SUPERADMIN' | 'AGENT' | 'PLAYER';
 
 export interface StoredUser {
   id: string;
@@ -17,13 +20,15 @@ export interface StoredUser {
   password: string; // hashed in real app, plain for demo
   balance: number;
   currency: string;
+  role: UserRole;
+  parentId?: string; // agentId for players, undefined for agents/superadmin
   createdAt: string;
 }
 
 export interface Transaction {
   id: string;
   userId: string;
-  type: 'deposit' | 'withdraw' | 'bet' | 'win';
+  type: 'deposit' | 'withdraw' | 'bet' | 'win' | 'topup_player' | 'topup_agent';
   amount: number;
   balanceAfter: number;
   description: string;
@@ -58,6 +63,20 @@ export interface BetStats {
   totalWon: number;
 }
 
+export interface TopUpRequest {
+  id: string;
+  playerId: string;
+  playerName: string;
+  agentId: string;
+  amount: number;
+  method: string;
+  screenshotDataUrl: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  processedAt?: string;
+  note?: string;
+}
+
 // ─── Generic Helpers ────────────────────────────────────────────────────────
 
 function getItem<T>(key: string, fallback: T): T {
@@ -77,6 +96,32 @@ function setItem<T>(key: string, value: T): void {
   } catch {
     // storage full or unavailable
   }
+}
+
+// ─── Seed Default SuperAdmin ───────────────────────────────────────────────
+
+function seedSuperAdmin(): void {
+  const users = getUsers();
+  const exists = users.some((u) => u.role === 'SUPERADMIN');
+  if (!exists) {
+    const admin: StoredUser = {
+      id: 'admin-super-001',
+      username: 'admin',
+      email: 'admin@nepxbet.com',
+      password: 'admin123',
+      balance: 1000000,
+      currency: 'INR',
+      role: 'SUPERADMIN',
+      createdAt: new Date().toISOString(),
+    };
+    users.push(admin);
+    setItem(KEYS.USERS_DB, users);
+  }
+}
+
+// Call seed on module load (client-side only)
+if (typeof window !== 'undefined') {
+  seedSuperAdmin();
 }
 
 // ─── User CRUD ──────────────────────────────────────────────────────────────
@@ -121,6 +166,204 @@ export function updateUserBalance(userId: string, newBalance: number): void {
   }
 }
 
+// ─── Agent CRUD (SuperAdmin only) ──────────────────────────────────────────
+
+export function getAgents(): StoredUser[] {
+  return getUsers().filter((u) => u.role === 'AGENT');
+}
+
+export function createAgent(data: { username: string; email: string; password: string }): StoredUser {
+  return createUser({
+    username: data.username,
+    email: data.email,
+    password: data.password,
+    currency: 'INR',
+    role: 'AGENT',
+  });
+}
+
+export function topUpAgent(agentId: string, amount: number): { success: boolean; message: string } {
+  const agent = findUserById(agentId);
+  if (!agent) return { success: false, message: 'Agent not found' };
+  if (agent.role !== 'AGENT') return { success: false, message: 'User is not an agent' };
+
+  const newBalance = agent.balance + amount;
+  updateUserBalance(agentId, newBalance);
+
+  addTransaction({
+    userId: agentId,
+    type: 'topup_agent',
+    amount,
+    balanceAfter: newBalance,
+    description: `Wallet top-up by SuperAdmin`,
+  });
+
+  return { success: true, message: `₹${amount.toLocaleString('en-IN')} credited to ${agent.username}` };
+}
+
+// ─── Player CRUD (Agent only) ──────────────────────────────────────────────
+
+export function getPlayersByAgent(agentId: string): StoredUser[] {
+  return getUsers().filter((u) => u.role === 'PLAYER' && u.parentId === agentId);
+}
+
+export function createPlayer(data: { username: string; email: string; password: string }, agentId: string): StoredUser {
+  return createUser({
+    username: data.username,
+    email: data.email,
+    password: data.password,
+    currency: 'INR',
+    role: 'PLAYER',
+    parentId: agentId,
+  });
+}
+
+export function topUpPlayerByAgent(agentId: string, playerId: string, amount: number): { success: boolean; message: string } {
+  const agent = findUserById(agentId);
+  if (!agent || agent.role !== 'AGENT') return { success: false, message: 'Invalid agent' };
+  if (agent.balance < amount) return { success: false, message: 'Insufficient agent balance' };
+
+  const player = findUserById(playerId);
+  if (!player || player.role !== 'PLAYER') return { success: false, message: 'Player not found' };
+  if (player.parentId !== agentId) return { success: false, message: 'Player does not belong to this agent' };
+
+  // Deduct from agent
+  const newAgentBalance = agent.balance - amount;
+  updateUserBalance(agentId, newAgentBalance);
+  addTransaction({
+    userId: agentId,
+    type: 'withdraw',
+    amount,
+    balanceAfter: newAgentBalance,
+    description: `Top-up to player ${player.username}`,
+  });
+
+  // Credit player
+  const newPlayerBalance = player.balance + amount;
+  updateUserBalance(playerId, newPlayerBalance);
+  addTransaction({
+    userId: playerId,
+    type: 'deposit',
+    amount,
+    balanceAfter: newPlayerBalance,
+    description: `Top-up approved by agent`,
+  });
+
+  return { success: true, message: `₹${amount.toLocaleString('en-IN')} credited to ${player.username}` };
+}
+
+// ─── Top-Up Requests ────────────────────────────────────────────────────────
+
+export function getTopUpRequests(agentId?: string): TopUpRequest[] {
+  const all = getItem<TopUpRequest[]>(KEYS.TOPUP_REQUESTS, []);
+  if (agentId) {
+    return all.filter((r) => r.agentId === agentId).sort(
+      (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
+    );
+  }
+  return all.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+}
+
+export function getPlayerTopUpRequests(playerId: string): TopUpRequest[] {
+  return getTopUpRequests().filter((r) => r.playerId === playerId);
+}
+
+export function createTopUpRequest(data: {
+  playerId: string;
+  playerName: string;
+  agentId: string;
+  amount: number;
+  method: string;
+  screenshotDataUrl: string;
+}): TopUpRequest {
+  const all = getItem<TopUpRequest[]>(KEYS.TOPUP_REQUESTS, []);
+  const request: TopUpRequest = {
+    id: `topup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    ...data,
+    status: 'PENDING',
+    createdAt: new Date().toISOString(),
+  };
+  all.push(request);
+  setItem(KEYS.TOPUP_REQUESTS, all);
+  return request;
+}
+
+export function approveTopUpRequest(requestId: string): { success: boolean; message: string } {
+  const all = getTopUpRequests();
+  const request = all.find((r) => r.id === requestId);
+  if (!request || request.status !== 'PENDING') {
+    return { success: false, message: 'Request not found or already processed' };
+  }
+
+  // Perform the balance transfer
+  const result = topUpPlayerByAgent(request.agentId, request.playerId, request.amount);
+
+  // Update request status
+  const requests = getItem<TopUpRequest[]>(KEYS.TOPUP_REQUESTS, []);
+  const idx = requests.findIndex((r) => r.id === requestId);
+  if (idx !== -1) {
+    requests[idx] = {
+      ...requests[idx],
+      status: 'APPROVED',
+      processedAt: new Date().toISOString(),
+      note: result.message,
+    };
+    setItem(KEYS.TOPUP_REQUESTS, requests);
+  }
+
+  return result;
+}
+
+export function rejectTopUpRequest(requestId: string, reason?: string): { success: boolean; message: string } {
+  const requests = getItem<TopUpRequest[]>(KEYS.TOPUP_REQUESTS, []);
+  const idx = requests.findIndex((r) => r.id === requestId);
+  if (idx === -1 || requests[idx].status !== 'PENDING') {
+    return { success: false, message: 'Request not found or already processed' };
+  }
+
+  requests[idx] = {
+    ...requests[idx],
+    status: 'REJECTED',
+    processedAt: new Date().toISOString(),
+    note: reason || 'Rejected by agent',
+  };
+  setItem(KEYS.TOPUP_REQUESTS, requests);
+
+  return { success: true, message: 'Top-up request rejected' };
+}
+
+// ─── Global Statistics (SuperAdmin) ─────────────────────────────────────────
+
+export function getGlobalStats(): {
+  totalUsers: number;
+  totalAgents: number;
+  totalPlayers: number;
+  totalBalance: number;
+  totalDeposits: number;
+  totalBets: number;
+  totalWagered: number;
+} {
+  const users = getUsers();
+  const transactions = getItem<Transaction[]>(KEYS.TRANSACTIONS, []);
+  const bets = getItem<StoredBet[]>(KEYS.BETS, []);
+
+  const totalDeposits = transactions
+    .filter((t) => t.type === 'deposit' || t.type === 'topup_agent')
+    .reduce((sum, t) => sum + t.amount, 0);
+
+  const totalWagered = bets.reduce((sum, b) => sum + b.totalStake, 0);
+
+  return {
+    totalUsers: users.length,
+    totalAgents: users.filter((u) => u.role === 'AGENT').length,
+    totalPlayers: users.filter((u) => u.role === 'PLAYER').length,
+    totalBalance: users.reduce((sum, u) => sum + u.balance, 0),
+    totalDeposits,
+    totalBets: bets.length,
+    totalWagered,
+  };
+}
+
 // ─── Session ────────────────────────────────────────────────────────────────
 
 export function setCurrentSession(user: StoredUser): void {
@@ -130,6 +373,8 @@ export function setCurrentSession(user: StoredUser): void {
     email: user.email,
     balance: user.balance,
     currency: user.currency,
+    role: user.role,
+    parentId: user.parentId,
     createdAt: user.createdAt,
     password: user.password, // needed for lookup
   });
@@ -148,7 +393,7 @@ export function clearCurrentSession(): void {
 
 export function getTransactions(userId: string): Transaction[] {
   const all = getItem<Transaction[]>(KEYS.TRANSACTIONS, []);
-  return all.filter((t) => t.userId === userId).sort((a, b) => 
+  return all.filter((t) => t.userId === userId).sort((a, b) =>
     new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
   );
 }
