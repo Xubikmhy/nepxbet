@@ -486,6 +486,10 @@ export default function CasinoTab() {
       openCasinoGame('mines');
       return;
     }
+    if (game.name === 'Plinko') {
+      openCasinoGame('plinko');
+      return;
+    }
     if (game.name === 'Mega Ball' || game.name === 'Speed Baccarat') {
       openCasinoGame('dice');
       return;

@@ -8,8 +8,10 @@ import MatchCard from '@/components/betting/MatchCard';
 import LeagueHeader from '@/components/sports/LeagueHeader';
 import HeroBannerSlider from '@/components/home/HeroBannerSlider';
 import QuickAccessGrid from '@/components/home/QuickAccessGrid';
+import TopWinnersSection from '@/components/home/TopWinnersSection';
 import LiveMatchesSection from '@/components/home/LiveMatchesSection';
 import ExpressOfDay from '@/components/home/ExpressOfDay';
+import ExpressBetBuilder from '@/components/sports/ExpressBetBuilder';
 import PopularBetsSection from '@/components/home/PopularBetsSection';
 import PromoSection from '@/components/home/PromoSection';
 import ResultsSection from '@/components/home/ResultsSection';
@@ -71,6 +73,7 @@ export default function SportsTab() {
       {/* Rest of home sections with normal padding */}
       <div className="flex flex-col px-4">
         <QuickAccessGrid />
+        <TopWinnersSection />
       </div>
       <div className="flex flex-col px-4">
         <LiveMatchesSection />
@@ -81,6 +84,7 @@ export default function SportsTab() {
       <div className="px-4">
         <SportHighlightSection />
         <ExpressOfDay />
+        <ExpressBetBuilder />
       </div>
 
       {/* Full Match List for Active Sport */}

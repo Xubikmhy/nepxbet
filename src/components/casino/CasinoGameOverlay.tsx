@@ -5,6 +5,7 @@ import { useUIStore } from '@/store/useUIStore';
 import CrashGame from '@/components/casino/CrashGame';
 import DiceGame from '@/components/casino/DiceGame';
 import MinesGame from '@/components/casino/MinesGame';
+import PlinkoGame from '@/components/casino/PlinkoGame';
 
 export default function CasinoGameOverlay() {
   const activeGame = useUIStore((s) => s.activeCasinoGame);
@@ -23,6 +24,7 @@ export default function CasinoGameOverlay() {
             {activeGame === 'crash' && <CrashGame />}
             {activeGame === 'dice' && <DiceGame />}
             {activeGame === 'mines' && <MinesGame />}
+            {activeGame === 'plinko' && <PlinkoGame />}
           </div>
         </motion.div>
       )}

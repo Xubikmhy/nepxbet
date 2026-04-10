@@ -1159,6 +1159,15 @@ export const casinoGames: CasinoGame[] = [
     isLive: false,
     rtp: 97.0,
   },
+  {
+    id: "plinko-1",
+    name: "Plinko",
+    provider: "Nepxbet Originals",
+    category: "crash",
+    isHot: true,
+    isNew: true,
+    thumbnail: "",
+  },
 ];
 
 // ─── Promo Banners ────────────────────────────────────────────────────────────

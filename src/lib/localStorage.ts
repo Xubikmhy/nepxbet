@@ -503,7 +503,7 @@ export interface CasinoGameResult {
   id: string;
   userId: string;
   username: string;
-  game: 'crash' | 'dice';
+  game: 'crash' | 'dice' | 'mines' | 'plinko';
   bet: number;
   multiplier: number;
   payout: number;
