@@ -48,12 +48,12 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
       transition={{ duration: 0.4, ease: 'easeOut' }}
       className="relative"
     >
-      <div ref={emblaRef} className="overflow-hidden rounded-xl">
+      <div ref={emblaRef} className="overflow-hidden">
         <div className="flex">
           {banners.map((banner) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">
               <div
-                className={`bg-gradient-to-br ${banner.gradient} rounded-xl h-[140px] sm:h-[160px] md:h-[180px] p-4 sm:p-5 flex flex-col justify-between overflow-hidden relative`}
+                className={`bg-gradient-to-br ${banner.gradient} h-[140px] sm:h-[160px] md:h-[180px] p-4 sm:p-5 flex flex-col justify-between overflow-hidden relative`}
               >
                 {/* Decorative circle */}
                 <div className="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-white/5" />

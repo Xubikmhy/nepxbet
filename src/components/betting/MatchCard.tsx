@@ -10,42 +10,10 @@ import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import ClientTime from '@/components/ui/ClientTime';
+import { countryCodeToFlag, countryCodeToName } from '@/lib/countryUtils';
 
 interface MatchCardProps {
   match: Match;
-}
-
-// ─── Country Code → Flag Emoji ──────────────────────────────────────────────────
-
-function countryCodeToFlag(code: string): string {
-  if (code.length !== 2) return '🌐';
-  const offset = 127397;
-  return String.fromCodePoint(
-    ...code.toUpperCase().split('').map((c) => c.charCodeAt(0) + offset),
-  );
-}
-
-// ─── Country Code → Country Name ───────────────────────────────────────────────
-
-function countryCodeToName(code: string): string {
-  const countries: Record<string, string> = {
-    GB: 'England', ES: 'Spain', IT: 'Italy', DE: 'Germany', FR: 'France',
-    PT: 'Portugal', NL: 'Netherlands', BR: 'Brazil', AR: 'Argentina',
-    IN: 'India', AU: 'Australia', US: 'USA', GB: 'England', IT: 'Italy',
-    DE: 'Germany', FR: 'France', ES: 'Spain', PT: 'Portugal',
-    NL: 'Netherlands', BR: 'Brazil', AR: 'Argentina', IN: 'India',
-    AU: 'Australia', US: 'USA', HR: 'Croatia', GR: 'Greece',
-    TR: 'Turkey', RS: 'Serbia', RU: 'Russia', MX: 'Mexico',
-    JP: 'Japan', KR: 'South Korea', CN: 'China', SA: 'Saudi Arabia',
-    PK: 'Pakistan', BD: 'Bangladesh', NZ: 'New Zealand', ZA: 'South Africa',
-    NG: 'Nigeria', EG: 'Egypt', KE: 'Kenya', GH: 'Ghana',
-    CM: 'Cameroon', CI: 'Ivory Coast', SN: 'Senegal', TN: 'Tunisia',
-    MA: 'Morocco', DZ: 'Algeria', IQ: 'Iraq', IR: 'Iran',
-    CO: 'Colombia', CL: 'Chile', PE: 'Peru', UY: 'Uruguay',
-    PA: 'Paraguay', EC: 'Ecuador', VE: 'Venezuela', CU: 'Cuba',
-    DO: 'Dominican Rep.', JM: 'Jamaica', CR: 'Costa Rica', HN: 'Honduras',
-  };
-  return countries[code.toUpperCase()] || code.toUpperCase();
 }
 
 // ─── Format Start Time ─────────────────────────────────────────────────────────

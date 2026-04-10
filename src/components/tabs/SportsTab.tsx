@@ -64,8 +64,12 @@ export default function SportsTab() {
   return (
     <div className="flex flex-col">
       {/* Home Sections */}
-      <div className="flex flex-col px-4">
+      {/* Hero Banner - full-width flush against header */}
+      <div className="flex flex-col">
         <HeroBannerSlider banners={promoBanners} />
+      </div>
+      {/* Rest of home sections with normal padding */}
+      <div className="flex flex-col px-4">
         <QuickAccessGrid />
       </div>
       <div className="flex flex-col px-4">

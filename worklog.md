@@ -1385,3 +1385,137 @@ Fixed critical runtime errors (hydration mismatch, React 19 getSnapshot infinite
 - Search overlay with autocomplete
 - Top-up request flow with screenshot upload
 - Bet history with stats
+
+---
+Task ID: 2
+Agent: main
+Task: Zero-margin HeroBanner flush against Header
+
+Work Log:
+- Separated HeroBanner into its own full-width container without px-4 padding
+- Removed rounded-xl from HeroBannerSlider outer container for edge-to-edge look
+- Removed rounded-xl from individual banner slides for flush native app feel
+
+Stage Summary:
+- HeroBanner now sits flush against the header with 0px horizontal padding
+- QuickAccessGrid and other sections remain in the padded container
+
+---
+Task ID: 4
+Agent: main
+Task: Polish CasinoGameOverlay with slide-up animation
+
+Work Log:
+- Updated CasinoGameOverlay to use spring-based slide-up animation (y: 100% → 0)
+- Removed unnecessary absolute-positioned backdrop div
+- Added overflow-hidden to game content area
+- Removed unused closeCasinoGame store selector
+
+Stage Summary:
+- Casino games now slide up from bottom with a natural spring animation
+- Exit animation slides back down for smooth dismissal
+
+---
+Task ID: 1
+Agent: main
+Task: Extract countryCodeToFlag and countryCodeToName to shared utility
+
+Work Log:
+- Created /home/z/my-project/src/lib/countryUtils.ts with shared country helpers
+- Updated MatchCard.tsx to import from shared utility, removed local functions
+- Updated LeagueHeader.tsx to import from shared utility, removed local function
+
+Stage Summary:
+- Eliminated code duplication between MatchCard and LeagueHeader
+- Shared utility is now at src/lib/countryUtils.ts
+
+---
+Task ID: 1
+Agent: main
+Task: Extract countryCodeToFlag to shared utility
+
+Work Log:
+- Created /home/z/my-project/src/lib/countryUtils.ts with shared country helpers
+- Updated MatchCard.tsx to import from shared utility, removed local functions
+- Updated LeagueHeader.tsx to import from shared utility, removed local function
+
+Stage Summary:
+- Eliminated code duplication between MatchCard and LeagueHeader
+- Shared utility is now at src/lib/countryUtils.ts
+
+---
+Task ID: 2
+Agent: main
+Task: Zero-margin HeroBanner flush against Header
+
+Work Log:
+- Separated HeroBanner into its own full-width container without px-4 padding
+- Removed rounded-xl from HeroBannerSlider outer container for edge-to-edge look
+- Removed rounded-xl from individual banner slides for flush native app feel
+
+Stage Summary:
+- HeroBanner now sits flush against the header with 0px horizontal padding
+- QuickAccessGrid and other sections remain in the padded container
+
+---
+Task ID: 4
+Agent: main
+Task: Polish CasinoGameOverlay with slide-up animation
+
+Work Log:
+- Updated CasinoGameOverlay to use spring-based slide-up animation (y: 100% → 0)
+- Removed unnecessary absolute-positioned backdrop div
+- Added overflow-hidden to game content area
+
+Stage Summary:
+- Casino games now slide up from bottom with a natural spring animation
+- Exit animation slides back down for smooth dismissal
+
+---
+
+## PROJECT STATUS — Casino Engine & Multi-User Integration Complete
+
+### Current Project Status
+The Nepxbet sportsbook application is fully functional with all major features implemented:
+
+### ✅ Completed Features
+
+1. **Multi-Tier RBAC Auth System**
+   - 3 demo accounts: master_admin/Admin@2026 (SuperAdmin), nepal_agent01/Agent@2026 (Agent), sagar_player/Player@2026 (Player)
+   - Role-based navigation (BottomNav shows Agent/Admin tabs for authorized roles)
+   - RoleRedirectGuard prevents unauthorized tab access
+
+2. **Casino Engine (2 Provably Fair Games)**
+   - Crash Game (Aviator clone): Canvas-based real-time graph, 3% house edge, auto-play loop, cash-out mechanic
+   - Dice Game: Custom drag slider, Over/Under toggle, crypto RNG, payout calculator with 1% house edge
+   - CasinoGameOverlay: Full-screen slide-up animation (spring physics)
+   - CasinoTab lobby: Category filters, search, star ratings, RTP display, Recently Played (localStorage-backed)
+
+3. **Deposit Flow with Manual Approval**
+   - DepositModal: 4 payment methods (UPI/Bank/Card/Crypto), quick amounts, receipt upload (Base64)
+   - TopUpRequestModal: Player-facing deposit request with QR code, screenshot upload
+   - AgentTab: Approval table with screenshot viewer, approve/reject with reason, player management
+   - Balance sync: Agent → Player balance transfers persist to localStorage
+
+4. **SuperAdmin Dashboard**
+   - Global stats (total users, deposits, wagered)
+   - Casino revenue section (wagered, payouts, house profit)
+   - Agent management with create/top-up
+
+5. **1xBet Visual Polish**
+   - countryCodeToFlag shared utility (flag emoji in MatchCard + LeagueHeader)
+   - Zero-margin HeroBanner flush against header for native app feel
+   - Desktop grid: grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4
+   - Consistent color palette (#1C6FBF blue, #FFB800 gold, #0D1117 dark bg)
+
+### Verification Results
+- ESLint: 0 errors, 0 warnings
+- Dev Server: GET / 200 (compiles in ~4s)
+- All 7 bottom nav tabs functional (Sports, Live, Casino, Promos, My Bets, Agent, Admin)
+
+### Unresolved / Next Phase Priorities
+1. WebSocket real-time sync between Agent and Player balances
+2. Match detail panel content (full market list, match statistics)
+3. Account sheet polish (transaction history, settings)
+4. Mobile responsiveness testing on various viewports
+5. Performance optimization for large match lists (virtualization)

@@ -2,16 +2,7 @@
 
 import React from 'react';
 import { cn } from '@/lib/utils';
-
-// ─── Country Code → Flag Emoji ──────────────────────────────────────────────────
-
-function countryCodeToFlag(code: string): string {
-  if (code.length !== 2) return '🌐';
-  const offset = 127397;
-  return String.fromCodePoint(
-    ...code.toUpperCase().split('').map((c) => c.charCodeAt(0) + offset),
-  );
-}
+import { countryCodeToFlag } from '@/lib/countryUtils';
 
 // ─── Props ─────────────────────────────────────────────────────────────────────
 
