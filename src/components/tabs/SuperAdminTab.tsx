@@ -16,6 +16,7 @@ import {
   Calendar,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
+import FormattedDate from '@/components/ui/FormattedDate';
 import {
   getGlobalStats,
   getAgents,
@@ -30,14 +31,7 @@ function formatINR(amount: number): string {
   return '₹' + amount.toLocaleString('en-IN');
 }
 
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-IN', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
-}
+// formatDate removed — use FormattedDate component to avoid hydration mismatch
 
 // ─── Animation Variants ────────────────────────────────────────────────────
 
@@ -244,6 +238,7 @@ interface AgentRowProps {
   onTopUp: (agentId: string, amount: number) => void;
   onCancelTopUp: () => void;
   isTopUpLoading: boolean;
+  fmtDate: (iso: string) => string;
 }
 
 function AgentRow({
@@ -254,6 +249,7 @@ function AgentRow({
   onTopUp,
   onCancelTopUp,
   isTopUpLoading,
+  fmtDate,
 }: AgentRowProps) {
   return (
     <motion.div
@@ -279,7 +275,7 @@ function AgentRow({
           </p>
           <div className="flex items-center gap-1 text-[10px] text-[#64748B] justify-end">
             <Calendar className="w-2.5 h-2.5" />
-            {formatDate(agent.createdAt)}
+            <FormattedDate iso={agent.createdAt} formatter={fmtDate} />
           </div>
         </div>
 
@@ -325,6 +321,17 @@ export default function SuperAdminTab() {
   const [isCreating, setIsCreating] = useState(false);
   const [topUpAgentId, setTopUpAgentId] = useState<string | null>(null);
   const [isToppingUp, setIsToppingUp] = useState(false);
+
+  // Memoized date formatter (client-only to avoid hydration mismatch)
+  const fmtDate = useCallback(
+    (iso: string) =>
+      new Date(iso).toLocaleDateString('en-IN', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+      }),
+    [],
+  );
 
   // Refresh data
   const refreshData = useCallback(() => {
@@ -529,6 +536,7 @@ export default function SuperAdminTab() {
                   onTopUp={handleTopUp}
                   onCancelTopUp={() => setTopUpAgentId(null)}
                   isTopUpLoading={isToppingUp}
+                  fmtDate={fmtDate}
                 />
               ))
             )}

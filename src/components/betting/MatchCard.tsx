@@ -1,14 +1,15 @@
 'use client';
 
-import React, { useCallback, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Tv, ChevronRight, Star } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Tv, ChevronRight, Star, Info } from 'lucide-react';
 import type { Match, Market } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
 import { useUIStore } from '@/store/useUIStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
+import ClientTime from '@/components/ui/ClientTime';
 
 interface MatchCardProps {
   match: Match;
@@ -24,9 +25,32 @@ function countryCodeToFlag(code: string): string {
   );
 }
 
+// ─── Country Code → Country Name ───────────────────────────────────────────────
+
+function countryCodeToName(code: string): string {
+  const countries: Record<string, string> = {
+    GB: 'England', ES: 'Spain', IT: 'Italy', DE: 'Germany', FR: 'France',
+    PT: 'Portugal', NL: 'Netherlands', BR: 'Brazil', AR: 'Argentina',
+    IN: 'India', AU: 'Australia', US: 'USA', GB: 'England', IT: 'Italy',
+    DE: 'Germany', FR: 'France', ES: 'Spain', PT: 'Portugal',
+    NL: 'Netherlands', BR: 'Brazil', AR: 'Argentina', IN: 'India',
+    AU: 'Australia', US: 'USA', HR: 'Croatia', GR: 'Greece',
+    TR: 'Turkey', RS: 'Serbia', RU: 'Russia', MX: 'Mexico',
+    JP: 'Japan', KR: 'South Korea', CN: 'China', SA: 'Saudi Arabia',
+    PK: 'Pakistan', BD: 'Bangladesh', NZ: 'New Zealand', ZA: 'South Africa',
+    NG: 'Nigeria', EG: 'Egypt', KE: 'Kenya', GH: 'Ghana',
+    CM: 'Cameroon', CI: 'Ivory Coast', SN: 'Senegal', TN: 'Tunisia',
+    MA: 'Morocco', DZ: 'Algeria', IQ: 'Iraq', IR: 'Iran',
+    CO: 'Colombia', CL: 'Chile', PE: 'Peru', UY: 'Uruguay',
+    PA: 'Paraguay', EC: 'Ecuador', VE: 'Venezuela', CU: 'Cuba',
+    DO: 'Dominican Rep.', JM: 'Jamaica', CR: 'Costa Rica', HN: 'Honduras',
+  };
+  return countries[code.toUpperCase()] || code.toUpperCase();
+}
+
 // ─── Format Start Time ─────────────────────────────────────────────────────────
 
-function formatStartTime(isoTime: string): string {
+const formatStartTime = (isoTime: string): string => {
   const date = new Date(isoTime);
   const now = new Date();
 
@@ -55,7 +79,7 @@ function formatStartTime(isoTime: string): string {
     day: 'numeric',
     month: 'short',
   }) + ` ${time}`;
-}
+};
 
 // ─── Get Live Display Text ─────────────────────────────────────────────────────
 
@@ -81,6 +105,56 @@ function getPrimaryMarket(match: Match): Market | undefined {
   return match.markets[0];
 }
 
+// ─── Tooltip Content Component ─────────────────────────────────────────────────
+
+function MatchTooltip({ match }: { match: Match }) {
+  const liveText = getLiveDisplay(match);
+  const isLive = match.status === 'live';
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -4, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, y: -4, scale: 0.97 }}
+      transition={{ duration: 0.18, ease: [0.32, 0.72, 0, 1] }}
+      className="absolute left-2 right-2 top-full mt-1.5 z-30"
+    >
+      <div className="bg-[#0F172A] border border-white/10 rounded-lg shadow-[0_8px_24px_-4px_rgba(0,0,0,0.6)] p-3 pointer-events-none">
+        {/* League + Country */}
+        <div className="flex items-center gap-2 mb-2">
+          <span className="text-sm">{countryCodeToFlag(match.countryCode)}</span>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs font-semibold text-white truncate">{match.leagueName}</p>
+            <p className="text-[10px] text-[#64748B]">{countryCodeToName(match.countryCode)}</p>
+          </div>
+        </div>
+
+        {/* Divider */}
+        <div className="h-px bg-white/5 mb-2" />
+
+        {/* Status Row */}
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <div className={cn(
+              'w-1.5 h-1.5 rounded-full',
+              isLive ? 'bg-[#FF4444] animate-pulse' : match.status === 'upcoming' ? 'bg-[#22C55E]' : match.status === 'finished' ? 'bg-[#64748B]' : 'bg-[#D29922]',
+            )} />
+            <span className="text-[10px] font-medium text-[#94A3B8]">
+              {isLive && liveText ? `Live · ${liveText}` : match.status === 'upcoming' ? `Upcoming · ${formatStartTime(match.startTime)}` : match.status === 'finished' ? 'Finished' : 'Suspended'}
+            </span>
+          </div>
+
+          {/* Markets count */}
+          <div className="flex items-center gap-1 bg-[#1E293B] px-2 py-0.5 rounded-full">
+            <span className="text-[9px] text-[#64748B]">Markets</span>
+            <span className="text-[10px] font-bold text-[#1C6FBF] tabular-nums">{match.marketCount}</span>
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── Match Card Component ─────────────────────────────────────────────────────
 
 const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
@@ -94,8 +168,11 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
   const toggleFavorite = usePreferencesStore((s) => s.toggleFavorite);
   const favorites = usePreferencesStore((s) => s.favorites);
   const initFavorites = usePreferencesStore((s) => s.initFavorites);
-
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+
+  const [isHovered, setIsHovered] = useState(false);
+
+  const formatTime = useMemo(() => (iso: string) => formatStartTime(iso), []);
 
   // Derive favorited state directly from store
   const isFavorited = favorites.includes(match.id);
@@ -139,6 +216,8 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANIMATION_TIMING.normal / 1000, ...SPRING_CONFIGS.gentle }}
+      onMouseEnter={() => setIsHovered(true)}
+      onMouseLeave={() => setIsHovered(false)}
     >
       {/* ── Favorite Star Button ── */}
       <button
@@ -191,7 +270,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
           {!isLive && !isFinished && !isSuspended && (
             <span className="text-xs text-[#64748B]">
-              {formatStartTime(match.startTime)}
+              <ClientTime iso={match.startTime} formatter={formatTime} />
             </span>
           )}
 
@@ -285,6 +364,11 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           </div>
         </div>
       )}
+
+      {/* ── Tooltip ── */}
+      <AnimatePresence>
+        {isHovered && <MatchTooltip match={match} />}
+      </AnimatePresence>
     </motion.article>
   );
 });

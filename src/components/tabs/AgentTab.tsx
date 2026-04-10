@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
+import FormattedDate from '@/components/ui/FormattedDate';
 import {
   getPlayersByAgent,
   createPlayer,
@@ -95,24 +96,7 @@ function formatCurrency(amount: number): string {
   return `₹${amount.toLocaleString('en-IN')}`;
 }
 
-function formatDate(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
-  });
-}
-
-function formatDateTime(iso: string): string {
-  const d = new Date(iso);
-  return d.toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+// formatDate and formatDateTime removed — use FormattedDate component to avoid hydration mismatch
 
 // ─── Main Component ──────────────────────────────────────────────────────────
 
@@ -144,6 +128,27 @@ export default function AgentTab() {
   const [newEmail, setNewEmail] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
+
+  // Memoized date formatters (client-only to avoid hydration mismatch)
+  const fmtDate = useCallback(
+    (iso: string) =>
+      new Date(iso).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        year: 'numeric',
+      }),
+    [],
+  );
+  const fmtDateTime = useCallback(
+    (iso: string) =>
+      new Date(iso).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    [],
+  );
 
   // Reload data helper
   const loadData = useCallback(() => {
@@ -361,7 +366,7 @@ export default function AgentTab() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-white">{req.playerName}</p>
-                      <p className="text-[10px] text-[#64748B]">{formatDateTime(req.createdAt)}</p>
+                      <p className="text-[10px] text-[#64748B]"><FormattedDate iso={req.createdAt} formatter={fmtDateTime} /></p>
                     </div>
                   </div>
                   <span className="text-sm font-bold text-[#FFB800] tabular-nums">
@@ -610,7 +615,7 @@ export default function AgentTab() {
                     </div>
                     <div>
                       <p className="text-sm font-semibold text-white">{player.username}</p>
-                      <p className="text-[10px] text-[#64748B]">Joined {formatDate(player.createdAt)}</p>
+                      <p className="text-[10px] text-[#64748B]">Joined <FormattedDate iso={player.createdAt} formatter={fmtDate} /></p>
                     </div>
                   </div>
                   <span className="text-sm font-bold text-[#FFB800] tabular-nums">
@@ -698,7 +703,7 @@ export default function AgentTab() {
               <div key={tx.id} className="bg-[#1E293B] rounded-xl border border-white/5 px-4 py-3 flex items-center gap-3">
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-white truncate">{tx.description}</p>
-                  <p className="text-[10px] text-[#64748B]">{formatDateTime(tx.timestamp)}</p>
+                  <p className="text-[10px] text-[#64748B]"><FormattedDate iso={tx.timestamp} formatter={fmtDateTime} /></p>
                 </div>
                 <span className={`text-sm font-bold tabular-nums ${tx.type === 'withdraw' || (tx.type === 'topup_agent' && tx.amount < 0) ? 'text-red-400' : 'text-green-400'}`}>
                   {tx.type === 'withdraw' ? '-' : tx.type === 'topup_agent' ? '+' : '+'}{formatCurrency(tx.amount)}

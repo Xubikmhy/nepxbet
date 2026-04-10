@@ -1,31 +1,33 @@
 'use client';
 
+import { useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, ChevronRight, Clock } from 'lucide-react';
 import { allMatches } from '@/lib/mockData';
 import type { Match } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
 import { SPRING_CONFIGS } from '@/lib/constants';
+import ClientTime from '@/components/ui/ClientTime';
 
-// ─── Format time helper ─────────────────────────────────────────────────────
+// ─── Format time helpers (memoized for ClientTime) ───────────────────────
 
-function formatStartTime(iso: string): string {
+const formatStartTime = (iso: string): string => {
   const date = new Date(iso);
   return date.toLocaleTimeString('en-US', {
     hour: '2-digit',
     minute: '2-digit',
     hour12: true,
   });
-}
+};
 
-function formatTimeUntil(iso: string): string {
+const formatTimeUntil = (iso: string): string => {
   const diff = new Date(iso).getTime() - Date.now();
   const hours = Math.floor(diff / (1000 * 60 * 60));
   const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
   if (hours > 24) return `${Math.floor(hours / 24)}d`;
   if (hours > 0) return `${hours}h ${mins}m`;
   return `${mins}m`;
-}
+};
 
 // ─── Popular Match Card ─────────────────────────────────────────────────────
 
@@ -34,6 +36,9 @@ function PopularMatchCard({ match }: { match: Match }) {
   const outcomes = primaryMarket?.outcomes.slice(0, 3) ?? [];
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
   const marketName = primaryMarket?.displayName ?? 'Match Odds';
+
+  const formatTime = useCallback((iso: string) => formatTimeUntil(iso), []);
+  const formatStart = useCallback((iso: string) => formatStartTime(iso), []);
 
   return (
     <motion.div
@@ -48,7 +53,7 @@ function PopularMatchCard({ match }: { match: Match }) {
         <div className="flex items-center gap-1 text-text-muted">
           <Clock className="w-3 h-3" />
           <span className="text-[10px] tabular-nums">
-            {formatStartTime(match.startTime)}
+            <ClientTime iso={match.startTime} formatter={formatStart} />
           </span>
         </div>
       </div>
@@ -67,7 +72,7 @@ function PopularMatchCard({ match }: { match: Match }) {
       {/* Time until */}
       <div className="flex items-center gap-1 mb-2">
         <span className="text-[10px] text-brand-secondary font-semibold">
-          Starts in {formatTimeUntil(match.startTime)}
+          Starts in <ClientTime iso={match.startTime} formatter={formatTime} />
         </span>
         {match.featured && (
           <span className="text-[8px] bg-brand-secondary/15 text-brand-secondary px-1.5 py-0.5 rounded-full font-medium">

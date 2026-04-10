@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock } from 'lucide-react';
+import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import type { CasinoGame } from '@/types';
 
@@ -24,13 +24,35 @@ const categories: CategoryOption[] = [
   { id: 'crash', label: 'Crash Games', icon: <Rocket className="w-3.5 h-3.5" /> },
 ];
 
-// ─── Mock data for Recently Played ─────────────────────────────────────────
+// ─── localStorage helper for recently played games ──────────────────────────
 
-const recentlyPlayed: (CasinoGame & { lastPlayed: string; rtp: number })[] = [
-  { ...casinoGames[0], lastPlayed: '2 min ago', rtp: 97.0 },
-  { ...casinoGames[1], lastPlayed: '15 min ago', rtp: 96.5 },
-  { ...casinoGames[2], lastPlayed: '1 hr ago', rtp: 96.48 },
-];
+const RECENT_KEY = 'nepxbet_recent_casino';
+const MAX_RECENT = 4;
+
+function getRecentGameIds(): string[] {
+  try {
+    if (typeof window === 'undefined') return [];
+    const raw = localStorage.getItem(RECENT_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, MAX_RECENT) : [];
+  } catch {
+    return [];
+  }
+}
+
+function addRecentGameId(gameId: string) {
+  try {
+    if (typeof window === 'undefined') return;
+    const existing = getRecentGameIds();
+    // Remove if already exists (move to front)
+    const filtered = existing.filter((id: string) => id !== gameId);
+    const updated = [gameId, ...filtered].slice(0, MAX_RECENT);
+    localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
+  } catch {
+    // Silently fail
+  }
+}
 
 // ─── Mock RTP & rating data ───────────────────────────────────────────────
 
@@ -190,7 +212,7 @@ function JackpotBanner() {
 
 // ─── Enhanced Game Card Component ──────────────────────────────────────────
 
-function GameCard({ game, index }: { game: CasinoGame; index: number }) {
+function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
   const rtp = gameRTP[game.name];
@@ -204,6 +226,7 @@ function GameCard({ game, index }: { game: CasinoGame; index: number }) {
       className="group rounded-xl overflow-hidden bg-[#1E293B] border border-white/5 cursor-pointer
                  hover:border-white/10 transition-all duration-200 hover:scale-105"
       whileTap={{ scale: 0.97 }}
+      onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}
       <div className={`h-32 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
@@ -269,7 +292,7 @@ function GameCard({ game, index }: { game: CasinoGame; index: number }) {
 
 // ─── Top Game Card (larger, for horizontal row) ────────────────────────────
 
-function TopGameCard({ game, index }: { game: CasinoGame; index: number }) {
+function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
   const rtp = gameRTP[game.name];
@@ -282,6 +305,7 @@ function TopGameCard({ game, index }: { game: CasinoGame; index: number }) {
       transition={{ duration: 0.3, delay: index * 0.08 }}
       className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#FFB800]/20 cursor-pointer
                  hover:border-[#FFB800]/40 transition-all duration-200 hover:scale-105 group"
+      onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}
       <div className={`h-40 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
@@ -333,51 +357,95 @@ function TopGameCard({ game, index }: { game: CasinoGame; index: number }) {
   );
 }
 
-// ─── Recently Played Card ──────────────────────────────────────────────────
+// ─── Recently Played Card (localStorage-backed) ────────────────────────────
 
-function RecentlyPlayedCard({ game }: { game: typeof recentlyPlayed[0] }) {
+function RecentlyPlayedCard({ game, onPlay }: { game: CasinoGame; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
   const rating = gameRatings[game.name] || 4;
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      className="shrink-0 w-[140px] rounded-xl overflow-hidden bg-[#1E293B] border border-white/5 cursor-pointer
-                 hover:border-white/10 transition-all duration-200 hover:scale-105 group relative"
+      initial={{ opacity: 0, x: -12 }}
+      animate={{ opacity: 1, x: 0 }}
+      className="shrink-0 w-[130px] rounded-xl overflow-hidden bg-[#1E293B] border border-white/5 cursor-pointer
+                 hover:border-[#1C6FBF]/40 transition-all duration-200 hover:scale-105 group relative"
+      whileTap={{ scale: 0.97 }}
+      onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}
-      <div className={`h-32 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
-        <span className="text-3xl">{icon}</span>
+      <div className={`h-24 bg-gradient-to-br ${gradient} flex items-center justify-center relative`}>
+        <span className="text-2xl">{icon}</span>
 
-        {/* Resume overlay */}
+        {/* Play Again overlay */}
         <div className="absolute inset-0 flex items-center justify-center bg-black/30 group-hover:bg-black/50 transition-all duration-200">
-          <div className="px-3 py-1.5 rounded-full bg-[#1C6FBF] text-white text-[11px] font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="px-3 py-1.5 rounded-full bg-[#1C6FBF] text-white text-[10px] font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
             <Play className="w-3 h-3" fill="white" />
-            Resume
+            Play Again
           </div>
-        </div>
-
-        {/* Time badge */}
-        <div className="absolute bottom-2 right-2">
-          <span className="bg-black/50 backdrop-blur-sm text-white/70 text-[9px] font-medium px-1.5 py-0.5 rounded flex items-center gap-0.5">
-            <Clock className="w-2 h-2" />
-            {game.lastPlayed}
-          </span>
         </div>
       </div>
 
       {/* Game Info */}
-      <div className="p-2.5">
-        <p className="text-xs font-semibold text-white truncate">{game.name}</p>
+      <div className="p-2">
+        <p className="text-[11px] font-semibold text-white truncate">{game.name}</p>
         <p className="text-[9px] text-[#64748B] mt-0.5">{game.provider}</p>
         <div className="flex items-center justify-between mt-1">
           <StarRating rating={rating} />
-          <span className="text-[9px] font-medium text-[#22C55E] tabular-nums">{game.rtp}%</span>
         </div>
       </div>
     </motion.div>
+  );
+}
+
+// ─── Recently Played Section (localStorage-backed) ─────────────────────────
+
+function RecentlyPlayedSection({ onPlay }: { onPlay: (game: CasinoGame) => void }) {
+  const [recentIds, setRecentIds] = useState<string[]>(() => getRecentGameIds());
+
+  // Find the actual game objects for the recent IDs
+  const recentGames = useMemo(() => {
+    return recentIds
+      .map((id) => casinoGames.find((g) => g.id === id))
+      .filter((g): g is CasinoGame => g !== undefined);
+  }, [recentIds]);
+
+  // Empty state
+  if (recentGames.length === 0) {
+    return (
+      <div>
+        <div className="flex items-center gap-2 mb-2 px-1">
+          <History className="w-4 h-4 text-[#64748B]" />
+          <h3 className="text-sm font-bold text-white">Recently Played</h3>
+        </div>
+        <div className="flex items-center justify-center py-6 bg-[#1E293B]/50 rounded-xl border border-white/5">
+          <div className="flex flex-col items-center text-center">
+            <div className="w-10 h-10 rounded-full bg-[#0F172A] flex items-center justify-center mb-2">
+              <History className="w-4 h-4 text-[#475569]" />
+            </div>
+            <p className="text-xs text-[#64748B]">No games played yet</p>
+            <p className="text-[10px] text-[#475569] mt-0.5">Play a game to see it here</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-2 px-1">
+        <History className="w-4 h-4 text-[#94A3B8]" />
+        <h3 className="text-sm font-bold text-white">Recently Played</h3>
+        <span className="text-[10px] font-bold text-[#64748B] bg-[#0F172A] px-1.5 py-0.5 rounded-full tabular-nums">
+          {recentGames.length}
+        </span>
+      </div>
+      <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        {recentGames.map((game, i) => (
+          <RecentlyPlayedCard key={game.id} game={game} onPlay={onPlay} />
+        ))}
+      </div>
+    </div>
   );
 }
 
@@ -401,6 +469,12 @@ export default function CasinoTab() {
     }
     return games;
   }, [activeCategory, searchQuery]);
+
+  const handlePlayGame = (game: CasinoGame) => {
+    addRecentGameId(game.id);
+    // Refresh the recently played section by dispatching a custom event
+    window.dispatchEvent(new CustomEvent('nepxbet-recent-played'));
+  };
 
   return (
     <div className="flex flex-col gap-4">
@@ -435,6 +509,9 @@ export default function CasinoTab() {
         )}
       </div>
 
+      {/* Recently Played Section (localStorage-backed) */}
+      {!searchQuery && <RecentlyPlayedSection onPlay={handlePlayGame} />}
+
       {/* Top Games Row */}
       {!searchQuery && (
         <div>
@@ -444,22 +521,7 @@ export default function CasinoTab() {
           </div>
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
             {topGames.map((game, i) => (
-              <TopGameCard key={game.id} game={game} index={i} />
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Recently Played Section */}
-      {!searchQuery && (
-        <div>
-          <div className="flex items-center gap-2 mb-2 px-1">
-            <Clock className="w-4 h-4 text-[#94A3B8]" />
-            <h3 className="text-sm font-bold text-white">Recently Played</h3>
-          </div>
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-            {recentlyPlayed.map((game) => (
-              <RecentlyPlayedCard key={game.id} game={game} />
+              <TopGameCard key={game.id} game={game} index={i} onPlay={handlePlayGame} />
             ))}
           </div>
         </div>
@@ -487,7 +549,7 @@ export default function CasinoTab() {
       {/* Game Grid */}
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
         {filteredGames.map((game, i) => (
-          <GameCard key={game.id} game={game} index={i} />
+          <GameCard key={game.id} game={game} index={i} onPlay={handlePlayGame} />
         ))}
       </div>
 

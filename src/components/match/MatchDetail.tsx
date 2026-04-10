@@ -30,6 +30,7 @@ import {
   isPlayerMarket,
 } from '@/lib/matchDetailData';
 import type { BetSelection } from '@/types';
+import ClientTime from '@/components/ui/ClientTime';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────────
 
@@ -59,16 +60,7 @@ function formatCurrency(v: number): string {
   return `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString('en-IN', {
-    weekday: 'short',
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
-}
+// formatDate removed — replaced by ClientTime + useMemo formatters inside MatchHeader
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DETAIL ODDS BUTTON
@@ -403,8 +395,8 @@ function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccord
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function MatchHeader({ matchId }: { matchId: string }) {
-  const getMatch = useMatchStore((s) => s.getMatch);
-  const match = getMatch(matchId);
+  const matches = useMatchStore((s) => s.matches);
+  const match = matches[matchId];
 
   // Fallback to detailMatch mock data if store doesn't have the match
   const homeTeam = match?.homeTeam.shortName ?? detailMatch.homeTeam.shortName;
@@ -419,6 +411,26 @@ function MatchHeader({ matchId }: { matchId: string }) {
 
   const isLive = status === 'live';
   const isPreMatch = status === 'upcoming';
+
+  // Memoized client-side formatters to avoid hydration mismatch (server UTC vs client timezone)
+  const formatTime = useMemo(() => (iso: string) => {
+    return new Date(iso).toLocaleTimeString('en-GB', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+  }, []);
+
+  const formatMatchDate = useMemo(() => (iso: string) => {
+    return new Date(iso).toLocaleDateString('en-IN', {
+      weekday: 'short',
+      day: 'numeric',
+      month: 'short',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }, []);
 
   return (
     <div className="bg-[#1A1D2E] px-4 pt-5 pb-4">
@@ -477,11 +489,7 @@ function MatchHeader({ matchId }: { matchId: string }) {
                 <span className="text-2xl font-extrabold text-[#64748B]">-</span>
               </div>
               <p className="text-[10px] text-[#64748B] tabular-nums mt-0.5">
-                {new Date(startTime).toLocaleTimeString('en-GB', {
-                  hour: '2-digit',
-                  minute: '2-digit',
-                  hour12: false,
-                })}
+                <ClientTime iso={startTime} formatter={formatTime} />
               </p>
             </>
           )}
@@ -496,7 +504,7 @@ function MatchHeader({ matchId }: { matchId: string }) {
 
       {/* Date & Venue */}
       <div className="flex items-center justify-center gap-2 mt-2">
-        <p className="text-[10px] text-[#64748B]">{formatDate(startTime)}</p>
+        <p className="text-[10px] text-[#64748B]"><ClientTime iso={startTime} formatter={formatMatchDate} /></p>
       </div>
     </div>
   );
@@ -821,6 +829,147 @@ function MobileBottomBar({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// MATCH STATISTICS MINI-WIDGET (for LIVE matches)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+interface StatRowProps {
+  label: string;
+  home: number;
+  away: number;
+  isBar?: boolean;
+}
+
+function StatRow({ label, home, away, isBar = false }: StatRowProps) {
+  const total = home + away || 1;
+  const homePct = (home / total) * 100;
+
+  return (
+    <div className="flex items-center gap-3">
+      <span className="text-sm font-bold text-white tabular-nums w-6 text-right shrink-0">
+        {home}
+      </span>
+      {isBar ? (
+        <div className="flex-1 flex flex-col gap-0.5">
+          <div className="h-1 bg-[#2A2D42] rounded-full overflow-hidden flex">
+            <motion.div
+              className="h-full bg-[#1C6FBF] rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${homePct}%` }}
+              transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: 0.3 }}
+            />
+            <motion.div
+              className="h-full bg-[#F85149] rounded-full"
+              initial={{ width: 0 }}
+              animate={{ width: `${100 - homePct}%` }}
+              transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: 0.3 }}
+            />
+          </div>
+          <span className="text-[9px] text-[#64748B] text-center">{label}</span>
+        </div>
+      ) : (
+        <div className="flex-1 flex flex-col items-center">
+          <span className="text-[9px] text-[#64748B]">{label}</span>
+        </div>
+      )}
+      <span className="text-sm font-bold text-white tabular-nums w-6 text-left shrink-0">
+        {away}
+      </span>
+    </div>
+  );
+}
+
+interface CardsDisplayProps {
+  yellow: { home: number; away: number };
+  red: { home: number; away: number };
+}
+
+function CardsDisplay({ yellow, red }: CardsDisplayProps) {
+  return (
+    <div className="flex items-center gap-3">
+      {/* Home cards */}
+      <div className="w-6 flex justify-end gap-0.5 shrink-0">
+        {Array.from({ length: yellow.home }).map((_, i) => (
+          <div key={`yh-${i}`} className="w-2 h-2.5 rounded-sm bg-yellow-400" />
+        ))}
+        {Array.from({ length: red.home }).map((_, i) => (
+          <div key={`rh-${i}`} className="w-2 h-2.5 rounded-sm bg-red-500" />
+        ))}
+      </div>
+      <div className="flex-1 text-center">
+        <span className="text-[9px] text-[#64748B]">Cards</span>
+      </div>
+      {/* Away cards */}
+      <div className="w-6 flex justify-start gap-0.5 shrink-0">
+        {Array.from({ length: yellow.away }).map((_, i) => (
+          <div key={`ya-${i}`} className="w-2 h-2.5 rounded-sm bg-yellow-400" />
+        ))}
+        {Array.from({ length: red.away }).map((_, i) => (
+          <div key={`ra-${i}`} className="w-2 h-2.5 rounded-sm bg-red-500" />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function MatchStatsWidget({ matchId }: { matchId: string }) {
+  const matches = useMatchStore((s) => s.matches);
+  const match = matches[matchId];
+
+  const homeTeam = match?.homeTeam.shortName ?? '';
+  const awayTeam = match?.awayTeam.shortName ?? '';
+
+  // Static mock stats with slight variation
+  const mockStats = useMemo(() => {
+    const seed = matchId.charCodeAt(matchId.length - 1) + matchId.charCodeAt(0);
+    const variation = (seed % 10) - 5; // -5 to +4
+    const baseHome = 52 + variation;
+    const homePoss = Math.min(70, Math.max(30, baseHome));
+    return {
+      possession: { home: homePoss, away: 100 - homePoss },
+      shotsOnTarget: { home: 3 + (seed % 5), away: 2 + ((seed + 2) % 4) },
+      corners: { home: 2 + (seed % 4), away: 1 + ((seed + 1) % 3) },
+      yellowCards: { home: Math.min(3, (seed % 3)), away: Math.min(3, ((seed + 2) % 3)) },
+      redCards: { home: seed % 5 === 0 ? 1 : 0, away: (seed + 3) % 5 === 0 ? 1 : 0 },
+    };
+  }, [matchId]);
+
+  if (!match || match.status !== 'live') return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3, delay: 0.1 }}
+      className="bg-[#1A1D2E] border-b border-[#2A2D42]"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between px-4 pt-3 pb-2">
+        <div className="flex items-center gap-1.5">
+          <div className="w-1.5 h-1.5 rounded-full bg-[#F85149] animate-pulse" />
+          <span className="text-[11px] font-bold text-white uppercase tracking-wider">Match Stats</span>
+        </div>
+        <span className="text-[9px] text-[#64748B]">Live Statistics</span>
+      </div>
+
+      {/* Team names row */}
+      <div className="flex items-center gap-3 px-4 mb-2">
+        <span className="text-[10px] font-semibold text-[#8A8FA8] w-6 text-right truncate shrink-0">{homeTeam}</span>
+        <div className="flex-1" />
+        <span className="text-[10px] font-semibold text-[#8A8FA8] w-6 text-left truncate shrink-0">{awayTeam}</span>
+      </div>
+
+      {/* Stats rows */}
+      <div className="px-4 pb-3 flex flex-col gap-3">
+        <StatRow label="Possession" home={mockStats.possession.home} away={mockStats.possession.away} isBar />
+        <StatRow label="Shots on Target" home={mockStats.shotsOnTarget.home} away={mockStats.shotsOnTarget.away} />
+        <StatRow label="Corners" home={mockStats.corners.home} away={mockStats.corners.away} />
+        <CardsDisplay yellow={mockStats.yellowCards} red={mockStats.redCards} />
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // MATCH DETAIL CONTENT (keyed by matchId — remounts on match change)
 // ═══════════════════════════════════════════════════════════════════════════════
 
@@ -831,8 +980,8 @@ function MatchDetailContent({
   matchId: string;
   onClose: () => void;
 }) {
-  const getMatch = useMatchStore((s) => s.getMatch);
-  const match = getMatch(matchId);
+  const matches = useMatchStore((s) => s.matches);
+  const match = matches[matchId];
   const selectionCount = useBettingStore((s) =>
     s.selections.filter((sel: BetSelection) => sel.matchId === matchId).length
   );
@@ -904,6 +1053,9 @@ function MatchDetailContent({
 
           {/* Featured 1X2 Market */}
           <FeaturedMarket matchId={matchId} matchName={matchName} />
+
+          {/* Match Stats Widget (Live only) */}
+          <MatchStatsWidget matchId={matchId} />
 
           {/* Market Tab Bar */}
           <MarketTabBar

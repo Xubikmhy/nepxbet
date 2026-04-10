@@ -4,11 +4,13 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Receipt, LogIn, RefreshCw, Clock, HandCoins, Share2, ChevronDown,
-  ChevronUp, Filter, TrendingUp, Target, BarChart3, Copy
+  ChevronUp, Filter, TrendingUp, Target, BarChart3, Copy, Wallet, Trophy
 } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
+import { cn } from '@/lib/utils';
+import FormattedDate from '@/components/ui/FormattedDate';
 import { updateBet, addTransaction } from '@/lib/localStorage';
 import type { StoredBet } from '@/lib/localStorage';
 
@@ -58,13 +60,18 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   const isSettled = bet.status === 'won' || bet.status === 'lost';
   const hasMultipleSelections = bet.selections.length > 1;
 
-  const formattedDate = new Date(bet.createdAt).toLocaleDateString('en-IN', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: true,
-  });
+  // Memoized date formatter (client-only to avoid hydration mismatch)
+  const fmtBetDate = useCallback(
+    (iso: string) =>
+      new Date(iso).toLocaleDateString('en-IN', {
+        day: 'numeric',
+        month: 'short',
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: true,
+      }),
+    [],
+  );
 
   const cashOutAmount = isPending ? calculateCashOutAmount(bet.potentialWin) : 0;
 
@@ -124,7 +131,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
           </span>
           <span className="text-[10px] text-[#64748B] flex items-center gap-1">
             <Clock className="w-3 h-3" />
-            {formattedDate}
+            <FormattedDate iso={bet.createdAt} formatter={fmtBetDate} />
           </span>
           {hasMultipleSelections && (
             <span className="text-[10px] text-[#94A3B8] bg-[#334155] px-1.5 py-0.5 rounded">
@@ -248,6 +255,58 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   );
 }
 
+// ─── Win Rate Progress Ring ──────────────────────────────────────────────────
+
+function WinRateRing({ winRate }: { winRate: number }) {
+  const size = 80;
+  const strokeWidth = 6;
+  const radius = (size - strokeWidth) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (winRate / 100) * circumference;
+
+  return (
+    <div className="relative w-20 h-20 shrink-0">
+      <svg width={size} height={size} className="-rotate-90">
+        {/* Background ring */}
+        <circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke="#0F172A"
+          strokeWidth={strokeWidth}
+        />
+        {/* Progress ring */}
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          fill="none"
+          stroke={winRate >= 50 ? '#22C55E' : winRate >= 25 ? '#FFB800' : '#F85149'}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.15 }}
+        />
+      </svg>
+      {/* Center text */}
+      <div className="absolute inset-0 flex flex-col items-center justify-center">
+        <motion.span
+          initial={{ opacity: 0, scale: 0.8 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.4, delay: 0.5 }}
+          className="text-lg font-extrabold text-white tabular-nums leading-none"
+        >
+          {winRate}%
+        </motion.span>
+        <span className="text-[8px] text-[#64748B] mt-0.5">WIN RATE</span>
+      </div>
+    </div>
+  );
+}
+
 // ─── Stats Summary Card ───────────────────────────────────────────────────────
 
 function StatsSummary({ bets }: { bets: StoredBet[] }) {
@@ -257,67 +316,86 @@ function StatsSummary({ bets }: { bets: StoredBet[] }) {
   const lostBets = bets.filter((b) => b.status === 'lost').length;
   const winRate = totalBets > 0 ? Math.round(((wonBets) / (totalBets - pendingBets || 1)) * 100) : 0;
   const totalStaked = bets.reduce((sum, b) => sum + b.totalStake, 0);
-  const totalReturned = bets
+  const totalWinnings = bets
     .filter((b) => b.status === 'won' || b.status === 'cash_out')
     .reduce((sum, b) => sum + b.potentialWin, 0);
 
   const stats = [
-    { label: 'Total Bets', value: totalBets, icon: <BarChart3 className="w-4 h-4" />, color: 'text-[#1C6FBF]' },
-    { label: 'Won', value: wonBets, icon: <TrendingUp className="w-4 h-4" />, color: 'text-green-400' },
-    { label: 'Lost', value: lostBets, icon: <Target className="w-4 h-4" />, color: 'text-red-400' },
-    { label: 'Win Rate', value: `${winRate}%`, icon: <TrendingUp className="w-4 h-4" />, color: 'text-[#FFB800]' },
+    { label: 'Total Bets', value: totalBets, icon: <BarChart3 className="w-3.5 h-3.5" />, color: 'text-[#1C6FBF]', bg: 'bg-[#1C6FBF]/10' },
+    { label: 'Won', value: wonBets, icon: <Trophy className="w-3.5 h-3.5" />, color: 'text-green-400', bg: 'bg-green-500/10' },
+    { label: 'Lost', value: lostBets, icon: <Target className="w-3.5 h-3.5" />, color: 'text-red-400', bg: 'bg-red-500/10' },
+    { label: 'Pending', value: pendingBets, icon: <Clock className="w-3.5 h-3.5" />, color: 'text-yellow-400', bg: 'bg-yellow-500/10' },
   ];
+
+  const netPL = totalWinnings - totalStaked;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="bg-[#1E293B] rounded-xl border border-white/5 p-4"
+      className="bg-[#1E293B] rounded-xl border border-white/5 overflow-hidden"
     >
-      {/* Win rate bar */}
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-semibold text-white">Win Rate</span>
-        <span className="text-xs font-bold text-[#FFB800] tabular-nums">{winRate}%</span>
-      </div>
-      <div className="h-2 bg-[#0F172A] rounded-full overflow-hidden flex mb-4">
-        <div
-          className="h-full bg-green-500 rounded-l-full transition-all duration-500"
-          style={{ width: `${winRate}%` }}
-        />
-        <div
-          className="h-full bg-red-500 rounded-r-full transition-all duration-500"
-          style={{ width: `${100 - winRate}%` }}
-        />
-      </div>
+      {/* Top Section: Win Rate Ring + Quick Stats */}
+      <div className="flex items-center gap-4 p-4">
+        {/* Progress Ring */}
+        <WinRateRing winRate={winRate} />
 
-      {/* Stats grid */}
-      <div className="grid grid-cols-4 gap-2">
-        {stats.map((stat) => (
-          <div key={stat.label} className="text-center">
-            <div className="flex items-center justify-center mb-1">
-              <span className={stat.color}>{stat.icon}</span>
+        {/* Quick Stats Column */}
+        <div className="flex-1 grid grid-cols-2 gap-2">
+          {stats.map((stat) => (
+            <div key={stat.label} className={cn('rounded-lg px-2.5 py-2', stat.bg)}>
+              <div className={cn('mb-0.5', stat.color)}>{stat.icon}</div>
+              <p className="text-base font-bold text-white tabular-nums leading-tight">{stat.value}</p>
+              <p className="text-[9px] text-[#64748B]">{stat.label}</p>
             </div>
-            <p className="text-base font-bold text-white tabular-nums">{stat.value}</p>
-            <p className="text-[10px] text-[#64748B]">{stat.label}</p>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
 
-      {/* P/L summary */}
-      <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
-        <span className="text-[11px] text-[#94A3B8]">Total Staked</span>
-        <span className="text-xs font-semibold text-white tabular-nums">₹{formatCurrency(totalStaked)}</span>
+      {/* Win Rate Bar */}
+      <div className="px-4 pb-2">
+        <div className="h-1.5 bg-[#0F172A] rounded-full overflow-hidden flex">
+          <motion.div
+            className="h-full bg-green-500 rounded-l-full"
+            initial={{ width: 0 }}
+            animate={{ width: `${winRate}%` }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.2 }}
+          />
+          <motion.div
+            className="h-full bg-red-500 rounded-r-full"
+            initial={{ width: 0 }}
+            animate={{ width: `${100 - winRate}%` }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.2 }}
+          />
+        </div>
       </div>
-      <div className="flex items-center justify-between mt-1">
-        <span className="text-[11px] text-[#94A3B8]">Total Returned</span>
-        <span className="text-xs font-semibold text-green-400 tabular-nums">₹{formatCurrency(totalReturned)}</span>
-      </div>
-      <div className="flex items-center justify-between mt-1">
-        <span className="text-[11px] text-[#94A3B8]">Net P/L</span>
-        <span className={`text-xs font-bold tabular-nums ${totalReturned - totalStaked >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-          {totalReturned - totalStaked >= 0 ? '+' : ''}₹{formatCurrency(totalReturned - totalStaked)}
-        </span>
+
+      {/* Financial Summary */}
+      <div className="mx-4 py-3 border-t border-white/5">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <Wallet className="w-3.5 h-3.5 text-[#64748B]" />
+            <span className="text-[11px] text-[#94A3B8]">Total Staked</span>
+          </div>
+          <span className="text-xs font-semibold text-white tabular-nums">₹{formatCurrency(totalStaked)}</span>
+        </div>
+        <div className="flex items-center justify-between mt-1.5">
+          <div className="flex items-center gap-1.5">
+            <Trophy className="w-3.5 h-3.5 text-green-500" />
+            <span className="text-[11px] text-[#94A3B8]">Total Winnings</span>
+          </div>
+          <span className="text-xs font-semibold text-green-400 tabular-nums">₹{formatCurrency(totalWinnings)}</span>
+        </div>
+        <div className="flex items-center justify-between mt-1.5 pt-1.5 border-t border-white/5">
+          <span className="text-[11px] font-semibold text-[#94A3B8]">Net P/L</span>
+          <span className={cn(
+            'text-sm font-bold tabular-nums',
+            netPL >= 0 ? 'text-green-400' : 'text-red-400',
+          )}>
+            {netPL >= 0 ? '+' : ''}₹{formatCurrency(netPL)}
+          </span>
+        </div>
       </div>
     </motion.div>
   );

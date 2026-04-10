@@ -16,6 +16,7 @@ import { Z_INDEX, ANIMATION_TIMING } from '@/lib/constants';
 import { SportId } from '@/types';
 import type { Match } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
+import ClientTime from '@/components/ui/ClientTime';
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -129,7 +130,7 @@ function matchStatusBadge(match: Match) {
   }
 }
 
-function formatStartTime(iso: string) {
+const formatStartTime = (iso: string): string => {
   const date = new Date(iso);
   const now = new Date();
   const isToday =
@@ -148,7 +149,7 @@ function formatStartTime(iso: string) {
     month: 'short',
     day: 'numeric',
   }) + `, ${time}`;
-}
+};
 
 // ─── Trending Match Row ────────────────────────────────────────────────────
 
@@ -220,6 +221,7 @@ function MatchResultItem({
     (m) => m.type === '1x2' || m.type === 'h2h'
   );
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+  const fmtTime = useMemo(() => (iso: string) => formatStartTime(iso), []);
 
   return (
     <div className="flex items-start gap-3 px-3 py-3 rounded-lg
@@ -238,7 +240,7 @@ function MatchResultItem({
           </span>
         ) : (
           <span className="text-[10px] text-[#94A3B8] tabular-nums">
-            {formatStartTime(match.startTime)}
+            <ClientTime iso={match.startTime} formatter={fmtTime} />
           </span>
         )}
       </div>

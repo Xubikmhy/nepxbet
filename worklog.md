@@ -1232,3 +1232,156 @@ Stage Summary:
 - RoleRedirectGuard prevents unauthorized tab access
 - All features end-to-end testable: SuperAdmin creates/funds Agent → Agent approves Player top-up → Player balance updates
 
+
+---
+## Fix MatchDetail Hydration Mismatch
+**Date**: 2025-07-15
+**Agent**: general-purpose
+
+### Summary
+Fixed hydration mismatch in `MatchDetail.tsx` caused by timezone-dependent `toLocaleTimeString()` and `toLocaleDateString()` calls rendering directly in JSX. The server renders in UTC while the client uses the local timezone (Asia/Katmandu), producing different output and triggering React hydration warnings.
+
+### Files Modified
+
+1. **`src/components/match/MatchDetail.tsx`** — Replaced direct date formatting with `ClientTime` component
+   - Added `import ClientTime from '@/components/ui/ClientTime'`
+   - Removed standalone `formatDate()` helper function (was calling `toLocaleDateString` directly)
+   - Added two `useMemo`-wrapped formatter functions inside `MatchHeader` component:
+     - `formatTime`: formats ISO string to `HH:MM` using `toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })`
+     - `formatMatchDate`: formats ISO string to full date+time using `toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: true })`
+   - Replaced inline `new Date(startTime).toLocaleTimeString(...)` (was at ~line 480) with `<ClientTime iso={startTime} formatter={formatTime} />`
+   - Replaced `{formatDate(startTime)}` (was at ~line 499) with `<ClientTime iso={startTime} formatter={formatMatchDate} />`
+   - `ClientTime` component defers formatting to a `useEffect` on the client, rendering a placeholder `<span>` during SSR to avoid mismatch
+   - `useMemo` was already imported — no additional React import changes needed
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- Dev server compiles successfully (confirmed via `dev.log` — "Compiled in ~170ms")
+- No remaining direct `toLocaleTimeString`/`toLocaleDateString` calls in JSX (only inside `useMemo` formatters passed to `ClientTime`)
+
+---
+Task ID: Fix date formatting hydration in other tabs
+Agent: general-purpose
+Task: Fix potential hydration mismatches in AgentTab, SuperAdminTab, and MyBetsTab
+
+### Summary
+Replaced all direct `toLocaleDateString('en-IN', ...)` calls in AgentTab.tsx, SuperAdminTab.tsx, and MyBetsTab.tsx with a new `FormattedDate` client-only component. This prevents hydration mismatches caused by locale-dependent date formatting differences between server (UTC) and client (local timezone) renders.
+
+### Files Created
+
+1. **`src/components/ui/FormattedDate.tsx`** — Client-only date rendering component
+   - Accepts `iso` (string) and `formatter` (function) props
+   - Uses `useState` + `useEffect` to defer date formatting to client-side only
+   - Renders a placeholder `<span>` with `min-w-[60px]` during SSR/hydration
+   - Pattern matches existing `ClientTime.tsx` component
+
+### Files Modified
+
+2. **`src/components/tabs/AgentTab.tsx`**
+   - Removed `formatDate` and `formatDateTime` helper functions
+   - Added `import FormattedDate from '@/components/ui/FormattedDate'`
+   - Added two `useCallback` memoized formatters: `fmtDate` (day numeric, month short, year numeric) and `fmtDateTime` (day numeric, month short, hour 2-digit, minute 2-digit)
+   - Replaced 3 JSX usages: `formatDateTime(req.createdAt)`, `formatDate(player.createdAt)`, `formatDateTime(tx.timestamp)` → `<FormattedDate iso={...} formatter={...} />`
+
+3. **`src/components/tabs/SuperAdminTab.tsx`**
+   - Removed `formatDate` helper function
+   - Added `import FormattedDate from '@/components/ui/FormattedDate'`
+   - Added `useCallback` memoized formatter `fmtDate` in `SuperAdminTab` component (day 2-digit, month short, year numeric)
+   - Passed `fmtDate` as prop to `AgentRow` child component
+   - Updated `AgentRowProps` interface with `fmtDate` prop
+   - Replaced 1 JSX usage: `formatDate(agent.createdAt)` → `<FormattedDate iso={agent.createdAt} formatter={fmtDate} />`
+
+4. **`src/components/tabs/MyBetsTab.tsx`**
+   - Removed inline `formattedDate` const (was `new Date(bet.createdAt).toLocaleDateString(...)`)
+   - Added `import FormattedDate from '@/components/ui/FormattedDate'`
+   - Added `useCallback` memoized formatter `fmtBetDate` in `BetCard` component (day numeric, month short, hour 2-digit, minute 2-digit, hour12 true)
+   - Replaced 1 JSX usage: `{formattedDate}` → `<FormattedDate iso={bet.createdAt} formatter={fmtBetDate} />`
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- Dev server compiles successfully (confirmed via `dev.log` — "Compiled in ~152ms")
+- All date formatting now deferred to client via `FormattedDate` component
+- No remaining direct `toLocaleDateString` calls in JSX across the three affected files
+
+---
+Task ID: 6
+Agent: Main Agent (Manual)
+Task: Fix hydration mismatch, getSnapshot infinite loop, lint errors, add new features
+
+### Summary
+Fixed critical runtime errors (hydration mismatch, React 19 getSnapshot infinite loop), lint violations, and added new features (MatchCard tooltip, MyBets stats, CasinoTab recently played, MatchDetail stats widget).
+
+### Bugs Fixed
+
+1. **Hydration mismatch** (PopularBetsSection, MatchCard, SearchOverlay)
+   - Root cause: `toLocaleTimeString`/`toLocaleDateString` producing different output on server (UTC) vs client (Asia/Katmandu)
+   - Created `src/components/ui/ClientTime.tsx` — client-only component that renders placeholder during SSR, formats time in useEffect on client
+   - Updated PopularBetsSection.tsx, MatchCard.tsx, SearchOverlay.tsx to use ClientTime wrapper
+
+2. **getSnapshot infinite loop** (MatchDetail.tsx)
+   - Root cause: `useMatchStore((s) => s.getMatch)` returning getter function that causes infinite re-renders in React 19's strict mode
+   - Fixed by replacing `useMatchStore((s) => s.getMatch)` with `useMatchStore((s) => s.matches)` + `matches[matchId]` pattern in MatchHeader, MatchStatsWidget, MatchDetailContent
+
+3. **ESLint errors** (3 errors)
+   - MatchDetail.tsx: `useMemo` called after early return → moved early return after useMemo
+   - MatchDetail.tsx: mutating hook argument → moved mutation into useMemo body
+   - CasinoTab.tsx: setState in useEffect → replaced with lazy initializer
+
+### New Features Added (by subagents)
+
+4. **MatchCard Tooltip** (MatchCard.tsx)
+   - Added MatchTooltip component with AnimatePresence for smooth hover tooltip showing league, status, market count
+
+5. **MyBets Stats** (MyBetsTab.tsx)
+   - WinRateRing SVG progress ring component
+   - Summary statistics: total bets, win rate, total stake, total winnings
+   - Visual win rate bar with animation
+
+6. **CasinoTab Recently Played** (CasinoTab.tsx)
+   - RecentlyPlayedSection component with localStorage-backed game history (key: `nepxbet_recent_casino`)
+   - Horizontal scrollable row of last 4 played games
+   - Empty state when no games played
+
+7. **MatchDetail Stats Widget** (MatchDetail.tsx)
+   - MatchStatsWidget for LIVE matches showing possession bar, shots on target, corners, cards (yellow/red)
+   - StatRow component with animated progress bar
+   - CardsDisplay component with colored card indicators
+
+8. **FormattedDate component** (AgentTab, SuperAdminTab, MyBetsTab)
+   - Created `src/components/ui/FormattedDate.tsx` — same pattern as ClientTime but for dates
+   - Updated AgentTab.tsx, SuperAdminTab.tsx, MyBetsTab.tsx to use FormattedDate
+
+### Files Created
+- `src/components/ui/ClientTime.tsx`
+- `src/components/ui/FormattedDate.tsx`
+
+### Files Modified
+- `src/components/home/PopularBetsSection.tsx`
+- `src/components/betting/MatchCard.tsx`
+- `src/components/search/SearchOverlay.tsx`
+- `src/components/match/MatchDetail.tsx`
+- `src/components/tabs/CasinoTab.tsx`
+- `src/components/tabs/AgentTab.tsx`
+- `src/components/tabs/SuperAdminTab.tsx`
+- `src/components/tabs/MyBetsTab.tsx`
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings ✅
+- Dev server compiles successfully ✅
+- No console errors after reload ✅
+- No hydration mismatch errors ✅
+- No getSnapshot infinite loop errors ✅
+
+### Known Issues
+- MatchDetail overlay may not open when clicking match cards (pre-existing issue — the component renders but the overlay doesn't visually appear; needs further investigation)
+
+### Current Project Status
+- All 7 bottom nav tabs working (Sports, Live, Casino, Promos, My Bets, Agent, SuperAdmin)
+- RBAC with 3 demo accounts (SuperAdmin, Agent, Player)
+- Live score simulation with toggle
+- Match filtering wired in SportsTab
+- Floating betslip button working
+- Hero banner carousel with pagination dots
+- Search overlay with autocomplete
+- Top-up request flow with screenshot upload
+- Bet history with stats
