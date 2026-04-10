@@ -330,7 +330,7 @@ function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccord
       {/* Accordion Header */}
       <button
         onClick={toggleOpen}
-        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#1C2333] transition-colors cursor-pointer"
+        className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#334155] transition-colors cursor-pointer"
       >
         <span className="text-sm font-semibold text-white">{market.label}</span>
         <div className="flex items-center gap-2">
@@ -447,7 +447,7 @@ function MatchHeader({ matchId }: { matchId: string }) {
         {/* Home Team (right-aligned) */}
         <div className="flex-1 text-right pr-4">
           <p className="text-base font-bold text-white leading-tight">{homeTeam}</p>
-          <p className="text-[10px] text-[#6E7681] mt-0.5">Home</p>
+          <p className="text-[10px] text-[#64748B] mt-0.5">Home</p>
         </div>
 
         {/* Score / Time */}
@@ -458,7 +458,7 @@ function MatchHeader({ matchId }: { matchId: string }) {
                 <span className="text-3xl font-extrabold text-white tabular-nums">
                   {homeScore}
                 </span>
-                <span className="text-xl font-bold text-[#6E7681]">:</span>
+                <span className="text-xl font-bold text-[#64748B]">:</span>
                 <span className="text-3xl font-extrabold text-white tabular-nums">
                   {awayScore}
                 </span>
@@ -472,11 +472,11 @@ function MatchHeader({ matchId }: { matchId: string }) {
           ) : (
             <>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-extrabold text-[#6E7681]">-</span>
-                <span className="text-xl font-bold text-[#6E7681]">:</span>
-                <span className="text-2xl font-extrabold text-[#6E7681]">-</span>
+                <span className="text-2xl font-extrabold text-[#64748B]">-</span>
+                <span className="text-xl font-bold text-[#64748B]">:</span>
+                <span className="text-2xl font-extrabold text-[#64748B]">-</span>
               </div>
-              <p className="text-[10px] text-[#6E7681] tabular-nums mt-0.5">
+              <p className="text-[10px] text-[#64748B] tabular-nums mt-0.5">
                 {new Date(startTime).toLocaleTimeString('en-GB', {
                   hour: '2-digit',
                   minute: '2-digit',
@@ -490,13 +490,13 @@ function MatchHeader({ matchId }: { matchId: string }) {
         {/* Away Team (left-aligned) */}
         <div className="flex-1 text-left pl-4">
           <p className="text-base font-bold text-white leading-tight">{awayTeam}</p>
-          <p className="text-[10px] text-[#6E7681] mt-0.5">Away</p>
+          <p className="text-[10px] text-[#64748B] mt-0.5">Away</p>
         </div>
       </div>
 
       {/* Date & Venue */}
       <div className="flex items-center justify-center gap-2 mt-2">
-        <p className="text-[10px] text-[#6E7681]">{formatDate(startTime)}</p>
+        <p className="text-[10px] text-[#64748B]">{formatDate(startTime)}</p>
       </div>
     </div>
   );
@@ -517,7 +517,7 @@ function FeaturedMarket({ matchId, matchName }: { matchId: string; matchName: st
         <span className="text-xs font-semibold text-[#8A8FA8]">
           {primaryMarket.label}
         </span>
-        <span className="text-[10px] text-[#6E7681] tabular-nums">
+        <span className="text-[10px] text-[#64748B] tabular-nums">
           {primaryMarket.outcomes.length} outcomes
         </span>
       </div>
@@ -572,7 +572,7 @@ function MarketTabBar({
               ${
                 activeTab === tab.id
                   ? 'text-white bg-[#1E90FF]'
-                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#1C2333]'
+                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#334155]'
               }
             `}
           >
@@ -582,7 +582,7 @@ function MarketTabBar({
       </div>
       {/* Bottom row: market count + expand/collapse */}
       <div className="flex items-center justify-between px-4 py-1.5 border-t border-[#2A2D42]/50">
-        <span className="text-[10px] text-[#6E7681] tabular-nums">
+        <span className="text-[10px] text-[#64748B] tabular-nums">
           {marketCount} market{marketCount !== 1 ? 's' : ''}
         </span>
         <button
@@ -624,10 +624,10 @@ function DetailBetslip({ matchId }: { matchId: string }) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
         <div className="w-14 h-14 rounded-full bg-[#252839] flex items-center justify-center mb-3">
-          <ShoppingCart className="w-7 h-7 text-[#6E7681]" />
+          <ShoppingCart className="w-7 h-7 text-[#64748B]" />
         </div>
         <p className="text-sm font-medium text-[#8A8FA8]">No selections yet</p>
-        <p className="text-[11px] text-[#6E7681] mt-1">Tap on odds to add selections</p>
+        <p className="text-[11px] text-[#64748B] mt-1">Tap on odds to add selections</p>
       </div>
     );
   }
@@ -657,14 +657,14 @@ function DetailBetslip({ matchId }: { matchId: string }) {
               </div>
               <button
                 onClick={() => removeSelection(sel.id)}
-                className="p-1 text-[#6E7681] hover:text-[#F85149] transition-colors cursor-pointer"
+                className="p-1 text-[#64748B] hover:text-[#F85149] transition-colors cursor-pointer"
                 aria-label="Remove selection"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             </div>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#2A2D42]/60">
-              <span className="text-[10px] text-[#6E7681] truncate max-w-[60%]">
+              <span className="text-[10px] text-[#64748B] truncate max-w-[60%]">
                 {sel.matchName}
               </span>
               <span className="text-sm font-bold text-[#1E90FF] tabular-nums">
@@ -681,7 +681,7 @@ function DetailBetslip({ matchId }: { matchId: string }) {
           Stake Amount
         </label>
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#6E7681] font-medium">
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B] font-medium">
             ₹
           </span>
           <input
@@ -927,7 +927,7 @@ function MatchDetailContent({
             ))}
             {filteredMarkets.length === 0 && (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Minus className="w-8 h-8 text-[#6E7681] mb-3" />
+                <Minus className="w-8 h-8 text-[#64748B] mb-3" />
                 <p className="text-sm text-[#8A8FA8]">
                   No markets in this category
                 </p>

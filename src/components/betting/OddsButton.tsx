@@ -71,7 +71,7 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
         className="odds-btn suspended"
         style={{ height: ODDS_BTN_HEIGHT }}
       >
-        <span className="text-[#6E7681]">&mdash;</span>
+        <span className="text-[#64748B]">&mdash;</span>
       </button>
     );
   }
@@ -91,14 +91,14 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
     >
       <div className="flex flex-col items-center justify-center leading-tight gap-0.5">
         {!compact && (
-          <span className="text-[10px] font-medium text-[#8B949E] truncate max-w-[60px]">
+          <span className="text-[10px] font-medium text-[#94A3B8] truncate max-w-[60px]">
             {outcome.shortLabel}
           </span>
         )}
         <span className={cn(
           'font-semibold tabular-nums',
           compact ? 'text-xs' : 'text-sm',
-          isSelected ? 'text-white' : 'text-[#E6EDF3]',
+          isSelected ? 'text-white' : 'text-white',
         )}>
           {formatOdds(outcome.odds)}
         </span>

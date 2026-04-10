@@ -160,7 +160,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
       <div className="overflow-y-auto overscroll-contain px-6 pb-8 pt-2 max-h-[85vh]">
         {/* Title */}
         <h2 className="text-lg font-bold text-white">Create Account</h2>
-        <p className="text-sm text-[#8B949E] mt-1">Join Nepxbet and start betting today</p>
+        <p className="text-sm text-[#94A3B8] mt-1">Join Nepxbet and start betting today</p>
 
         {/* General Error */}
         {errors.general && (
@@ -173,7 +173,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
         <div className="mt-5 space-y-4">
           {/* Username */}
           <div>
-            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
+            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
               Username
             </label>
             <input
@@ -182,7 +182,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
               onChange={(e) => { setUsername(e.target.value); clearError('username'); }}
               placeholder="Choose a username"
               autoComplete="username"
-              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
+              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
               style={{
                 background: '#0D1117',
                 border: `1px solid ${errors.username ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
@@ -205,7 +205,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
 
           {/* Email */}
           <div>
-            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
+            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
               Email Address
             </label>
             <input
@@ -214,7 +214,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
               onChange={(e) => { setEmail(e.target.value); clearError('email'); }}
               placeholder="Enter your email"
               autoComplete="email"
-              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
+              className="w-full h-11 px-3.5 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
               style={{
                 background: '#0D1117',
                 border: `1px solid ${errors.email ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
@@ -237,7 +237,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
 
           {/* Password */}
           <div>
-            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
+            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
               Password
             </label>
             <div className="relative">
@@ -247,7 +247,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
                 onChange={(e) => { setPassword(e.target.value); clearError('password'); }}
                 placeholder="Create a password"
                 autoComplete="new-password"
-                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
+                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
                 style={{
                   background: '#0D1117',
                   border: `1px solid ${errors.password ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
@@ -266,7 +266,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6E7681] hover:text-white transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-white transition-colors"
                 aria-label={showPassword ? 'Hide password' : 'Show password'}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -302,7 +302,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
 
           {/* Confirm Password */}
           <div>
-            <label className="block text-xs font-medium text-[#8B949E] mb-1.5">
+            <label className="block text-xs font-medium text-[#94A3B8] mb-1.5">
               Confirm Password
             </label>
             <div className="relative">
@@ -312,7 +312,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
                 onChange={(e) => { setConfirmPassword(e.target.value); clearError('confirmPassword'); }}
                 placeholder="Confirm your password"
                 autoComplete="new-password"
-                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none"
+                className="w-full h-11 px-3.5 pr-10 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none"
                 style={{
                   background: '#0D1117',
                   border: `1px solid ${errors.confirmPassword ? '#EF4444' : 'rgba(255,255,255,0.1)'}`,
@@ -331,7 +331,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#6E7681] hover:text-white transition-colors"
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-[#64748B] hover:text-white transition-colors"
                 aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
               >
                 {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -366,7 +366,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
               >
                 {agreedToTerms && <Check className="h-3 w-3 text-white" strokeWidth={3} />}
               </div>
-              <span className="text-xs text-[#8B949E] leading-relaxed">
+              <span className="text-xs text-[#94A3B8] leading-relaxed">
                 I agree to the{' '}
                 <span className="text-[#1C6FBF]">Terms &amp; Conditions</span>
                 {' '}and{' '}
@@ -399,12 +399,12 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
         {/* Divider */}
         <div className="flex items-center gap-3 mt-6">
           <div className="flex-1 h-px bg-white/10" />
-          <span className="text-xs text-[#6E7681]">or</span>
+          <span className="text-xs text-[#64748B]">or</span>
           <div className="flex-1 h-px bg-white/10" />
         </div>
 
         {/* Login Link */}
-        <p className="text-center text-sm text-[#8B949E] mt-4">
+        <p className="text-center text-sm text-[#94A3B8] mt-4">
           Already have an account?{' '}
           <button
             onClick={handleSwitchToLogin}
@@ -454,7 +454,7 @@ export default function RegisterModal() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#161B22' }}
+            style={{ maxWidth: '28rem', background: '#1E293B' }}
             role="dialog"
             aria-modal="true"
             aria-label="Create Account"

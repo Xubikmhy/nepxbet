@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { ChevronRight } from 'lucide-react';
 import { allMatches } from '@/lib/mockData';
 import type { Match } from '@/types';
+import OddsButton from '@/components/betting/OddsButton';
 import { SPRING_CONFIGS } from '@/lib/constants';
 
 // ─── Compact Live Match Card ─────────────────────────────────────────────────
@@ -11,9 +12,11 @@ import { SPRING_CONFIGS } from '@/lib/constants';
 function CompactMatchCard({ match }: { match: Match }) {
   const primaryMarket = match.markets[0];
   const outcomes = primaryMarket?.outcomes.slice(0, 3) ?? [];
+  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+  const marketName = primaryMarket?.displayName ?? 'Match Odds';
 
   return (
-    <div className="min-w-[260px] sm:min-w-[300px] bg-[#161B22] rounded-xl p-3 flex-shrink-0 snap-start border border-border-subtle hover:border-border-default transition-colors duration-150">
+    <div className="min-w-[260px] sm:min-w-[300px] bg-[#1E293B] rounded-xl p-3 flex-shrink-0 snap-start border border-border-subtle hover:border-border-default transition-colors duration-150">
       {/* Header: League + Live badge */}
       <div className="flex items-center justify-between mb-2">
         <span className="text-[10px] text-text-muted truncate max-w-[70%]">
@@ -60,19 +63,15 @@ function CompactMatchCard({ match }: { match: Match }) {
       {/* Odds row */}
       <div className="flex gap-1">
         {outcomes.map((outcome) => (
-          <button
-            key={outcome.id}
-            className={`odds-btn flex-1 !h-8 !min-w-0 !text-xs ${
-              outcome.suspended ? 'suspended' : ''
-            }`}
-          >
-            <div className="flex flex-col items-center gap-0">
-              <span className="text-[9px] text-text-muted leading-none mb-0.5">
-                {outcome.shortLabel}
-              </span>
-              <span className="font-bold leading-none">{outcome.odds.toFixed(2)}</span>
-            </div>
-          </button>
+          <div key={outcome.id} className="flex-1">
+            <OddsButton
+              outcome={outcome}
+              matchId={match.id}
+              matchName={matchName}
+              marketName={marketName}
+              compact
+            />
+          </div>
         ))}
       </div>
     </div>
@@ -127,7 +126,7 @@ export default function LiveMatchesSection() {
           ))}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center py-8 bg-[#161B22] rounded-xl border border-border-subtle">
+        <div className="flex flex-col items-center justify-center py-8 bg-[#1E293B] rounded-xl border border-border-subtle">
           <span className="text-xs text-text-muted">No live matches right now</span>
           <span className="text-[10px] text-text-muted mt-1">Check back later</span>
         </div>

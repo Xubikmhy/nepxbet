@@ -1,11 +1,12 @@
 'use client';
 
-import React from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Tv, ChevronRight } from 'lucide-react';
+import { Tv, ChevronRight, Star } from 'lucide-react';
 import type { Match, Market } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
 import { useUIStore } from '@/store/useUIStore';
+import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 
@@ -90,8 +91,23 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
   const isSuspended = match.status === 'suspended';
   const hasMoreMarkets = match.marketCount > match.markets.length;
   const openMatchDetail = useUIStore((s) => s.openMatchDetail);
+  const toggleFavorite = usePreferencesStore((s) => s.toggleFavorite);
+  const favorites = usePreferencesStore((s) => s.favorites);
+  const initFavorites = usePreferencesStore((s) => s.initFavorites);
 
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+
+  // Derive favorited state directly from store
+  const isFavorited = favorites.includes(match.id);
+
+  useEffect(() => {
+    initFavorites();
+  }, [initFavorites]);
+
+  const handleToggleFavorite = useCallback((e: React.MouseEvent) => {
+    e.stopPropagation();
+    toggleFavorite(match.id);
+  }, [match.id, toggleFavorite]);
 
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't trigger if clicking odds button or more-markets button
@@ -107,20 +123,35 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       tabIndex={0}
       aria-label={`View ${matchName} details`}
       className={cn(
-        'bg-[#161B22] rounded-lg border border-[#21262D] overflow-hidden cursor-pointer hover:border-[#30363D] transition-colors duration-150',
+        'bg-[#1E293B] rounded-lg border border-white/10 overflow-hidden cursor-pointer hover:border-white/20 transition-colors duration-150 relative',
         isSuspended && 'opacity-60',
       )}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANIMATION_TIMING.normal / 1000, ...SPRING_CONFIGS.gentle }}
     >
+      {/* ── Favorite Star Button ── */}
+      <button
+        onClick={handleToggleFavorite}
+        className="absolute top-2 right-2 z-10 flex items-center justify-center w-7 h-7 rounded-full hover:bg-white/10 transition-colors duration-150 cursor-pointer"
+        aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+      >
+        <Star
+          className={cn(
+            'w-4 h-4 transition-colors duration-150',
+            isFavorited
+              ? 'fill-[#FFB800] text-[#FFB800]'
+              : 'fill-transparent text-white/30',
+          )}
+        />
+      </button>
       {/* ── Top Row: League + Time/Live ── */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
         <div className="flex items-center gap-1.5 min-w-0">
           <span className="text-sm" role="img" aria-label={match.countryCode}>
             {countryCodeToFlag(match.countryCode)}
           </span>
-          <span className="text-xs text-[#8B949E] truncate">
+          <span className="text-xs text-[#94A3B8] truncate">
             {match.leagueName}
           </span>
         </div>
@@ -140,13 +171,13 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           )}
 
           {!isLive && !isFinished && !isSuspended && (
-            <span className="text-xs text-[#6E7681]">
+            <span className="text-xs text-[#64748B]">
               {formatStartTime(match.startTime)}
             </span>
           )}
 
           {isFinished && (
-            <span className="text-xs font-medium text-[#6E7681] bg-[#0D1117] px-1.5 py-0.5 rounded">
+            <span className="text-xs font-medium text-[#64748B] bg-[#0D1117] px-1.5 py-0.5 rounded">
               FT
             </span>
           )}
@@ -163,7 +194,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       <div className="flex items-center justify-between px-3 py-1.5">
         <span className={cn(
           'text-sm font-medium truncate flex-1',
-          isFinished ? 'text-[#6E7681]' : 'text-[#E6EDF3]',
+          isFinished ? 'text-[#64748B]' : 'text-white',
         )}>
           {match.homeTeam.shortName}
         </span>
@@ -171,7 +202,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
         {(isLive || isFinished) && (
           <span className={cn(
             'text-sm font-bold tabular-nums px-2 min-w-[48px] text-center',
-            isLive ? 'text-live' : 'text-[#6E7681]',
+            isLive ? 'text-live' : 'text-[#64748B]',
           )}>
             {match.score.home} - {match.score.away}
           </span>
@@ -179,7 +210,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
         <span className={cn(
           'text-sm font-medium truncate flex-1 text-right',
-          isFinished ? 'text-[#6E7681]' : 'text-[#E6EDF3]',
+          isFinished ? 'text-[#64748B]' : 'text-white',
         )}>
           {match.awayTeam.shortName}
         </span>
@@ -203,9 +234,9 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           {hasMoreMarkets && (
             <button
               className="shrink-0 flex items-center gap-0.5 h-[40px] min-w-[40px] px-2
-                         bg-[#0D1117] border border-[#21262D] rounded-md
-                         text-xs font-semibold text-[#8B949E]
-                         hover:bg-[#1C2333] hover:text-[#E6EDF3]
+                         bg-[#0D1117] border border-white/10 rounded-md
+                         text-xs font-semibold text-[#94A3B8]
+                         hover:bg-[#334155] hover:text-white
                          transition-colors duration-150 cursor-pointer"
               aria-label={`${match.marketCount - match.markets.length} more markets available`}
             >
@@ -219,8 +250,8 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       {/* ── Finished: no odds, just show muted bar ── */}
       {isFinished && (
         <div className="px-3 pb-2.5">
-          <div className="flex items-center justify-center h-[40px] bg-[#0D1117] border border-[#21262D] rounded-md">
-            <span className="text-xs text-[#6E7681]">Match completed</span>
+          <div className="flex items-center justify-center h-[40px] bg-[#0D1117] border border-white/10 rounded-md">
+            <span className="text-xs text-[#64748B]">Match completed</span>
           </div>
         </div>
       )}

@@ -90,7 +90,7 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
               className={`transition-all duration-300 rounded-full ${
                 index === selectedIndex
                   ? 'w-5 h-1.5 bg-brand-primary'
-                  : 'w-1.5 h-1.5 bg-[#484F58] hover:bg-[#8B949E]'
+                  : 'w-1.5 h-1.5 bg-[#475569] hover:bg-[#94A3B8]'
               }`}
             />
           ))}

@@ -56,7 +56,7 @@ export default function QuickAccessGrid() {
               initial="hidden"
               animate="visible"
               whileTap={{ scale: 0.95 }}
-              className="flex flex-col items-center gap-1.5 min-w-[72px] rounded-xl bg-[#161B22] p-3 hover:bg-[#1C2333] transition-colors duration-150 flex-shrink-0"
+              className="flex flex-col items-center gap-1.5 min-w-[72px] rounded-xl bg-[#1E293B] p-3 hover:bg-[#334155] transition-colors duration-150 flex-shrink-0"
               aria-label={item.label}
             >
               <Icon className="w-5 h-5 text-brand-primary" />

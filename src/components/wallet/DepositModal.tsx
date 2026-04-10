@@ -170,7 +170,7 @@ export default function DepositModal() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#161B22' }}
+            style={{ maxWidth: '28rem', background: '#1E293B' }}
             role="dialog"
             aria-modal="true"
             aria-label="Deposit Funds"
@@ -205,14 +205,14 @@ export default function DepositModal() {
                   <Wallet className="h-5 w-5" style={{ color: '#1C6FBF' }} />
                 </div>
                 <div>
-                  <p className="text-xs text-[#8B949E]">Current Balance</p>
+                  <p className="text-xs text-[#94A3B8]">Current Balance</p>
                   <p className="text-xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
                 </div>
               </div>
 
               {/* Quick Amount Buttons */}
               <div className="mt-5">
-                <p className="text-xs font-medium text-[#8B949E] mb-2.5">Quick Amount</p>
+                <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Quick Amount</p>
                 <div className="flex flex-wrap gap-2">
                   {QUICK_AMOUNTS.map((amount) => (
                     <button
@@ -221,7 +221,7 @@ export default function DepositModal() {
                       className="h-9 px-4 rounded-full text-sm font-semibold transition-all active:scale-[0.96]"
                       style={{
                         background: selectedAmount === amount ? '#1C6FBF' : '#0D1117',
-                        color: selectedAmount === amount ? '#FFFFFF' : '#8B949E',
+                        color: selectedAmount === amount ? '#FFFFFF' : '#94A3B8',
                         border: selectedAmount === amount ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
                       }}
                     >
@@ -233,9 +233,9 @@ export default function DepositModal() {
 
               {/* Custom Amount Input */}
               <div className="mt-4">
-                <p className="text-xs font-medium text-[#8B949E] mb-2.5">Custom Amount</p>
+                <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Custom Amount</p>
                 <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6E7681] font-medium">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#64748B] font-medium">
                     ₹
                   </span>
                   <input
@@ -254,7 +254,7 @@ export default function DepositModal() {
                     }}
                     placeholder="Enter amount"
                     min={1}
-                    className="w-full h-11 pl-8 pr-3 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                    className="w-full h-11 pl-8 pr-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                     style={{
                       background: '#0D1117',
                       border: '1px solid rgba(255,255,255,0.1)',
@@ -265,7 +265,7 @@ export default function DepositModal() {
 
               {/* Payment Method Selector */}
               <div className="mt-5">
-                <p className="text-xs font-medium text-[#8B949E] mb-2.5">Payment Method</p>
+                <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Payment Method</p>
                 <div className="flex gap-2">
                   {PAYMENT_METHODS.map((method) => {
                     const Icon = method.icon;
@@ -280,10 +280,10 @@ export default function DepositModal() {
                           border: isActive ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
                         }}
                       >
-                        <Icon className="h-4 w-4" style={{ color: isActive ? '#1C6FBF' : '#6E7681' }} />
+                        <Icon className="h-4 w-4" style={{ color: isActive ? '#1C6FBF' : '#64748B' }} />
                         <span
                           className="text-[11px] font-medium"
-                          style={{ color: isActive ? '#FFFFFF' : '#8B949E' }}
+                          style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
                         >
                           {method.label}
                         </span>
@@ -313,7 +313,7 @@ export default function DepositModal() {
               {/* Recent Deposits */}
               {recentDeposits.length > 0 && (
                 <div className="mt-6">
-                  <p className="text-xs font-medium text-[#8B949E] mb-2.5">Recent Deposits</p>
+                  <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Recent Deposits</p>
                   <div className="space-y-2">
                     {recentDeposits.map((tx: Transaction) => (
                       <div
@@ -329,7 +329,7 @@ export default function DepositModal() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-white truncate">{tx.description}</p>
-                          <p className="text-[11px] text-[#6E7681]">{formatTimeAgo(tx.timestamp)}</p>
+                          <p className="text-[11px] text-[#64748B]">{formatTimeAgo(tx.timestamp)}</p>
                         </div>
                         <span className="text-sm font-semibold text-green-400 tabular-nums">
                           +{formatCurrency(tx.amount)}
@@ -341,7 +341,7 @@ export default function DepositModal() {
               )}
 
               {/* Min deposit hint */}
-              <p className="text-[10px] text-[#6E7681] text-center mt-4">
+              <p className="text-[10px] text-[#64748B] text-center mt-4">
                 Minimum deposit: ₹100. Funds credited instantly.
               </p>
             </div>

@@ -31,14 +31,14 @@ const LeagueHeader = React.memo<LeagueHeaderProps>(function LeagueHeader({
   isLive = false,
 }) {
   return (
-    <div className="flex items-center gap-2 px-3 py-2 bg-[#161B22] border-l-[3px] border-l-brand-primary rounded-r-md">
+    <div className="flex items-center gap-2 px-3 py-2 bg-[#1E293B] border-l-[3px] border-l-brand-primary rounded-r-md">
       {/* Country flag */}
       <span className="text-sm shrink-0" role="img" aria-label={countryCode}>
         {countryCodeToFlag(countryCode)}
       </span>
 
       {/* League name */}
-      <span className="text-sm font-medium text-[#E6EDF3] truncate flex-1">
+      <span className="text-sm font-medium text-white truncate flex-1">
         {leagueName}
       </span>
 
@@ -51,7 +51,7 @@ const LeagueHeader = React.memo<LeagueHeaderProps>(function LeagueHeader({
           </div>
         )}
 
-        <span className="text-xs font-medium text-[#6E7681] bg-[#0D1117] px-2 py-0.5 rounded-full tabular-nums">
+        <span className="text-xs font-medium text-[#64748B] bg-[#0D1117] px-2 py-0.5 rounded-full tabular-nums">
           {matchCount}
         </span>
       </div>

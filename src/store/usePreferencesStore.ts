@@ -4,12 +4,43 @@ import { create } from 'zustand';
 
 export type OddsFormat = 'decimal' | 'fractional' | 'american' | 'hongkong';
 
+// ─── Favorites localStorage key ──────────────────────────────────────────────
+
+const FAVORITES_KEY = 'nepxbet_favorites';
+
+// ─── Load favorites from localStorage ────────────────────────────────────────
+
+function loadFavorites(): string[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = localStorage.getItem(FAVORITES_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+// ─── Save favorites to localStorage ──────────────────────────────────────────
+
+function saveFavorites(favorites: string[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+  } catch {
+    // Silently fail if localStorage is unavailable
+  }
+}
+
 // ─── Preferences Store State ──────────────────────────────────────────────────
 
 interface PreferencesState {
   oddsFormat: OddsFormat;
   language: string;
   theme: 'dark';
+  favorites: string[];
+  _favoritesInitialized: boolean;
 }
 
 // ─── Preferences Store Actions ────────────────────────────────────────────────
@@ -19,6 +50,9 @@ interface PreferencesActions {
   setLanguage: (language: string) => void;
   setTheme: (theme: 'dark') => void;
   formatOdds: (decimalOdds: number) => string;
+  toggleFavorite: (matchId: string) => void;
+  isFavorite: (matchId: string) => boolean;
+  initFavorites: () => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -28,11 +62,36 @@ export const usePreferencesStore = create<PreferencesState & PreferencesActions>
   oddsFormat: 'decimal',
   language: 'en',
   theme: 'dark',
+  favorites: [],
+  _favoritesInitialized: false,
 
   // Actions
   setOddsFormat: (format) => set({ oddsFormat: format }),
   setLanguage: (language) => set({ language }),
   setTheme: (theme) => set({ theme }),
+
+  // Initialize favorites from localStorage (call on mount)
+  initFavorites: () => {
+    if (get()._favoritesInitialized) return;
+    const stored = loadFavorites();
+    set({ favorites: stored, _favoritesInitialized: true });
+  },
+
+  // Toggle a match favorite
+  toggleFavorite: (matchId) => {
+    const current = get().favorites;
+    const isFav = current.includes(matchId);
+    const next = isFav
+      ? current.filter((id) => id !== matchId)
+      : [...current, matchId];
+    set({ favorites: next });
+    saveFavorites(next);
+  },
+
+  // Check if a match is favorited
+  isFavorite: (matchId) => {
+    return get().favorites.includes(matchId);
+  },
 
   // Utility: format decimal odds to the selected format
   formatOdds: (decimalOdds) => {

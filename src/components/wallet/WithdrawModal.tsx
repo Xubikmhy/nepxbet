@@ -204,7 +204,7 @@ export default function WithdrawModal() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#161B22' }}
+            style={{ maxWidth: '28rem', background: '#1E293B' }}
             role="dialog"
             aria-modal="true"
             aria-label="Withdraw Funds"
@@ -250,14 +250,14 @@ export default function WithdrawModal() {
                         <Wallet className="h-5 w-5" style={{ color: '#FF6B00' } as React.CSSProperties} />
                       </div>
                       <div className="flex-1">
-                        <p className="text-xs text-[#8B949E]">Available Balance</p>
+                        <p className="text-xs text-[#94A3B8]">Available Balance</p>
                         <p className="text-xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
                       </div>
                     </div>
 
                     {/* Payment Method Selector */}
                     <div className="mt-5">
-                      <p className="text-xs font-medium text-[#8B949E] mb-2.5">Withdrawal Method</p>
+                      <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Withdrawal Method</p>
                       <div className="flex gap-2">
                         {PAYMENT_METHODS.map((method) => {
                           const Icon = method.icon;
@@ -272,14 +272,14 @@ export default function WithdrawModal() {
                                 border: isActive ? '1px solid #FF6B00' : '1px solid rgba(255,255,255,0.1)',
                               }}
                             >
-                              <Icon className="h-4 w-4" style={{ color: isActive ? '#FF6B00' : '#6E7681' } as React.CSSProperties} />
+                              <Icon className="h-4 w-4" style={{ color: isActive ? '#FF6B00' : '#64748B' } as React.CSSProperties} />
                               <span
                                 className="text-[11px] font-medium"
-                                style={{ color: isActive ? '#FFFFFF' : '#8B949E' }}
+                                style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
                               >
                                 {method.label}
                               </span>
-                              <span className="text-[9px]" style={{ color: isActive ? '#FF6B00' : '#6E7681' }}>
+                              <span className="text-[9px]" style={{ color: isActive ? '#FF6B00' : '#64748B' }}>
                                 {method.description}
                               </span>
                             </button>
@@ -291,7 +291,7 @@ export default function WithdrawModal() {
                     {/* Quick Amount Buttons */}
                     <div className="mt-5">
                       <div className="flex items-center justify-between mb-2.5">
-                        <p className="text-xs font-medium text-[#8B949E]">Amount</p>
+                        <p className="text-xs font-medium text-[#94A3B8]">Amount</p>
                         <button
                           onClick={handleWithdrawAll}
                           className="text-[10px] font-semibold text-[#FF6B00] hover:underline cursor-pointer"
@@ -307,7 +307,7 @@ export default function WithdrawModal() {
                             className="h-9 px-4 rounded-full text-sm font-semibold transition-all active:scale-[0.96]"
                             style={{
                               background: selectedAmount === amount ? '#FF6B00' : '#0D1117',
-                              color: selectedAmount === amount ? '#FFFFFF' : '#8B949E',
+                              color: selectedAmount === amount ? '#FFFFFF' : '#94A3B8',
                               border: selectedAmount === amount ? '1px solid #FF6B00' : '1px solid rgba(255,255,255,0.1)',
                             }}
                           >
@@ -320,7 +320,7 @@ export default function WithdrawModal() {
                     {/* Custom Amount Input */}
                     <div className="mt-4">
                       <div className="relative">
-                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#6E7681] font-medium">
+                        <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm text-[#64748B] font-medium">
                           ₹
                         </span>
                         <input
@@ -340,7 +340,7 @@ export default function WithdrawModal() {
                           placeholder="Enter amount"
                           min={MIN_WITHDRAW}
                           max={maxWithdraw}
-                          className="w-full h-11 pl-8 pr-3 rounded-lg text-sm text-white placeholder-[#6E7681] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                          className="w-full h-11 pl-8 pr-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           style={{
                             background: '#0D1117',
                             border: '1px solid rgba(255,255,255,0.1)',
@@ -355,7 +355,7 @@ export default function WithdrawModal() {
                         <p className="text-[11px] text-red-400 mt-1.5">Amount exceeds your balance</p>
                       )}
                       {activeAmount > 0 && activeAmount <= maxWithdraw && (
-                        <p className="text-[11px] text-[#6E7681] mt-1.5">
+                        <p className="text-[11px] text-[#64748B] mt-1.5">
                           You'll receive: <span className="text-white font-medium">{formatCurrency(activeAmount)}</span>
                         </p>
                       )}
@@ -375,7 +375,7 @@ export default function WithdrawModal() {
                     {/* Recent Withdrawals */}
                     {recentWithdrawals.length > 0 && (
                       <div className="mt-6">
-                        <p className="text-xs font-medium text-[#8B949E] mb-2.5">Recent Withdrawals</p>
+                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Recent Withdrawals</p>
                         <div className="space-y-2">
                           {recentWithdrawals.map((tx: Transaction) => (
                             <div
@@ -391,7 +391,7 @@ export default function WithdrawModal() {
                               </div>
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm font-medium text-white truncate">{tx.description}</p>
-                                <p className="text-[11px] text-[#6E7681]">{formatTimeAgo(tx.timestamp)}</p>
+                                <p className="text-[11px] text-[#64748B]">{formatTimeAgo(tx.timestamp)}</p>
                               </div>
                               <span className="text-sm font-semibold text-[#FF6B00] tabular-nums">
                                 -{formatCurrency(tx.amount)}
@@ -403,7 +403,7 @@ export default function WithdrawModal() {
                     )}
 
                     {/* Min withdrawal hint */}
-                    <p className="text-[10px] text-[#6E7681] text-center mt-4">
+                    <p className="text-[10px] text-[#64748B] text-center mt-4">
                       Minimum withdrawal: ₹{MIN_WITHDRAW}. Processing time varies by method.
                     </p>
                   </motion.div>
@@ -419,7 +419,7 @@ export default function WithdrawModal() {
                     exit="exit"
                   >
                     <h2 className="text-lg font-bold text-white">Confirm Withdrawal</h2>
-                    <p className="text-xs text-[#8B949E] mt-1">Please review the details below</p>
+                    <p className="text-xs text-[#94A3B8] mt-1">Please review the details below</p>
 
                     {/* Summary Card */}
                     <div
@@ -427,22 +427,22 @@ export default function WithdrawModal() {
                       style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8B949E]">Amount</span>
+                        <span className="text-xs text-[#94A3B8]">Amount</span>
                         <span className="text-lg font-bold text-white tabular-nums">{formatCurrency(activeAmount)}</span>
                       </div>
                       <div className="h-px bg-white/5" />
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8B949E]">Method</span>
+                        <span className="text-xs text-[#94A3B8]">Method</span>
                         <span className="text-sm font-medium text-white">{selectedMethodLabel}</span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8B949E]">Processing Time</span>
-                        <span className="text-sm font-medium text-[#8B949E]">
+                        <span className="text-xs text-[#94A3B8]">Processing Time</span>
+                        <span className="text-sm font-medium text-[#94A3B8]">
                           {paymentMethod === 'upi' ? 'Instant - 24 hours' : '1-3 business days'}
                         </span>
                       </div>
                       <div className="flex items-center justify-between">
-                        <span className="text-xs text-[#8B949E]">Fee</span>
+                        <span className="text-xs text-[#94A3B8]">Fee</span>
                         <span className="text-sm font-medium text-green-400">Free</span>
                       </div>
                     </div>
@@ -450,7 +450,7 @@ export default function WithdrawModal() {
                     {/* Info note */}
                     <div className="mt-4 flex items-start gap-2 p-3 rounded-lg" style={{ background: 'rgba(255,107,0,0.08)', border: '1px solid rgba(255,107,0,0.15)' }}>
                       <ShieldCheck className="h-4 w-4 text-[#FF6B00] flex-shrink-0 mt-0.5" />
-                      <p className="text-[11px] text-[#8B949E] leading-relaxed">
+                      <p className="text-[11px] text-[#94A3B8] leading-relaxed">
                         Your withdrawal request will be processed securely. The amount will be deducted from your balance immediately.
                       </p>
                     </div>
@@ -463,7 +463,7 @@ export default function WithdrawModal() {
                         style={{
                           background: '#0D1117',
                           border: '1px solid rgba(255,255,255,0.1)',
-                          color: '#8B949E',
+                          color: '#94A3B8',
                         }}
                       >
                         Go Back
@@ -494,7 +494,7 @@ export default function WithdrawModal() {
                       <Loader2 className="h-8 w-8 text-[#FF6B00] animate-spin" />
                     </div>
                     <h3 className="text-lg font-bold text-white">Processing Withdrawal</h3>
-                    <p className="text-sm text-[#8B949E] mt-2">Please wait while we process your request...</p>
+                    <p className="text-sm text-[#94A3B8] mt-2">Please wait while we process your request...</p>
                   </motion.div>
                 )}
 
@@ -520,7 +520,7 @@ export default function WithdrawModal() {
 
                     <h3 className="text-lg font-bold text-white">Withdrawal Initiated!</h3>
                     <p className="text-2xl font-bold text-[#FF6B00] tabular-nums mt-2">{formatCurrency(activeAmount)}</p>
-                    <p className="text-sm text-[#8B949E] mt-1 text-center">
+                    <p className="text-sm text-[#94A3B8] mt-1 text-center">
                       via {selectedMethodLabel}
                     </p>
 
@@ -534,7 +534,7 @@ export default function WithdrawModal() {
                       </div>
                       <div>
                         <p className="text-sm font-medium text-white">Estimated Arrival</p>
-                        <p className="text-xs text-[#8B949E]">
+                        <p className="text-xs text-[#94A3B8]">
                           {paymentMethod === 'upi' ? 'Within 24 hours' : '1-3 business days'}
                         </p>
                       </div>

@@ -61,7 +61,7 @@ const MatchList = React.memo<MatchListProps>(function MatchList({
   if (matches.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-[#6E7681] text-sm">No matches available</p>
+        <p className="text-[#64748B] text-sm">No matches available</p>
       </div>
     );
   }
@@ -74,7 +74,7 @@ const MatchList = React.memo<MatchListProps>(function MatchList({
           initial={{ opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: ANIMATION_TIMING.normal / 1000, ...SPRING_CONFIGS.gentle }}
-          className="text-base font-semibold text-[#E6EDF3] px-3 mb-3"
+          className="text-base font-semibold text-white px-3 mb-3"
         >
           {title}
         </motion.h2>

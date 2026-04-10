@@ -72,7 +72,7 @@ function matchStatusBadge(match: Match) {
       );
     case 'finished':
       return (
-        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#8B949E]/20 text-[#8B949E]">
+        <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-medium bg-[#94A3B8]/20 text-[#94A3B8]">
           FT
         </span>
       );
@@ -122,15 +122,15 @@ function MatchResultItem({
       <div className="flex flex-col items-center gap-1 shrink-0 w-12">
         {matchStatusBadge(match)}
         {match.status === 'live' ? (
-          <span className="text-xs font-bold text-[#E6EDF3] tabular-nums">
+          <span className="text-xs font-bold text-white tabular-nums">
             {match.score.home} - {match.score.away}
           </span>
         ) : match.status === 'finished' ? (
-          <span className="text-xs font-bold text-[#8B949E] tabular-nums">
+          <span className="text-xs font-bold text-[#94A3B8] tabular-nums">
             {match.score.home} - {match.score.away}
           </span>
         ) : (
-          <span className="text-[10px] text-[#8B949E] tabular-nums">
+          <span className="text-[10px] text-[#94A3B8] tabular-nums">
             {new Date(match.startTime).toLocaleTimeString('en-US', {
               hour: '2-digit',
               minute: '2-digit',
@@ -143,20 +143,20 @@ function MatchResultItem({
       {/* Teams + League */}
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5 mb-0.5">
-          <span className="text-sm font-medium text-[#E6EDF3] truncate">
+          <span className="text-sm font-medium text-white truncate">
             {match.homeTeam.name}
           </span>
-          <span className="text-[10px] text-[#8B949E]">vs</span>
-          <span className="text-sm font-medium text-[#E6EDF3] truncate">
+          <span className="text-[10px] text-[#94A3B8]">vs</span>
+          <span className="text-sm font-medium text-white truncate">
             {match.awayTeam.name}
           </span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="text-[11px] text-[#8B949E] truncate">
+          <span className="text-[11px] text-[#94A3B8] truncate">
             {match.leagueName}
           </span>
           {match.marketCount > 0 && (
-            <span className="text-[10px] text-[#8B949E]">
+            <span className="text-[10px] text-[#94A3B8]">
               &middot; {match.marketCount} markets
             </span>
           )}
@@ -164,7 +164,7 @@ function MatchResultItem({
       </div>
 
       {/* Chevron */}
-      <ChevronRight className="w-4 h-4 text-[#8B949E] group-hover:text-[#E6EDF3] shrink-0 transition-colors" />
+      <ChevronRight className="w-4 h-4 text-[#94A3B8] group-hover:text-white shrink-0 transition-colors" />
     </button>
   );
 }
@@ -182,12 +182,12 @@ function RecentSearchChip({
     <button
       onClick={onClick}
       className="flex items-center gap-1.5 px-3 py-1.5 rounded-full
-                 bg-[#161B22] border border-[#30363D]
+                 bg-[#1E293B] border border-white/10
                  hover:border-[#1C6FBF]/50 hover:bg-[#1C6FBF]/10
                  active:bg-[#1C6FBF]/20 transition-colors cursor-pointer
-                 text-sm text-[#E6EDF3] truncate max-w-[180px]"
+                 text-sm text-white truncate max-w-[180px]"
     >
-      <Clock className="w-3 h-3 text-[#8B949E] shrink-0" />
+      <Clock className="w-3 h-3 text-[#94A3B8] shrink-0" />
       <span className="truncate">{term}</span>
     </button>
   );
@@ -205,7 +205,7 @@ function SectionHeader({
   return (
     <div className="flex items-center gap-2 px-1 mb-2">
       <Icon className="w-3.5 h-3.5 text-[#1C6FBF]" />
-      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">
+      <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
         {title}
       </h3>
     </div>
@@ -348,31 +348,31 @@ export default function SearchOverlay() {
               damping: 30,
             }}
             className="fixed top-0 right-0 bottom-0 w-full max-w-[420px] flex flex-col
-                       bg-[#0D1117] border-l border-[#30363D] shadow-2xl"
+                       bg-[#0F172A] border-l border-white/10 shadow-2xl"
             style={{ zIndex: Z_INDEX.modal }}
           >
             {/* Search Header */}
-            <div className="flex items-center gap-3 px-4 py-3 border-b border-[#30363D]">
-              <Search className="w-5 h-5 text-[#8B949E] shrink-0" />
+            <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
+              <Search className="w-5 h-5 text-[#94A3B8] shrink-0" />
               <input
                 ref={inputRef}
                 type="text"
                 value={query}
                 onChange={(e) => handleSearch(e.target.value)}
                 placeholder="Search teams, matches, leagues..."
-                className="flex-1 bg-transparent text-sm text-[#E6EDF3] placeholder:text-[#8B949E] outline-none"
+                className="flex-1 bg-transparent text-sm text-white placeholder:text-[#94A3B8] outline-none"
                 autoComplete="off"
                 spellCheck={false}
               />
               <button
                 onClick={closeSearch}
                 className="flex items-center justify-center w-8 h-8 rounded-full
-                           bg-[#161B22] border border-[#30363D]
-                           hover:border-[#8B949E] hover:bg-[#30363D]
-                           active:bg-[#8B949E]/20 transition-colors cursor-pointer"
+                           bg-[#1E293B] border border-white/10
+                           hover:border-[#94A3B8] hover:bg-white/10
+                           active:bg-[#94A3B8]/20 transition-colors cursor-pointer"
                 aria-label="Close search"
               >
-                <X className="w-4 h-4 text-[#E6EDF3]" />
+                <X className="w-4 h-4 text-white" />
               </button>
             </div>
 
@@ -384,12 +384,12 @@ export default function SearchOverlay() {
                   {searchResults.length > 0 ? (
                     <div>
                       <div className="flex items-center justify-between px-1 mb-2">
-                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#8B949E]">
+                        <h3 className="text-xs font-semibold uppercase tracking-wider text-[#94A3B8]">
                           {searchResults.length} result
                           {searchResults.length !== 1 ? 's' : ''}
                         </h3>
                       </div>
-                      <div className="flex flex-col gap-0.5 rounded-lg overflow-hidden border border-[#30363D]">
+                      <div className="flex flex-col gap-0.5 rounded-lg overflow-hidden border border-white/10">
                         {searchResults.map((match) => (
                           <MatchResultItem
                             key={match.id}
@@ -401,11 +401,11 @@ export default function SearchOverlay() {
                     </div>
                   ) : (
                     <div className="flex flex-col items-center justify-center py-16 text-center">
-                      <Search className="w-10 h-10 text-[#30363D] mb-3" />
-                      <p className="text-sm text-[#8B949E]">
+                      <Search className="w-10 h-10 text-white/10 mb-3" />
+                      <p className="text-sm text-[#94A3B8]">
                         No results for &ldquo;{query.trim()}&rdquo;
                       </p>
-                      <p className="text-xs text-[#8B949E]/60 mt-1">
+                      <p className="text-xs text-[#94A3B8]/60 mt-1">
                         Try different keywords or check spelling
                       </p>
                     </div>
@@ -420,7 +420,7 @@ export default function SearchOverlay() {
                         <SectionHeader icon={Clock} title="Recent Searches" />
                         <button
                           onClick={clearRecentSearches}
-                          className="text-[11px] text-[#8B949E] hover:text-[#E6EDF3] transition-colors cursor-pointer"
+                          className="text-[11px] text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
                         >
                           Clear all
                         </button>
@@ -441,7 +441,7 @@ export default function SearchOverlay() {
                   {trendingMatches.length > 0 && (
                     <div>
                       <SectionHeader icon={TrendingUp} title="Trending" />
-                      <div className="flex flex-col gap-0.5 rounded-lg overflow-hidden border border-[#30363D]">
+                      <div className="flex flex-col gap-0.5 rounded-lg overflow-hidden border border-white/10">
                         {trendingMatches.map((match) => (
                           <MatchResultItem
                             key={match.id}
@@ -457,11 +457,11 @@ export default function SearchOverlay() {
                   {recentSearches.length === 0 &&
                     trendingMatches.length === 0 && (
                       <div className="flex flex-col items-center justify-center py-16 text-center">
-                        <Search className="w-10 h-10 text-[#30363D] mb-3" />
-                        <p className="text-sm text-[#8B949E]">
+                        <Search className="w-10 h-10 text-white/10 mb-3" />
+                        <p className="text-sm text-[#94A3B8]">
                           Search for teams, matches, or leagues
                         </p>
-                        <p className="text-xs text-[#8B949E]/60 mt-1">
+                        <p className="text-xs text-[#94A3B8]/60 mt-1">
                           Your recent searches will appear here
                         </p>
                       </div>

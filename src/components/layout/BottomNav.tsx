@@ -31,7 +31,7 @@ export default function BottomNav() {
 
   return (
     <nav
-      className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0D1117] border-t border-white/5"
+      className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0F172A] border-t border-white/5"
       style={{ zIndex: Z_INDEX.fixed }}
     >
       {TABS.map((tab) => {
@@ -50,7 +50,7 @@ export default function BottomNav() {
               text-xs font-medium transition-colors duration-150
               ${isActive
                 ? 'text-[#1C6FBF]'
-                : 'text-[#6E7681] hover:text-[#8B949E]'
+                : 'text-[#64748B] hover:text-[#94A3B8]'
               }
             `}
             aria-label={tab.label}

@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Trophy, ChevronRight, Clock } from 'lucide-react';
 import { allMatches } from '@/lib/mockData';
 import type { Match } from '@/types';
+import OddsButton from '@/components/betting/OddsButton';
 import { SPRING_CONFIGS } from '@/lib/constants';
 
 // ─── Format time helper ─────────────────────────────────────────────────────
@@ -31,11 +32,13 @@ function formatTimeUntil(iso: string): string {
 function PopularMatchCard({ match }: { match: Match }) {
   const primaryMarket = match.markets[0];
   const outcomes = primaryMarket?.outcomes.slice(0, 3) ?? [];
+  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+  const marketName = primaryMarket?.displayName ?? 'Match Odds';
 
   return (
     <motion.div
       whileTap={{ scale: 0.98 }}
-      className="bg-[#161B22] rounded-xl p-3 border border-border-subtle hover:border-border-default transition-colors duration-150"
+      className="bg-[#1E293B] rounded-xl p-3 border border-border-subtle hover:border-border-default transition-colors duration-150"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
@@ -76,19 +79,15 @@ function PopularMatchCard({ match }: { match: Match }) {
       {/* Odds */}
       <div className="flex gap-1">
         {outcomes.map((outcome) => (
-          <button
-            key={outcome.id}
-            className={`odds-btn flex-1 !h-8 !min-w-0 !text-xs ${
-              outcome.suspended ? 'suspended' : ''
-            }`}
-          >
-            <div className="flex flex-col items-center gap-0">
-              <span className="text-[9px] text-text-muted leading-none mb-0.5">
-                {outcome.shortLabel}
-              </span>
-              <span className="font-bold leading-none">{outcome.odds.toFixed(2)}</span>
-            </div>
-          </button>
+          <div key={outcome.id} className="flex-1">
+            <OddsButton
+              outcome={outcome}
+              matchId={match.id}
+              matchName={matchName}
+              marketName={marketName}
+              compact
+            />
+          </div>
         ))}
       </div>
     </motion.div>

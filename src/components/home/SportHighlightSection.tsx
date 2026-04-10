@@ -56,7 +56,7 @@ function SportCard({
   return (
     <motion.button
       whileTap={{ scale: 0.95 }}
-      className="flex flex-col items-center gap-2 min-w-[76px] flex-shrink-0 rounded-xl bg-[#161B22] p-3 border border-border-subtle hover:border-border-default hover:bg-[#1C2333] transition-colors duration-150"
+      className="flex flex-col items-center gap-2 min-w-[76px] flex-shrink-0 rounded-xl bg-[#1E293B] p-3 border border-border-subtle hover:border-border-default hover:bg-[#334155] transition-colors duration-150"
     >
       <div className="w-10 h-10 rounded-full bg-brand-primary/10 flex items-center justify-center">
         {createElement(IconComponent, { className: 'w-5 h-5 text-brand-primary' })}

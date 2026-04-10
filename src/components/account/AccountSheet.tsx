@@ -143,7 +143,7 @@ export default function AccountSheet() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#161B22', border: '1px solid rgba(255,255,255,0.05)' }}
+            style={{ maxWidth: '28rem', background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
             role="dialog"
             aria-modal="true"
             aria-label="Account"
@@ -177,8 +177,8 @@ export default function AccountSheet() {
                 <div className="flex-1 min-w-0">
                   <h2 className="text-lg font-bold text-white truncate">{username}</h2>
                   <div className="flex items-center gap-1.5 mt-0.5">
-                    <Mail className="h-3 w-3 text-[#6E7681]" />
-                    <p className="text-xs text-[#8B949E] truncate">{email}</p>
+                    <Mail className="h-3 w-3 text-[#64748B]" />
+                    <p className="text-xs text-[#94A3B8] truncate">{email}</p>
                   </div>
                 </div>
               </div>
@@ -189,8 +189,8 @@ export default function AccountSheet() {
                 style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
               >
                 <div className="flex items-center gap-2 mb-1">
-                  <Wallet className="h-4 w-4 text-[#8B949E]" />
-                  <span className="text-xs text-[#8B949E]">Total Balance</span>
+                  <Wallet className="h-4 w-4 text-[#94A3B8]" />
+                  <span className="text-xs text-[#94A3B8]">Total Balance</span>
                 </div>
                 <p className="text-2xl font-bold text-white tabular-nums">{formatCurrency(balance)}</p>
               </div>
@@ -226,7 +226,7 @@ export default function AccountSheet() {
               {/* Bet Statistics */}
               <div className="mt-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Trophy className="h-4 w-4 text-[#8B949E]" />
+                  <Trophy className="h-4 w-4 text-[#94A3B8]" />
                   <p className="text-sm font-semibold text-white">Bet Statistics</p>
                 </div>
 
@@ -237,7 +237,7 @@ export default function AccountSheet() {
                     style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                   >
                     <p className="text-lg font-bold text-white tabular-nums">{betStats.totalBets}</p>
-                    <p className="text-[10px] text-[#6E7681] mt-0.5">Total Bets</p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Total Bets</p>
                   </div>
 
                   {/* Won */}
@@ -249,7 +249,7 @@ export default function AccountSheet() {
                       <TrendingUp className="h-3 w-3 text-green-400" />
                       <p className="text-lg font-bold text-green-400 tabular-nums">{betStats.won}</p>
                     </div>
-                    <p className="text-[10px] text-[#6E7681] mt-0.5">Won</p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Won</p>
                   </div>
 
                   {/* Lost */}
@@ -261,7 +261,7 @@ export default function AccountSheet() {
                       <TrendingDown className="h-3 w-3 text-red-400" />
                       <p className="text-lg font-bold text-red-400 tabular-nums">{betStats.lost}</p>
                     </div>
-                    <p className="text-[10px] text-[#6E7681] mt-0.5">Lost</p>
+                    <p className="text-[10px] text-[#64748B] mt-0.5">Lost</p>
                   </div>
                 </div>
 
@@ -271,11 +271,11 @@ export default function AccountSheet() {
                   style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                 >
                   <div>
-                    <p className="text-[10px] text-[#6E7681]">Win Rate</p>
+                    <p className="text-[10px] text-[#64748B]">Win Rate</p>
                     <p className="text-sm font-semibold text-white tabular-nums">{winRate}%</p>
                   </div>
                   <div>
-                    <p className="text-[10px] text-[#6E7681]">Total Staked</p>
+                    <p className="text-[10px] text-[#64748B]">Total Staked</p>
                     <p className="text-sm font-semibold text-white tabular-nums">{formatCurrency(betStats.totalStaked)}</p>
                   </div>
                 </div>
@@ -284,7 +284,7 @@ export default function AccountSheet() {
               {/* Settings & Preferences */}
               <div className="mt-5">
                 <div className="flex items-center gap-2 mb-3">
-                  <Settings className="h-4 w-4 text-[#8B949E]" />
+                  <Settings className="h-4 w-4 text-[#94A3B8]" />
                   <p className="text-sm font-semibold text-white">Settings & Preferences</p>
                 </div>
 
@@ -306,7 +306,7 @@ export default function AccountSheet() {
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-white">Simulate Live Updates</p>
-                        <p className="text-[10px] text-[#6E7681] mt-0.5">
+                        <p className="text-[10px] text-[#64748B] mt-0.5">
                           Auto-update scores, odds & minutes every 10s
                         </p>
                       </div>
@@ -332,7 +332,7 @@ export default function AccountSheet() {
               <div className="mt-5 space-y-2">
                 <button
                   onClick={handleSettings}
-                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#8B949E] hover:text-white hover:bg-white/5 transition-all"
+                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#94A3B8] hover:text-white hover:bg-white/5 transition-all"
                   style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                 >
                   <Settings className="h-4 w-4" />

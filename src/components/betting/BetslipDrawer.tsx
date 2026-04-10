@@ -107,7 +107,7 @@ function SelectionCard({
       className={`rounded-lg border p-3 mb-2 ${
         selection.suspended
           ? 'bg-[#0D1117] border-[#D29922]/30 opacity-60'
-          : 'bg-[#0D1117] border-[#21262D]'
+          : 'bg-[#0D1117] border-white/10'
       }`}
     >
       {/* Row 1: Match info + Remove */}
@@ -122,7 +122,7 @@ function SelectionCard({
         </div>
         <button
           onClick={() => onRemove(selection.id)}
-          className="flex-shrink-0 p-1 rounded-md text-text-muted hover:text-text-primary hover:bg-[#21262D] transition-colors"
+          className="flex-shrink-0 p-1 rounded-md text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors"
           aria-label={`Remove ${selection.outcomeName}`}
         >
           <X className="h-3.5 w-3.5" />
@@ -147,7 +147,7 @@ function SelectionCard({
                 ? 'text-success bg-success/10'
                 : selection.oddsChanged === 'down'
                   ? 'text-danger bg-danger/10'
-                  : 'text-text-primary bg-[#21262D]'
+                  : 'text-text-primary bg-white/10'
             }`}
           >
             {formatOdds(selection.currentOdds)}
@@ -183,7 +183,7 @@ function SelectionCard({
               onBlur={handleBlur}
               min={MIN_STAKE}
               max={MAX_STAKE}
-              className="w-full h-9 pl-6 pr-3 bg-[#161B22] border border-[#30363D] rounded-md text-sm font-medium text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/30 transition-colors tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+              className="w-full h-9 pl-6 pr-3 bg-[#1E293B] border border-white/10 rounded-md text-sm font-medium text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/30 transition-colors tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
             />
           </div>
 
@@ -193,7 +193,7 @@ function SelectionCard({
               <button
                 key={amount}
                 onClick={() => onQuickStake(selection.id, amount)}
-                className="flex-1 h-7 rounded text-[11px] font-medium transition-colors bg-[#161B22] border border-[#30363D] text-text-secondary hover:border-brand-primary hover:text-brand-primary active:scale-[0.96]"
+                className="flex-1 h-7 rounded text-[11px] font-medium transition-colors bg-[#1E293B] border border-white/10 text-text-secondary hover:border-brand-primary hover:text-brand-primary active:scale-[0.96]"
               >
                 {amount >= 1000 ? `${amount / 1000}K` : amount}
               </button>
@@ -395,7 +395,7 @@ export default function BetslipDrawer() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute bottom-0 left-0 right-0 flex flex-col bg-[#161B22] rounded-t-2xl"
+            className="absolute bottom-0 left-0 right-0 flex flex-col bg-[#1E293B] rounded-t-2xl"
             style={{ maxHeight: '85vh' }}
             role="dialog"
             aria-modal="true"
@@ -403,11 +403,11 @@ export default function BetslipDrawer() {
           >
             {/* Drag Handle */}
             <div className="flex justify-center pt-2 pb-1 flex-shrink-0">
-              <div className="w-10 h-1 rounded-full bg-[#30363D]" />
+              <div className="w-10 h-1 rounded-full bg-white/10" />
             </div>
 
             {/* ─── Header ──────────────────────────────────────── */}
-            <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-[#21262D]">
+            <div className="flex items-center justify-between px-4 py-2 flex-shrink-0 border-b border-white/10">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-semibold text-text-primary">
                   Bet Slip
@@ -432,7 +432,7 @@ export default function BetslipDrawer() {
                 )}
                 <button
                   onClick={closeBetslip}
-                  className="flex items-center justify-center w-8 h-8 rounded-md text-text-muted hover:text-text-primary hover:bg-[#21262D] transition-colors"
+                  className="flex items-center justify-center w-8 h-8 rounded-md text-text-muted hover:text-text-primary hover:bg-white/10 transition-colors"
                   aria-label="Close bet slip"
                 >
                   <X className="h-4 w-4" />
@@ -448,7 +448,7 @@ export default function BetslipDrawer() {
                   <div className="flex items-center gap-2 mb-2">
                     <HandCoins className="h-4 w-4 text-[#FFB800]" />
                     <p className="text-xs font-semibold text-[#FFB800] uppercase tracking-wide">Cash Out</p>
-                    <span className="text-[10px] text-[#6E7681]">({pendingBets.length})</span>
+                    <span className="text-[10px] text-[#64748B]">({pendingBets.length})</span>
                   </div>
                   {pendingBets.slice(0, 3).map((bet) => {
                     const cashOutFactor = 0.70 + Math.random() * 0.25;
@@ -464,7 +464,7 @@ export default function BetslipDrawer() {
                             {bet.selections[0]?.matchName || 'Bet'}
                             {bet.selections.length > 1 && ` +${bet.selections.length - 1}`}
                           </p>
-                          <p className="text-[10px] text-[#6E7681] mt-0.5">
+                          <p className="text-[10px] text-[#64748B] mt-0.5">
                             Odds {bet.totalOdds.toFixed(2)} · Stake ₹{bet.totalStake.toLocaleString('en-IN')}
                           </p>
                         </div>
@@ -482,18 +482,18 @@ export default function BetslipDrawer() {
                     );
                   })}
                   {pendingBets.length > 3 && (
-                    <p className="text-[10px] text-[#6E7681] text-center">
+                    <p className="text-[10px] text-[#64748B] text-center">
                       +{pendingBets.length - 3} more pending bets available in My Bets
                     </p>
                   )}
-                  <div className="h-px bg-[#21262D] mt-3" />
+                  <div className="h-px bg-white/10 mt-3" />
                 </div>
               )}
 
               {selectionCount === 0 && !(isAuthenticated && pendingBets.length > 0) ? (
                 /* Empty State */
                 <div className="flex flex-col items-center justify-center px-6 py-12 min-h-[200px]">
-                  <div className="w-16 h-16 rounded-full bg-[#21262D] flex items-center justify-center mb-4">
+                  <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center mb-4">
                     <Wallet className="h-7 w-7 text-text-muted" />
                   </div>
                   <p className="text-sm font-medium text-text-secondary text-center">
@@ -551,7 +551,7 @@ export default function BetslipDrawer() {
 
                 {/* Accumulator Section */}
                 {betType === 'accumulator' && selectionCount > 1 && (
-                  <div className="mt-2 rounded-lg border border-[#21262D] bg-[#0D1117] p-3 space-y-2.5">
+                  <div className="mt-2 rounded-lg border border-white/10 bg-[#0D1117] p-3 space-y-2.5">
                     {/* Combined Odds */}
                     <div className="flex items-center justify-between">
                       <span className="text-xs text-text-secondary">Combined Odds</span>
@@ -574,7 +574,7 @@ export default function BetslipDrawer() {
                         onBlur={handleGlobalStakeBlur}
                         min={MIN_STAKE}
                         max={MAX_STAKE}
-                        className="w-full h-10 pl-6 pr-3 bg-[#161B22] border border-[#30363D] rounded-md text-sm font-medium text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/30 transition-colors tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
+                        className="w-full h-10 pl-6 pr-3 bg-[#1E293B] border border-white/10 rounded-md text-sm font-medium text-text-primary placeholder:text-text-muted focus:outline-none focus:border-brand-primary focus:ring-1 focus:ring-brand-primary/30 transition-colors tabular-nums [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                       />
                     </div>
 
@@ -584,7 +584,7 @@ export default function BetslipDrawer() {
                         <button
                           key={amount}
                           onClick={() => handleGlobalQuickStake(amount)}
-                          className="flex-1 h-8 rounded text-xs font-medium transition-colors bg-[#161B22] border border-[#30363D] text-text-secondary hover:border-brand-primary hover:text-brand-primary active:scale-[0.96]"
+                          className="flex-1 h-8 rounded text-xs font-medium transition-colors bg-[#1E293B] border border-white/10 text-text-secondary hover:border-brand-primary hover:text-brand-primary active:scale-[0.96]"
                         >
                           {amount >= 1000 ? `${amount / 1000}K` : amount}
                         </button>
@@ -611,7 +611,7 @@ export default function BetslipDrawer() {
 
             {/* ─── Summary Footer (sticky bottom) ──────────────── */}
             {selectionCount > 0 && (
-              <div className="flex-shrink-0 border-t border-[#21262D] bg-[#161B22] safe-bottom">
+              <div className="flex-shrink-0 border-t border-white/10 bg-[#1E293B] safe-bottom">
                 {/* Bet Result Toast */}
                 <AnimatePresence>
                   {lastBetResult && (

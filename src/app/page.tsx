@@ -65,12 +65,12 @@ function ToastContainer() {
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-white">{toast.title}</p>
                 {toast.message && (
-                  <p className="text-xs text-[#8B949E] mt-0.5">{toast.message}</p>
+                  <p className="text-xs text-[#94A3B8] mt-0.5">{toast.message}</p>
                 )}
               </div>
               <button
                 onClick={() => removeToast(toast.id)}
-                className="flex-shrink-0 text-[#6E7681] hover:text-white transition-colors cursor-pointer"
+                className="flex-shrink-0 text-[#64748B] hover:text-white transition-colors cursor-pointer"
               >
                 <XCircle className="h-3.5 w-3.5" />
               </button>

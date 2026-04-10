@@ -9,8 +9,10 @@ import LeagueHeader from '@/components/sports/LeagueHeader';
 import HeroBannerSlider from '@/components/home/HeroBannerSlider';
 import QuickAccessGrid from '@/components/home/QuickAccessGrid';
 import LiveMatchesSection from '@/components/home/LiveMatchesSection';
+import ExpressOfDay from '@/components/home/ExpressOfDay';
 import PopularBetsSection from '@/components/home/PopularBetsSection';
 import PromoSection from '@/components/home/PromoSection';
+import ResultsSection from '@/components/home/ResultsSection';
 import SportHighlightSection from '@/components/home/SportHighlightSection';
 import { promoBanners } from '@/lib/mockData';
 import type { Match } from '@/types';
@@ -41,7 +43,9 @@ export default function SportsTab() {
       <HeroBannerSlider banners={promoBanners} />
       <QuickAccessGrid />
       <LiveMatchesSection />
+      <ExpressOfDay />
       <PopularBetsSection />
+      <ResultsSection />
       <PromoSection />
       <SportHighlightSection />
 
@@ -54,7 +58,7 @@ export default function SportsTab() {
             <h3 className="text-sm font-bold text-white">
               All {activeSport.charAt(0).toUpperCase() + activeSport.slice(1)} Matches
             </h3>
-            <span className="text-[10px] font-semibold text-[#8B949E] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
+            <span className="text-[10px] font-semibold text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full tabular-nums">
               {sportMatches.length}
             </span>
           </div>
@@ -83,8 +87,8 @@ export default function SportsTab() {
       {/* Empty State */}
       {sportMatches.length === 0 && (
         <div className="flex flex-col items-center justify-center py-12 text-center">
-          <Trophy className="w-10 h-10 text-[#6E7681] mb-3" />
-          <p className="text-sm text-[#8B949E]">No matches available for this sport</p>
+          <Trophy className="w-10 h-10 text-[#64748B] mb-3" />
+          <p className="text-sm text-[#94A3B8]">No matches available for this sport</p>
         </div>
       )}
     </div>
