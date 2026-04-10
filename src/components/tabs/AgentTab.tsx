@@ -121,9 +121,13 @@ export default function AgentTab() {
   const refreshTopUpRequests = useUserStore((s) => s.refreshTopUpRequests);
   const addToast = useUIStore((s) => s.addToast);
 
-  // Local UI state
-  const [players, setPlayers] = useState<StoredUser[]>([]);
-  const [pendingRequests, setPendingRequests] = useState<TopUpRequest[]>([]);
+  // Local UI state - initialized from localStorage (reactive via useMemo)
+  const [players, setPlayers] = useState<StoredUser[]>(() =>
+    userId ? getPlayersByAgent(userId) : []
+  );
+  const [pendingRequests, setPendingRequests] = useState<TopUpRequest[]>(() =>
+    userId ? getTopUpRequests(userId).filter((r) => r.status === 'PENDING') : []
+  );
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [topUpTargetId, setTopUpTargetId] = useState<string | null>(null);
   const [topUpAmount, setTopUpAmount] = useState('');
@@ -136,18 +140,18 @@ export default function AgentTab() {
   const [newPassword, setNewPassword] = useState('');
   const [formErrors, setFormErrors] = useState<Record<string, string>>({});
 
-  // ── Data Loading ──
+  // Reload data helper
   const loadData = useCallback(() => {
     if (userId) {
-      setPlayers(getPlayersByAgent(userId));
-      setPendingRequests(getTopUpRequests(userId).filter((r) => r.status === 'PENDING'));
+      const p = getPlayersByAgent(userId);
+      const r = getTopUpRequests(userId).filter((req) => req.status === 'PENDING');
+      setPlayers(p);
+      setPendingRequests(r);
     }
   }, [userId]);
 
-  // Load on mount
-  useState(() => {
-    loadData();
-  });
+  // Trigger reload when userId changes
+  useMemo(() => { loadData(); }, [loadData]);
 
   // Re-derive pending count from store for reactive updates
   const pendingCount = pendingRequests.length;

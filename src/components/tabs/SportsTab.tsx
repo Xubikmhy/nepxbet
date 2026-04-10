@@ -62,20 +62,26 @@ export default function SportsTab() {
     : null;
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className="flex flex-col">
       {/* Home Sections */}
-      <HeroBannerSlider banners={promoBanners} />
-      <QuickAccessGrid />
-      <LiveMatchesSection />
-      <PopularBetsSection />
-      <PromoSection />
-      <ResultsSection />
-      <SportHighlightSection />
-      <ExpressOfDay />
+      <div className="flex flex-col px-4 py-3 gap-3">
+        <HeroBannerSlider banners={promoBanners} />
+        <QuickAccessGrid />
+      </div>
+      <div className="flex flex-col px-4 gap-3">
+        <LiveMatchesSection />
+        <PopularBetsSection />
+        <PromoSection />
+        <ResultsSection />
+      </div>
+      <div className="px-4">
+        <SportHighlightSection />
+        <ExpressOfDay />
+      </div>
 
       {/* Full Match List for Active Sport */}
       {sportMatches.length > 0 && (
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2 px-4 pb-4">
           {/* Sport Section Header */}
           <div className="flex items-center gap-2 px-1">
             <Trophy className="w-4 h-4 text-[#1C6FBF]" />

@@ -6,7 +6,7 @@ import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
 
 export default function Header() {
-  const { isAuthenticated, balance } = useUserStore();
+  const { isAuthenticated, balance, role } = useUserStore();
   const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications } = useUIStore();
 
   return (
@@ -62,10 +62,16 @@ export default function Header() {
             </button>
             <button
               onClick={openAccountSheet}
-              className="flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 transition-colors duration-150 btn-press"
+              className="relative flex items-center justify-center w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 transition-colors duration-150 btn-press"
               aria-label="User profile"
             >
               <User className="w-4 h-4 text-white" />
+              {role === 'SUPERADMIN' && (
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-[#1C6FBF]" />
+              )}
+              {role === 'AGENT' && (
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FFB800] ring-1 ring-[#1C6FBF]" />
+              )}
             </button>
           </>
         ) : (
