@@ -4,6 +4,7 @@ import { type ReactNode } from 'react';
 import Header from './Header';
 import SportsNav from './SportsNav';
 import BottomNav from './BottomNav';
+import Footer from './Footer';
 import { HEADER_HEIGHT, SPORTS_NAV_HEIGHT, BOTTOM_NAV_HEIGHT } from '@/lib/constants';
 
 const TOP_OFFSET = HEADER_HEIGHT + SPORTS_NAV_HEIGHT; // 88px
@@ -31,6 +32,9 @@ export default function AppShell({ children }: AppShellProps) {
       >
         {children}
       </main>
+
+      {/* Footer - sits above bottom nav */}
+      <Footer />
 
       {/* Fixed bottom navigation */}
       <BottomNav />

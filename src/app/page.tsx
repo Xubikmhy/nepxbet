@@ -13,6 +13,7 @@ import AppShell from '@/components/layout/AppShell';
 import LoginModal from '@/components/auth/LoginModal';
 import RegisterModal from '@/components/auth/RegisterModal';
 import DepositModal from '@/components/wallet/DepositModal';
+import ReferralModal from '@/components/wallet/ReferralModal';
 import WithdrawModal from '@/components/wallet/WithdrawModal';
 import TopUpRequestModal from '@/components/wallet/TopUpRequestModal';
 import AccountSheet from '@/components/account/AccountSheet';
@@ -209,6 +210,7 @@ export default function Home() {
       <LoginModal />
       <RegisterModal />
       <DepositModal />
+      <ReferralModal />
       <WithdrawModal />
       <TopUpRequestModal />
       <AccountSheet />

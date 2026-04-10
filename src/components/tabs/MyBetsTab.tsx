@@ -4,8 +4,9 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Receipt, LogIn, RefreshCw, Clock, HandCoins, Share2, ChevronDown,
-  ChevronUp, Filter, TrendingUp, Target, Wallet,
-  Check, X
+  ChevronUp, Filter, TrendingUp, TrendingDown, Wallet,
+  Check, X, Trophy, Target, BarChart3, ArrowUpDown,
+  Dribbble, CircleDollarSign
 } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
@@ -26,7 +27,8 @@ const STATUS_CONFIG = {
 
 // ─── Filter Config ────────────────────────────────────────────────────────────
 
-type BetFilter = 'all' | 'pending' | 'won' | 'lost';
+type BetFilter = 'all' | 'pending' | 'won' | 'lost' | 'cash_out';
+type SortMode = 'newest' | 'highest_stake';
 
 // ─── Top-Up Status Config ──────────────────────────────────────────────────────
 
@@ -41,7 +43,50 @@ const FILTER_OPTIONS: { value: BetFilter; label: string }[] = [
   { value: 'pending', label: 'Pending' },
   { value: 'won', label: 'Won' },
   { value: 'lost', label: 'Lost' },
+  { value: 'cash_out', label: 'Cash Out' },
 ];
+
+// ─── Sport Emoji Map ──────────────────────────────────────────────────────────
+
+const SPORT_EMOJIS: Record<string, string> = {
+  football: '⚽',
+  soccer: '⚽',
+  basketball: '🏀',
+  tennis: '🎾',
+  cricket: '🏏',
+  hockey: '🏒',
+  baseball: '⚾',
+  volleyball: '🏐',
+  rugby: '🏉',
+  mma: '🥊',
+  boxing: '🥊',
+  esports: '🎮',
+  cricket: '🏏',
+  kabaddi: '🤼',
+  badminton: '🏸',
+  table_tennis: '🏓',
+  darts: '🎯',
+  snooker: '🎱',
+  golf: '⛳',
+  cycling: '🚴',
+  f1: '🏎️',
+  formula1: '🏎️',
+  motorsport: '🏎️',
+  american_football: '🏈',
+  handball: '🤾',
+  water_polo: '🏊',
+  floorball: '🏑',
+  bandy: '🏒',
+  aussie_rules: '🏉',
+};
+
+function getSportEmoji(matchName: string): string {
+  const lower = matchName.toLowerCase();
+  for (const [key, emoji] of Object.entries(SPORT_EMOJIS)) {
+    if (lower.includes(key)) return emoji;
+  }
+  return '🏅';
+}
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -54,7 +99,127 @@ function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
-// ─── Bet Card Component ───────────────────────────────────────────────────────
+// ─── Statistics Dashboard ─────────────────────────────────────────────────────
+
+function StatsDashboard({ bets }: { bets: StoredBet[] }) {
+  const betStats = useUserStore((s) => s.betStats);
+
+  const computed = useMemo(() => {
+    const totalBets = bets.length;
+    const wonCount = bets.filter((b) => b.status === 'won' || b.status === 'cash_out').length;
+    const pendingCount = bets.filter((b) => b.status === 'pending').length;
+    const settledCount = totalBets - pendingCount;
+    const winRate = settledCount > 0 ? Math.round((wonCount / settledCount) * 100) : 0;
+
+    // Profit/Loss: total won - total lost (stakes on lost bets)
+    const totalWonAmount = bets
+      .filter((b) => b.status === 'won' || b.status === 'cash_out')
+      .reduce((sum, b) => sum + b.potentialWin, 0);
+    const totalLostAmount = bets
+      .filter((b) => b.status === 'lost')
+      .reduce((sum, b) => sum + b.totalStake, 0);
+    const totalStaked = bets.reduce((sum, b) => sum + b.totalStake, 0);
+    const totalCashedOut = bets
+      .filter((b) => b.status === 'cash_out')
+      .reduce((sum, b) => sum + b.potentialWin, 0);
+
+    // Net profit: (won + cashed out) - total staked across settled bets
+    const profitLoss = totalWonAmount + totalCashedOut - totalLostAmount;
+
+    // Average odds
+    const avgOdds = totalBets > 0
+      ? bets.reduce((sum, b) => sum + b.totalOdds, 0) / totalBets
+      : 0;
+
+    return { totalBets, winRate, profitLoss, avgOdds, totalStaked, settledCount };
+  }, [bets]);
+
+  const hasData = bets.length > 0;
+
+  const cards = [
+    {
+      label: 'Total Bets',
+      value: hasData ? computed.totalBets : '--',
+      icon: Trophy,
+      iconColor: 'text-[#1C6FBF]',
+      iconBg: 'bg-[#1C6FBF]/15',
+      accent: 'border-[#1C6FBF]/20',
+    },
+    {
+      label: 'Win Rate',
+      value: hasData ? `${computed.winRate}%` : '--',
+      icon: Target,
+      iconColor: computed.winRate >= 50 ? 'text-green-400' : computed.winRate > 0 ? 'text-red-400' : 'text-[#94A3B8]',
+      iconBg: computed.winRate >= 50 ? 'bg-green-500/15' : computed.winRate > 0 ? 'bg-red-500/15' : 'bg-[#334155]',
+      accent: computed.winRate >= 50 ? 'border-green-500/20' : computed.winRate > 0 ? 'border-red-500/20' : 'border-white/5',
+      subValue: hasData ? `${computed.settledCount} settled` : undefined,
+    },
+    {
+      label: 'Profit / Loss',
+      value: hasData
+        ? `${computed.profitLoss >= 0 ? '+' : ''}₹${formatCurrency(computed.profitLoss)}`
+        : '--',
+      icon: computed.profitLoss >= 0 ? TrendingUp : TrendingDown,
+      iconColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-green-400' : 'text-red-400',
+      iconBg: !hasData ? 'bg-[#334155]' : computed.profitLoss >= 0 ? 'bg-green-500/15' : 'bg-red-500/15',
+      accent: !hasData ? 'border-white/5' : computed.profitLoss >= 0 ? 'border-green-500/20' : 'border-red-500/20',
+      valueColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-green-400' : 'text-red-400',
+    },
+    {
+      label: 'Average Odds',
+      value: hasData ? computed.avgOdds.toFixed(2) : '--',
+      icon: BarChart3,
+      iconColor: 'text-[#FFB800]',
+      iconBg: 'bg-[#FFB800]/15',
+      accent: 'border-[#FFB800]/20',
+    },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, staggerChildren: 0.06 }}
+      className="grid grid-cols-2 sm:grid-cols-4 gap-3"
+    >
+      {cards.map((card, idx) => {
+        const Icon = card.icon;
+        return (
+          <motion.div
+            key={card.label}
+            initial={{ opacity: 0, y: 10, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.3, delay: idx * 0.06 }}
+            className={cn(
+              'relative bg-[#1E293B] rounded-xl border p-3.5 overflow-hidden group',
+              card.accent,
+            )}
+          >
+            {/* Subtle gradient overlay */}
+            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
+            <div className="relative flex items-start gap-3">
+              <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', card.iconBg)}>
+                <Icon className={cn('w-[18px] h-[18px]', card.iconColor)} />
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[10px] font-medium text-[#64748B] uppercase tracking-wider leading-tight">{card.label}</p>
+                <p className={cn(
+                  'text-lg font-bold leading-tight mt-0.5 tabular-nums truncate',
+                  (card as any).valueColor || 'text-white',
+                )}>
+                  {card.value}
+                </p>
+                {card.subValue && (
+                  <p className="text-[10px] text-[#64748B] mt-0.5">{card.subValue}</p>
+                )}
+              </div>
+            </div>
+          </motion.div>
+        );
+      })}
+    </motion.div>
+  );
+}
 
 // ─── Top-Up Request Card ─────────────────────────────────────────────────────
 
@@ -114,10 +279,12 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   const userId = useUserStore((s) => s.userId);
   const loadBets = useBettingStore((s) => s.loadBets);
   const [isExpanded, setIsExpanded] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
 
   const status = STATUS_CONFIG[bet.status] || STATUS_CONFIG.pending;
   const isPending = bet.status === 'pending';
   const isSettled = bet.status === 'won' || bet.status === 'lost';
+  const isCashOut = bet.status === 'cash_out';
   const hasMultipleSelections = bet.selections.length > 1;
 
   // Memoized date formatter (client-only to avoid hydration mismatch)
@@ -154,6 +321,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
     });
 
     useUserStore.getState().refreshTransactions();
+    useUserStore.getState().refreshBetStats();
     loadBets();
 
     addToast({
@@ -198,7 +366,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
     >
       {/* Top Row: Type + Date + Status */}
       <div className="flex items-center justify-between p-4 pb-3">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-2 py-0.5 rounded">
             {bet.betType === 'accumulator' ? 'ACCUMULATOR' : 'SINGLE'}
           </span>
@@ -213,19 +381,45 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
           )}
         </div>
         <div className="flex items-center gap-2">
+          {/* Prominent Result Badge */}
           {bet.status === 'won' && (
-            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-green-500/20 border border-green-500/30">
-              <Check className="w-3 h-3 text-green-400" strokeWidth={3} />
-            </span>
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
+              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-green-500/20 border border-green-500/30 text-green-400"
+            >
+              <Check className="w-3 h-3" strokeWidth={3} />
+              WON
+            </motion.span>
           )}
           {bet.status === 'lost' && (
-            <span className="flex items-center justify-center w-5 h-5 rounded-full bg-red-500/20 border border-red-500/30">
-              <X className="w-3 h-3 text-red-400" strokeWidth={3} />
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
+              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-500/20 border border-red-500/30 text-red-400"
+            >
+              <X className="w-3 h-3" strokeWidth={3} />
+              LOST
+            </motion.span>
+          )}
+          {bet.status === 'cash_out' && (
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
+              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FFB800]/20 border border-[#FFB800]/30 text-[#FFB800]"
+            >
+              <CircleDollarSign className="w-3 h-3" />
+              CASHED OUT
+            </motion.span>
+          )}
+          {isPending && (
+            <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${status.bg} ${status.text} ${status.border} border`}>
+              {status.label}
             </span>
           )}
-          <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${status.bg} ${status.text} ${status.border} border`}>
-            {status.label}
-          </span>
         </div>
       </div>
 
@@ -241,11 +435,14 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
                 !isExpanded && i >= 2 ? 'hidden' : ''
               }`}
             >
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white truncate">{sel.matchName}</p>
-                <p className="text-[10px] text-[#94A3B8] mt-0.5">
-                  {sel.outcomeName} · <span className="text-[#64748B]">{sel.marketName}</span>
-                </p>
+              <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                <span className="text-base shrink-0">{getSportEmoji(sel.matchName)}</span>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-white truncate">{sel.matchName}</p>
+                  <p className="text-[10px] text-[#94A3B8] mt-0.5">
+                    {sel.outcomeName} · <span className="text-[#64748B]">{sel.marketName}</span>
+                  </p>
+                </div>
               </div>
               <span className="text-xs font-bold text-[#FFB800] ml-2 tabular-nums shrink-0">
                 {sel.odds.toFixed(2)}
@@ -269,6 +466,65 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
           </button>
         )}
       </div>
+
+      {/* View Details Expandable Section */}
+      {!isPending && (
+        <div className="px-4 pt-1 pb-1">
+          <button
+            onClick={() => setShowDetails(!showDetails)}
+            className="btn-press flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#94A3B8] 
+                       font-medium transition-colors cursor-pointer"
+          >
+            {showDetails ? (
+              <>Hide Details <ChevronUp className="w-3 h-3" /></>
+            ) : (
+              <>View Details <ChevronDown className="w-3 h-3" /></>
+            )}
+          </button>
+        </div>
+      )}
+
+      <AnimatePresence>
+        {showDetails && !isPending && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="mx-4 my-2 p-3 rounded-lg bg-[#0F172A]/60 border border-white/5">
+              <p className="text-[10px] font-bold text-[#64748B] uppercase tracking-wider mb-2">All Selections</p>
+              <div className="flex flex-col gap-2">
+                {bet.selections.map((sel, i) => (
+                  <div key={`detail-${bet.id}-${i}`} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      <span className="text-sm shrink-0">{getSportEmoji(sel.matchName)}</span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] text-white font-medium truncate">{sel.matchName}</p>
+                        <p className="text-[10px] text-[#64748B]">{sel.marketName} → {sel.outcomeName}</p>
+                      </div>
+                    </div>
+                    <span className="text-[11px] font-bold text-[#FFB800] tabular-nums shrink-0 bg-[#FFB800]/10 px-2 py-0.5 rounded">
+                      {sel.odds.toFixed(2)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {/* Summary line */}
+              <div className="mt-2 pt-2 border-t border-white/5 flex items-center justify-between">
+                <span className="text-[10px] text-[#64748B]">
+                  {bet.selections.length} selection{bet.selections.length > 1 ? 's' : ''}
+                  {bet.betType === 'accumulator' ? ' · ACCA' : ''}
+                </span>
+                <span className="text-[10px] font-bold text-[#94A3B8]">
+                  Combined odds: {bet.totalOdds.toFixed(2)}
+                </span>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bottom Row: Stake + Potential Return + Cash Out */}
       <div className="flex items-center justify-between px-4 py-3 bg-[#0F172A]/40 mt-1">
@@ -294,10 +550,10 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
         ) : (
           <div className="text-right">
             <p className="text-[10px] text-[#64748B]">
-              {bet.status === 'cash_out' ? 'Cashed Out' : bet.status === 'won' ? 'Won' : 'Lost'}
+              {isCashOut ? 'Cashed Out' : bet.status === 'won' ? 'Won' : 'Lost'}
             </p>
             <p className={`text-sm font-bold tabular-nums ${
-              bet.status === 'won' || bet.status === 'cash_out' ? 'text-green-400' : 'text-red-400'
+              bet.status === 'won' || isCashOut ? 'text-green-400' : 'text-red-400'
             }`}>
               {bet.status === 'lost' ? '-₹' + formatCurrency(bet.totalStake) : '₹' + formatCurrency(bet.potentialWin)}
             </p>
@@ -340,91 +596,89 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   );
 }
 
-// ─── Statistics Summary Bar (Compact 3‑pill design) ──────────────────────────
+// ─── Enhanced Empty State ─────────────────────────────────────────────────────
 
-function StatisticsSummaryBar({ bets }: { bets: StoredBet[] }) {
-  const totalBets = bets.length;
-  const wonBets = bets.filter((b) => b.status === 'won' || b.status === 'cash_out').length;
-  const pendingBets = bets.filter((b) => b.status === 'pending').length;
-  const settledBets = totalBets - pendingBets;
-  const winRate = settledBets > 0 ? Math.round((wonBets / settledBets) * 100) : 0;
-  const totalWagered = bets.reduce((sum, b) => sum + b.totalStake, 0);
-
-  const pills = [
-    {
-      label: 'Total Bets',
-      value: totalBets,
-      icon: <Receipt className="w-3.5 h-3.5" />,
-      bg: 'bg-[#1E293B]',
-      iconColor: 'text-[#1C6FBF]',
-    },
-    {
-      label: 'Total Wagered',
-      value: `₹${formatCurrency(totalWagered)}`,
-      icon: <Wallet className="w-3.5 h-3.5" />,
-      bg: 'bg-[#1E293B]',
-      iconColor: 'text-[#FFB800]',
-    },
-    {
-      label: 'Win Rate',
-      value: `${winRate}%`,
-      icon: <TrendingUp className="w-3.5 h-3.5" />,
-      bg: 'bg-[#22C55E]/10 border border-[#22C55E]/20',
-      iconColor: 'text-[#22C55E]',
-    },
-  ];
+function EmptyBetsState() {
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8 }}
+      initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
-      className="grid grid-cols-3 gap-2"
+      transition={{ duration: 0.5 }}
+      className="flex flex-col items-center justify-center py-16 text-center"
     >
-      {pills.map((pill) => (
-        <div
-          key={pill.label}
-          className={cn('flex items-center gap-2 rounded-lg px-3 py-2.5', pill.bg)}
-        >
-          <span className={cn('shrink-0', pill.iconColor)}>{pill.icon}</span>
-          <div className="min-w-0">
-            <p className="text-[10px] text-[#64748B] leading-tight truncate">{pill.label}</p>
-            <p className="text-xs font-bold text-white tabular-nums leading-tight truncate">
-              {pill.value}
-            </p>
-          </div>
-        </div>
-      ))}
-    </motion.div>
-  );
-}
+      {/* Multi-icon illustration */}
+      <div className="relative w-28 h-28 mb-6">
+        {/* Outer ring pulse */}
+        <motion.div
+          animate={{ scale: [1, 1.08, 1], opacity: [0.15, 0.3, 0.15] }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute inset-0 rounded-full border-2 border-[#1C6FBF]/20"
+        />
+        <motion.div
+          animate={{ scale: [1, 1.05, 1], opacity: [0.08, 0.2, 0.08] }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+          className="absolute -inset-2 rounded-full border border-[#FFB800]/10"
+        />
 
-// ─── Empty State ──────────────────────────────────────────────────────────────
-
-function EmptyBetsState() {
-  return (
-    <div className="flex flex-col items-center justify-center py-16 text-center">
-      {/* Illustration */}
-      <div className="relative w-24 h-24 mb-6">
-        <div className="absolute inset-0 rounded-full bg-[#1E293B] flex items-center justify-center">
+        {/* Main circle */}
+        <div className="absolute inset-2 rounded-full bg-[#1E293B] flex items-center justify-center border border-white/5">
           <Receipt className="w-10 h-10 text-[#334155]" />
         </div>
-        <div className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-[#1C6FBF]/10 flex items-center justify-center">
-          <Target className="w-4 h-4 text-[#1C6FBF]" />
-        </div>
+
+        {/* Floating badges */}
+        <motion.div
+          animate={{ y: [0, -6, 0] }}
+          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -top-1 -right-1 w-10 h-10 rounded-xl bg-[#1E293B] border border-white/5 flex items-center justify-center shadow-lg"
+        >
+          <Target className="w-5 h-5 text-[#1C6FBF]" />
+        </motion.div>
+
         <motion.div
           animate={{ y: [0, -4, 0] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2"
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
+          className="absolute -bottom-1 -left-1 w-9 h-9 rounded-xl bg-[#1E293B] border border-white/5 flex items-center justify-center shadow-lg"
         >
-          <div className="w-12 h-2 rounded-full bg-[#334155]/50 blur-sm" />
+          <Trophy className="w-4 h-4 text-[#FFB800]" />
         </motion.div>
+
+        <motion.div
+          animate={{ y: [0, -5, 0] }}
+          transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
+          className="absolute top-0 -left-3 w-8 h-8 rounded-lg bg-[#1E293B] border border-white/5 flex items-center justify-center shadow-lg"
+        >
+          <Dribbble className="w-4 h-4 text-green-400" />
+        </motion.div>
+
+        {/* Shadow */}
+        <motion.div
+          animate={{ scaleX: [1, 1.1, 1], opacity: [0.3, 0.5, 0.3] }}
+          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-16 h-2 rounded-full bg-[#334155]/50 blur-sm"
+        />
       </div>
+
       <p className="text-sm font-semibold text-[#94A3B8] mb-1">No bets placed yet</p>
-      <p className="text-xs text-[#64748B] max-w-[240px]">
-        Start betting on your favorite sports and casino games to see your history here
+      <p className="text-xs text-[#64748B] max-w-[260px] mb-5 leading-relaxed">
+        Start placing bets to see your history here. Track performance, view results, and manage your wagers.
       </p>
-    </div>
+
+      <motion.button
+        whileHover={{ scale: 1.03 }}
+        whileTap={{ scale: 0.97 }}
+        onClick={() => setActiveTab('sports')}
+        className="btn-press flex items-center gap-2 px-5 py-2.5 rounded-full text-sm font-semibold
+                   text-white transition-all cursor-pointer"
+        style={{
+          background: 'linear-gradient(135deg, #1C6FBF, #145A9C)',
+        }}
+      >
+        <Dribbble className="w-4 h-4" />
+        Browse Sports
+      </motion.button>
+    </motion.div>
   );
 }
 
@@ -436,15 +690,20 @@ function NoResultsState({ filter }: { filter: BetFilter }) {
     pending: 'No pending bets',
     won: 'No winning bets yet',
     lost: 'No lost bets — nice!',
+    cash_out: 'No cashed out bets',
   };
 
   return (
-    <div className="flex flex-col items-center justify-center py-12 text-center">
+    <motion.div
+      initial={{ opacity: 0, scale: 0.95 }}
+      animate={{ opacity: 1, scale: 1 }}
+      className="flex flex-col items-center justify-center py-12 text-center"
+    >
       <div className="w-14 h-14 rounded-full bg-[#1E293B] flex items-center justify-center mb-3">
         <Filter className="w-5 h-5 text-[#64748B]" />
       </div>
       <p className="text-sm text-[#94A3B8]">{messages[filter]}</p>
-    </div>
+    </motion.div>
   );
 }
 
@@ -457,6 +716,7 @@ export default function MyBetsTab() {
   const loadBets = useBettingStore((s) => s.loadBets);
   const openLogin = useUIStore((s) => s.openLogin);
   const [activeFilter, setActiveFilter] = useState<BetFilter>('all');
+  const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>([]);
 
   const loadTopUpRequests = useCallback(() => {
@@ -473,20 +733,31 @@ export default function MyBetsTab() {
     loadTopUpRequests(); // eslint-disable-line react-hooks/set-state-in-effect
   }, [loadTopUpRequests]);
 
-  // Filter bets
+  // Filter and sort bets
   const filteredBets = useMemo(() => {
-    if (activeFilter === 'all') return betHistory;
-    if (activeFilter === 'pending') return betHistory.filter((b) => b.status === 'pending');
-    if (activeFilter === 'won') return betHistory.filter((b) => b.status === 'won' || b.status === 'cash_out');
-    if (activeFilter === 'lost') return betHistory.filter((b) => b.status === 'lost');
-    return betHistory;
-  }, [betHistory, activeFilter]);
+    let filtered: StoredBet[];
+    if (activeFilter === 'all') filtered = [...betHistory];
+    else if (activeFilter === 'pending') filtered = betHistory.filter((b) => b.status === 'pending');
+    else if (activeFilter === 'won') filtered = betHistory.filter((b) => b.status === 'won' || b.status === 'cash_out');
+    else if (activeFilter === 'lost') filtered = betHistory.filter((b) => b.status === 'lost');
+    else if (activeFilter === 'cash_out') filtered = betHistory.filter((b) => b.status === 'cash_out');
+    else filtered = [...betHistory];
+
+    // Sort
+    if (sortMode === 'highest_stake') {
+      filtered.sort((a, b) => b.totalStake - a.totalStake);
+    }
+    // 'newest' is already sorted from the store
+
+    return filtered;
+  }, [betHistory, activeFilter, sortMode]);
 
   const filterCounts = useMemo(() => ({
     all: betHistory.length,
     pending: betHistory.filter((b) => b.status === 'pending').length,
-    won: betHistory.filter((b) => b.status === 'won' || b.status === 'cash_out').length,
+    won: betHistory.filter((b) => b.status === 'won').length,
     lost: betHistory.filter((b) => b.status === 'lost').length,
+    cash_out: betHistory.filter((b) => b.status === 'cash_out').length,
   }), [betHistory]);
 
   // ── Not Authenticated ──
@@ -538,7 +809,7 @@ export default function MyBetsTab() {
           )}
         </div>
         <button
-          onClick={loadBets}
+          onClick={() => { loadBets(); useUserStore.getState().refreshBetStats(); }}
           className="btn-press flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
@@ -546,33 +817,46 @@ export default function MyBetsTab() {
         </button>
       </div>
 
-      {/* Statistics Summary Bar */}
-      {betHistory.length > 0 && <StatisticsSummaryBar bets={betHistory} />}
+      {/* Statistics Dashboard */}
+      <StatsDashboard bets={betHistory} />
 
-      {/* Filter Bar */}
+      {/* Filter Bar + Sort Toggle */}
       {betHistory.length > 0 && (
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {FILTER_OPTIONS.map((opt) => (
-            <button
-              key={opt.value}
-              onClick={() => setActiveFilter(opt.value)}
-              className={`btn-press flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium
-                         whitespace-nowrap transition-all cursor-pointer shrink-0 ${
-                           activeFilter === opt.value
-                             ? 'bg-[#1C6FBF] text-white'
-                             : 'bg-white/5 text-[#94A3B8] hover:text-white hover:bg-white/10'
-                         }`}
-            >
-              {opt.label}
-              {filterCounts[opt.value] > 0 && (
-                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                  activeFilter === opt.value ? 'bg-white/20' : 'bg-[#334155]'
-                }`}>
-                  {filterCounts[opt.value]}
-                </span>
-              )}
-            </button>
-          ))}
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar flex-1">
+            {FILTER_OPTIONS.map((opt) => (
+              <button
+                key={opt.value}
+                onClick={() => setActiveFilter(opt.value)}
+                className={`btn-press flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium
+                           whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                             activeFilter === opt.value
+                               ? 'bg-[#1C6FBF] text-white'
+                               : 'bg-white/5 text-[#94A3B8] hover:text-white hover:bg-white/10'
+                           }`}
+              >
+                {opt.label}
+                {filterCounts[opt.value] > 0 && (
+                  <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                    activeFilter === opt.value ? 'bg-white/20' : 'bg-[#334155]'
+                  }`}>
+                    {filterCounts[opt.value]}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+
+          {/* Sort Toggle */}
+          <button
+            onClick={() => setSortMode(sortMode === 'newest' ? 'highest_stake' : 'newest')}
+            className="btn-press flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium
+                       whitespace-nowrap bg-white/5 text-[#94A3B8] hover:text-white hover:bg-white/10
+                       transition-all cursor-pointer shrink-0 border border-white/5"
+          >
+            <ArrowUpDown className="w-3 h-3" />
+            {sortMode === 'newest' ? 'Newest' : 'Top Stake'}
+          </button>
         </div>
       )}
 

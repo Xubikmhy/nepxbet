@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History } from 'lucide-react';
+import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import { useUIStore } from '@/store/useUIStore';
 import type { CasinoGame } from '@/types';
@@ -450,6 +450,78 @@ function RecentlyPlayedSection({ onPlay }: { onPlay: (game: CasinoGame) => void 
   );
 }
 
+// ─── Lucky Wheel Banner Card ──────────────────────────────────────────────
+
+function LuckyWheelBanner({ onPlay }: { onPlay: () => void }) {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: -8, scale: 0.97 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      transition={{ duration: 0.4, delay: 0.15 }}
+      onClick={onPlay}
+      className="relative overflow-hidden rounded-xl cursor-pointer group"
+      whileTap={{ scale: 0.98 }}
+    >
+      {/* Gold gradient background */}
+      <div className="absolute inset-0 bg-gradient-to-r from-[#FFB800] via-[#FF9500] to-[#FFB800]" />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
+
+      {/* Animated shimmer */}
+      <div className="absolute inset-0 overflow-hidden">
+        <motion.div
+          animate={{ x: ['-100%', '200%'] }}
+          transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}
+          className="absolute inset-y-0 w-1/2 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+        />
+      </div>
+
+      {/* Pulsing glow */}
+      <div className="absolute -inset-1 rounded-xl opacity-30 group-hover:opacity-50 transition-opacity">
+        <div className="absolute inset-0 rounded-xl bg-[#FFB800] blur-lg" />
+      </div>
+
+      <div className="relative flex items-center justify-between px-4 py-3.5 sm:py-4">
+        <div className="flex items-center gap-3">
+          {/* Wheel icon */}
+          <motion.div
+            animate={{ rotate: [0, 360] }}
+            transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
+            className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-black/20 backdrop-blur-sm flex items-center justify-center border-2 border-black/10 shrink-0"
+          >
+            <span className="text-2xl sm:text-3xl">🎰</span>
+          </motion.div>
+
+          <div>
+            <h3 className="text-base sm:text-lg font-black text-black leading-tight">LUCKY WHEEL</h3>
+            <p className="text-[10px] sm:text-xs text-black/60 font-medium mt-0.5">
+              Spin to win up to <span className="font-bold text-black/80">₹10,000!</span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col items-end gap-1.5 shrink-0">
+          <div className="text-right">
+            <p className="text-[9px] sm:text-[10px] font-semibold text-black/50 uppercase tracking-wider">
+              Jackpot
+            </p>
+            <motion.p
+              animate={{ scale: [1, 1.03, 1] }}
+              transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+              className="text-xl sm:text-2xl font-black text-black tabular-nums leading-tight"
+            >
+              ₹10,000
+            </motion.p>
+          </div>
+          <div className="flex items-center gap-1 bg-black text-[#FFB800] px-3 py-1 rounded-full group-hover:bg-black/80 transition-colors">
+            <span className="text-[10px] sm:text-xs font-bold">Play Now</span>
+            <ChevronRight className="w-3 h-3" />
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── Casino Tab Component ───────────────────────────────────────────────────
 
 export default function CasinoTab() {
@@ -513,6 +585,9 @@ export default function CasinoTab() {
 
       {/* Jackpot Banner */}
       <JackpotBanner />
+
+      {/* Lucky Wheel Banner */}
+      <LuckyWheelBanner onPlay={() => openCasinoGame('lucky-wheel')} />
 
       {/* Search Input */}
       <div className="relative">

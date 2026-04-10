@@ -27,6 +27,11 @@ import {
   Gamepad2,
   Flame,
   DollarSign,
+  Gift,
+  Users,
+  Copy,
+  Check,
+  UserPlus,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import ClientTime from '@/components/ui/ClientTime';
@@ -39,8 +44,10 @@ import {
   getCasinoHistory,
   getCasinoStats,
   getCurrentSession,
+  getReferralStats,
   type CasinoGameResult,
   type CasinoStats,
+  type ReferralStats,
 } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
@@ -123,6 +130,7 @@ export default function AccountSheet() {
   const closeAccountSheet = useUIStore((s) => s.closeAccountSheet);
   const openDepositModal = useUIStore((s) => s.openDepositModal);
   const openWithdrawModal = useUIStore((s) => s.openWithdrawModal);
+  const openReferralModal = useUIStore((s) => s.openReferralModal);
   const addToast = useUIStore((s) => s.addToast);
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const isSimulatingLive = useUIStore((s) => s.isSimulatingLive);
@@ -235,6 +243,12 @@ export default function AccountSheet() {
     return { totalBets, totalWagered, totalWon, winRate, casinoGames, biggestWin };
   }, [userId, isAccountSheetOpen]);
 
+  // Referral stats from localStorage
+  const referralStats = useMemo<ReferralStats>(() => {
+    if (!userId) return { code: '', totalReferrals: 0, totalEarned: 0, activeReferrals: 0 };
+    return getReferralStats(userId);
+  }, [userId, isAccountSheetOpen]);
+
   // Casino history data (derived from localStorage, re-compute when sheet opens)
   const casinoStats = useMemo<CasinoStats | null>(() => {
     if (!userId) return null;
@@ -279,6 +293,11 @@ export default function AccountSheet() {
     closeAccountSheet();
     setTimeout(() => setActiveTab('my-bets'), 200);
   }, [closeAccountSheet, setActiveTab]);
+
+  const handleOpenReferral = useCallback(() => {
+    closeAccountSheet();
+    setTimeout(openReferralModal, 200);
+  }, [closeAccountSheet, openReferralModal]);
 
   const handleLogout = useCallback(() => {
     closeAccountSheet();
@@ -522,6 +541,67 @@ export default function AccountSheet() {
                         {stats.biggestWin > 0 ? formatCompact(stats.biggestWin) : '—'}
                       </p>
                     </div>
+                  </div>
+                </div>
+              </motion.section>
+
+              {/* ─── 3b. Referral Program ────────────────────────────── */}
+              <motion.section variants={staggerItem}>
+                <div className="flex items-center gap-2 mb-3">
+                  <Gift className="h-4 w-4" style={{ color: '#FFB800' }} />
+                  <p className="text-sm font-semibold" style={{ color: '#FFB800' }}>Referral Program</p>
+                </div>
+
+                <div
+                  className="rounded-xl p-4 relative overflow-hidden"
+                  style={{
+                    background: 'linear-gradient(135deg, rgba(255,184,0,0.08) 0%, rgba(255,184,0,0.02) 100%)',
+                    border: '1px solid rgba(255,184,0,0.15)',
+                  }}
+                >
+                  {/* Decorative glow */}
+                  <div
+                    className="absolute top-0 right-0 w-20 h-20 rounded-full opacity-[0.06] pointer-events-none"
+                    style={{ background: '#FFB800', transform: 'translate(30%, -30%)' }}
+                  />
+
+                  <div className="relative z-10">
+                    {/* Referral code row */}
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-[10px] text-[#64748B]">Your Code</p>
+                        <p
+                          className="text-base font-bold tracking-wider uppercase"
+                          style={{ color: '#FFB800' }}
+                        >
+                          {referralStats.code || '---'}
+                        </p>
+                      </div>
+                      <div className="flex gap-3 text-center">
+                        <div>
+                          <p className="text-[10px] text-[#64748B]">Friends</p>
+                          <p className="text-sm font-bold text-white tabular-nums">{referralStats.totalReferrals}</p>
+                        </div>
+                        <div className="w-px bg-white/10" />
+                        <div>
+                          <p className="text-[10px] text-[#64748B]">Earned</p>
+                          <p className="text-sm font-bold text-green-400 tabular-nums">{formatCurrency(referralStats.totalEarned)}</p>
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Invite button */}
+                    <button
+                      onClick={handleOpenReferral}
+                      className="w-full h-10 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold transition-all active:scale-[0.97]"
+                      style={{
+                        background: 'linear-gradient(135deg, #FFB800 0%, #E5A600 100%)',
+                        color: '#0F172A',
+                      }}
+                    >
+                      <UserPlus className="h-4 w-4" />
+                      Invite Friends — Earn ₹50/Referral
+                    </button>
                   </div>
                 </div>
               </motion.section>

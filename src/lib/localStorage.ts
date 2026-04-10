@@ -8,6 +8,7 @@ const KEYS = {
   BETS: 'nepxbet_bets',
   TOPUP_REQUESTS: 'nepxbet_topup_requests',
   CASINO_HISTORY: 'nepxbet_casino_history',
+  REFERRALS: 'nepxbet_referrals',
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -23,6 +24,9 @@ export interface StoredUser {
   currency: string;
   role: UserRole;
   parentId?: string; // agentId for players, undefined for agents/superadmin
+  referralCode: string;
+  referredBy: string | null;
+  referralEarnings: number;
   createdAt: string;
 }
 
@@ -62,6 +66,23 @@ export interface BetStats {
   lost: number;
   totalStaked: number;
   totalWon: number;
+}
+
+export interface ReferralRecord {
+  id: string;
+  referrerId: string;
+  referredUserId: string;
+  referredUsername: string;
+  referralCode: string;
+  bonusAmount: number;
+  earnedAt: string;
+}
+
+export interface ReferralStats {
+  code: string;
+  totalReferrals: number;
+  totalEarned: number;
+  activeReferrals: number;
 }
 
 export interface TopUpRequest {
@@ -112,6 +133,9 @@ const DEMO_ACCOUNTS: StoredUser[] = [
     balance: 10000000, // ∞ effectively
     currency: 'INR',
     role: 'SUPERADMIN',
+    referralCode: 'mast7291',
+    referredBy: null,
+    referralEarnings: 0,
     createdAt: new Date().toISOString(),
   },
   {
@@ -122,6 +146,9 @@ const DEMO_ACCOUNTS: StoredUser[] = [
     balance: 50000, // Agent starting balance to fund players
     currency: 'INR',
     role: 'AGENT',
+    referralCode: 'nepa4832',
+    referredBy: null,
+    referralEarnings: 0,
     createdAt: new Date().toISOString(),
   },
   {
@@ -133,6 +160,9 @@ const DEMO_ACCOUNTS: StoredUser[] = [
     currency: 'INR',
     role: 'PLAYER',
     parentId: 'demo-agent-001', // linked to nepal_agent01
+    referralCode: 'saga1234',
+    referredBy: null,
+    referralEarnings: 0,
     createdAt: new Date().toISOString(),
   },
 ];
@@ -140,12 +170,28 @@ const DEMO_ACCOUNTS: StoredUser[] = [
 function seedDemoAccounts(): void {
   const users = getUsers();
 
-  // Seed demo accounts — update balances if they already exist
+  // Migrate existing users with new referral fields (backward compat)
+  for (let i = 0; i < users.length; i++) {
+    if (!users[i].referralCode) {
+      users[i].referralCode = generateReferralCode(users[i].username);
+    }
+    if (users[i].referredBy === undefined) {
+      users[i].referredBy = null;
+    }
+    if (users[i].referralEarnings === undefined) {
+      users[i].referralEarnings = 0;
+    }
+  }
+
+  // Seed demo accounts — update balances & referral codes if they already exist
   for (const demo of DEMO_ACCOUNTS) {
     const idx = users.findIndex((u) => u.username === demo.username);
     if (idx >= 0) {
-      // Update existing demo account balance
+      // Update existing demo account
       users[idx].balance = demo.balance;
+      users[idx].referralCode = demo.referralCode;
+      users[idx].referredBy = demo.referredBy;
+      users[idx].referralEarnings = demo.referralEarnings;
     } else {
       users.push(demo);
     }
@@ -165,12 +211,21 @@ export function getUsers(): StoredUser[] {
   return getItem<StoredUser[]>(KEYS.USERS_DB, []);
 }
 
-export function createUser(user: Omit<StoredUser, 'id' | 'createdAt' | 'balance'>): StoredUser {
+function generateReferralCode(username: string): string {
+  const prefix = username.toLowerCase().slice(0, 4).replace(/[^a-z0-9]/g, '');
+  const suffix = Math.floor(1000 + Math.random() * 9000).toString();
+  return `${prefix}${suffix}`;
+}
+
+export function createUser(user: Omit<StoredUser, 'id' | 'createdAt' | 'balance' | 'referralCode' | 'referredBy' | 'referralEarnings'>): StoredUser {
   const users = getUsers();
   const newUser: StoredUser = {
     ...user,
     id: `user-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     balance: 1000, // Starting balance
+    referralCode: generateReferralCode(user.username),
+    referredBy: null,
+    referralEarnings: 0,
     createdAt: new Date().toISOString(),
   };
   users.push(newUser);
@@ -410,6 +465,9 @@ export function setCurrentSession(user: StoredUser): void {
     currency: user.currency,
     role: user.role,
     parentId: user.parentId,
+    referralCode: user.referralCode,
+    referredBy: user.referredBy,
+    referralEarnings: user.referralEarnings,
     createdAt: user.createdAt,
     password: user.password, // needed for lookup
   });
@@ -422,6 +480,101 @@ export function getCurrentSession(): StoredUser | null {
 export function clearCurrentSession(): void {
   if (typeof window === 'undefined') return;
   localStorage.removeItem(KEYS.CURRENT_USER);
+}
+
+// ─── Referral System ─────────────────────────────────────────────────────────
+
+const REFERRAL_BONUS = 50; // ₹50 per successful referral
+
+export function getReferralRecords(): ReferralRecord[] {
+  return getItem<ReferralRecord[]>(KEYS.REFERRALS, []);
+}
+
+export function getReferralStats(userId: string): ReferralStats {
+  const users = getUsers();
+  const user = users.find((u) => u.id === userId);
+  const referrals = getReferralRecords().filter((r) => r.referrerId === userId);
+  const activeReferrals = referrals.filter((r) => {
+    const referredUser = users.find((u) => u.id === r.referredUserId);
+    return referredUser && referredUser.balance > 0;
+  });
+
+  return {
+    code: user?.referralCode || '',
+    totalReferrals: referrals.length,
+    totalEarned: referrals.reduce((sum, r) => sum + r.bonusAmount, 0),
+    activeReferrals: activeReferrals.length,
+  };
+}
+
+export function processReferral(newUserId: string, referralCode: string): { success: boolean; message: string } {
+  if (!referralCode.trim()) {
+    return { success: false, message: '' };
+  }
+
+  const users = getUsers();
+  const newUser = users.find((u) => u.id === newUserId);
+  if (!newUser) {
+    return { success: false, message: 'User not found' };
+  }
+
+  // Prevent self-referral
+  if (newUser.referralCode === referralCode.trim()) {
+    return { success: false, message: 'Cannot use your own referral code' };
+  }
+
+  // Already referred
+  if (newUser.referredBy) {
+    return { success: false, message: 'Already used a referral code' };
+  }
+
+  // Find referrer by code
+  const referrerIdx = users.findIndex((u) => u.referralCode === referralCode.trim());
+  if (referrerIdx === -1) {
+    return { success: false, message: 'Invalid referral code' };
+  }
+
+  const referrer = users[referrerIdx];
+
+  // Update new user — set referredBy
+  const newUsers = [...users];
+  newUsers[newUsers.findIndex((u) => u.id === newUserId)] = {
+    ...newUser,
+    referredBy: referrer.id,
+  };
+
+  // Credit referrer
+  const newReferrerBalance = referrer.balance + REFERRAL_BONUS;
+  newUsers[referrerIdx] = {
+    ...referrer,
+    balance: newReferrerBalance,
+    referralEarnings: (referrer.referralEarnings || 0) + REFERRAL_BONUS,
+  };
+
+  setItem(KEYS.USERS_DB, newUsers);
+
+  // Create referral record
+  const allReferrals = getReferralRecords();
+  const record: ReferralRecord = {
+    id: `ref-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    referrerId: referrer.id,
+    referredUserId: newUser.id,
+    referredUsername: newUser.username,
+    referralCode,
+    bonusAmount: REFERRAL_BONUS,
+    earnedAt: new Date().toISOString(),
+  };
+  allReferrals.push(record);
+  setItem(KEYS.REFERRALS, allReferrals);
+
+  return { success: true, message: `Referral bonus of ₹${REFERRAL_BONUS} credited!` };
+}
+
+export function getRecentReferrals(userId: string, limit = 10): ReferralRecord[] {
+  return getReferralRecords()
+    .filter((r) => r.referrerId === userId)
+    .sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime())
+    .slice(0, limit);
 }
 
 // ─── Transactions ───────────────────────────────────────────────────────────
@@ -503,7 +656,7 @@ export interface CasinoGameResult {
   id: string;
   userId: string;
   username: string;
-  game: 'crash' | 'dice' | 'mines' | 'plinko';
+  game: 'crash' | 'dice' | 'mines' | 'plinko' | 'lucky-wheel';
   bet: number;
   multiplier: number;
   payout: number;

@@ -12,7 +12,7 @@ export interface Toast {
 
 // ─── UI Store State ───────────────────────────────────────────────────────────
 
-type CasinoGameType = 'crash' | 'dice' | 'mines' | 'plinko' | null;
+type CasinoGameType = 'crash' | 'dice' | 'mines' | 'plinko' | 'lucky-wheel' | null;
 
 interface UIState {
   activeTab: ActiveTab;
@@ -27,6 +27,7 @@ interface UIState {
   isAccountSheetOpen: boolean;
   isNotificationOpen: boolean;
   isTopUpRequestOpen: boolean;
+  isReferralModalOpen: boolean;
   selectedMatchId: string | null;
   toasts: Toast[];
   isSimulatingLive: boolean;
@@ -61,6 +62,8 @@ interface UIActions {
   closeNotifications: () => void;
   openTopUpRequest: () => void;
   closeTopUpRequest: () => void;
+  openReferralModal: () => void;
+  closeReferralModal: () => void;
   openMatchDetail: (matchId: string) => void;
   closeMatchDetail: () => void;
   addToast: (toast: Omit<Toast, 'id'>) => void;
@@ -87,6 +90,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isAccountSheetOpen: false,
   isNotificationOpen: false,
   isTopUpRequestOpen: false,
+  isReferralModalOpen: false,
   selectedMatchId: null,
   toasts: [],
   isSimulatingLive: false,
@@ -129,6 +133,9 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   openTopUpRequest: () => set({ isTopUpRequestOpen: true }),
   closeTopUpRequest: () => set({ isTopUpRequestOpen: false }),
+
+  openReferralModal: () => set({ isReferralModalOpen: true }),
+  closeReferralModal: () => set({ isReferralModalOpen: false }),
 
   openMatchDetail: (matchId) => set({ selectedMatchId: matchId }),
   closeMatchDetail: () => set({ selectedMatchId: null }),

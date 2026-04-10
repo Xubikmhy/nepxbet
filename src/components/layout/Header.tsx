@@ -1,13 +1,13 @@
 'use client';
 
-import { Search, LogIn, Wallet, User, Bell, Plus } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell, Plus, Gift } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
 
 export default function Header() {
   const { isAuthenticated, balance, role } = useUserStore();
-  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications } = useUIStore();
+  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications, openReferralModal } = useUIStore();
 
   return (
     <header
@@ -48,6 +48,14 @@ export default function Header() {
       <div className="flex items-center gap-2 shrink-0">
         {isAuthenticated ? (
           <>
+            {/* Referral Button */}
+            <button
+              onClick={openReferralModal}
+              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#FFB800]/15 hover:bg-[#FFB800]/25 transition-colors duration-150 cursor-pointer btn-press"
+              aria-label="Open referral program"
+            >
+              <Gift className="w-4 h-4" style={{ color: '#FFB800' }} />
+            </button>
             {/* Notification Bell */}
             <button
               onClick={openNotifications}

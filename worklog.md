@@ -2180,3 +2180,158 @@ Stage Summary:
   1. Wallet Chain: SuperAdmin top-up → Agent balance ✓
   2. Proof Loop: Player upload screenshot → Agent verify & approve → Player balance ✓
   3. Casino Sink: Player plays Crash → Agent sees loss stats ✓
+---
+Task ID: 2-a
+Agent: Footer Builder
+Task: Build professional footer component
+
+Work Log:
+- Created src/components/layout/Footer.tsx with responsive dark design
+- Integrated into AppShell.tsx between main and BottomNav
+
+Stage Summary:
+- Footer shows social proof stats (50K+ Active Players, 1M+ Bets, 24/7 Support)
+- Quick links row: Responsible Gaming, Terms, Privacy Policy, FAQ, About Us, Contact with hover effects
+- Payment methods row: UPI, Bank Transfer, Crypto, IMPS, Paytm with Lucide icons
+- Copyright line with responsible gambling message
+- Animated gradient top border using Framer Motion (gold → blue → transparent, infinite loop)
+- Dark theme palette: bg-[#0B1120], text in slate grays, gold accent #FFB800 for hover states
+- Mobile-first compact design with proper paddingBottom to account for fixed BottomNav
+- ESLint passed with zero errors
+- AppShell updated to include Footer above BottomNav
+
+---
+Task ID: enhanced-mybets-dashboard
+Agent: fullstack-developer
+Task: Enhance MyBetsTab with statistics dashboard and improved UI
+
+### Summary
+Enhanced the My Bets tab with a 4-card statistics dashboard, improved filter/sort controls, redesigned bet cards with sport emojis and expandable details, and a richer empty state with CTA navigation.
+
+### Files Modified
+
+1. **`src/components/tabs/MyBetsTab.tsx`** — Complete rewrite (~530 lines)
+
+**Statistics Dashboard (StatsDashboard component):**
+- 4 stat cards in responsive grid (2-col mobile, 4-col desktop):
+  - **Total Bets** — Trophy icon, blue accent, shows total bet count
+  - **Win Rate** — Target icon, green/red color based on >=50% threshold, shows settled count subtitle
+  - **Profit / Loss** — TrendingUp/TrendingDown icon, green for profit, red for loss, INR formatted with +/- prefix
+  - **Average Odds** — BarChart3 icon, gold accent, shows calculated average from bet history
+- Each card: rounded-xl with subtle gradient overlay, icon in colored background, animated staggered entry via Framer Motion
+- Computed from both useUserStore.betStats and betHistory array for real-time accuracy
+- Shows "--" when no data exists
+
+**Filter/Sort Controls:**
+- Added "Cash Out" filter option to filter bar (was missing before)
+- Added sort toggle button (ArrowUpDown icon): "Newest" / "Top Stake" modes
+- Sort mode stored in local state, applied via useMemo on filtered bets
+- Filter counts include cash_out separately from won
+- BetFilter type extended: 'all' | 'pending' | 'won' | 'lost' | 'cash_out'
+
+**Improved Bet Cards:**
+- Sport emoji detection: getSportEmoji() helper maps match name substrings to sport emojis with fallback
+- Each selection row shows sport emoji next to match name
+- Prominent result badges: Animated spring-in badges for WON, LOST, CASHED OUT with status-colored pill styles
+- "View Details" expandable section: For settled bets, shows detailed breakdown panel with all selections, markets, outcomes, odds
+- Refresh button also calls refreshBetStats() to keep stats in sync
+- Cash-out handler also refreshes bet stats after transaction
+
+**Enhanced Empty State:**
+- Multi-icon floating illustration with bobbing animations
+- Pulsing outer ring animations with staggered delays
+- Descriptive messaging and "Browse Sports" CTA button that navigates to Sports tab
+- Framer Motion whileHover/whileTap on CTA button
+
+### Notes
+- ESLint: 0 new errors (1 pre-existing in ReferralModal.tsx, unrelated)
+- Dev server compiles successfully
+- All existing functionality preserved: auth guard, bet loading, cash out, share bet, top-up requests
+- Colors follow dark theme palette: bg-[#0F172A], bg-[#1E293B], primary #1C6FBF, gold #FFB800
+
+---
+
+## Referral System Implementation
+
+### Date: $(date -u +"%Y-%m-%d %H:%M UTC")
+
+### Files Modified:
+- **src/lib/localStorage.ts** — Added referral fields to `StoredUser` interface (`referralCode`, `referredBy`, `referralEarnings`), added `ReferralRecord` and `ReferralStats` types, added `REFERRALS` storage key. Implemented `generateReferralCode()` (first 4 chars of username + random 4-digit number). Updated `createUser()` to auto-generate referral codes. Added referral functions: `getReferralRecords()`, `getReferralStats()`, `processReferral()`, `getRecentReferrals()`. Seeded demo accounts with static referral codes. Updated `seedDemoAccounts()` to migrate existing users with new fields. Updated `setCurrentSession()` to persist referral fields.
+
+- **src/store/useUIStore.ts** — Added `isReferralModalOpen` state, `openReferralModal()` and `closeReferralModal()` actions.
+
+- **src/components/wallet/ReferralModal.tsx** (NEW) — Bottom-sheet modal with gold accent theme. Shows referral code with copy button, referral link with copy button, share button (uses Web Share API with clipboard fallback). Displays stats grid (Total Referrals, Active Referrals, Total Earned). Includes "How It Works" 3-step guide. Shows recent referrals list with relative timestamps and bonus amounts. Uses staggered Framer Motion animations consistent with existing modal patterns.
+
+- **src/components/account/AccountSheet.tsx** — Added "Referral Program" section between Statistics and Settings with gold accent gradient card. Shows referral code, total referrals count, and total earnings. Includes "Invite Friends — Earn ₹50/Referral" button that opens the ReferralModal.
+
+- **src/components/layout/Header.tsx** — Added Gift icon button (gold accent) next to notification bell for logged-in users. Opens the ReferralModal on click.
+
+- **src/app/page.tsx** — Added `<ReferralModal />` to global modals section.
+
+### Key Design Decisions:
+- ₹50 referral bonus per successful referral (configurable via `REFERRAL_BONUS` constant)
+- Backward-compatible migration: existing users automatically get referral codes on seed
+- Stats computed via `useMemo` (not setState in useEffect) to satisfy ESLint rules
+- All referral data stored in localStorage (consistent with app architecture)
+- Gold (#FFB800) accent color used for all referral UI elements
+
+---
+Task ID: 6
+Agent: fullstack-developer
+Task: Build Lucky Wheel / Jackpot Mini-Game for Casino Tab
+
+### Summary
+Built a fully functional Lucky Wheel (spin-the-wheel) casino mini-game with 8 colored segments, weighted probability RNG, CSS rotation animation, confetti effects for wins, spin history tracking, and a prominent gold-gradient banner card in the Casino tab.
+
+### Files Created
+
+1. **`src/components/casino/LuckyWheel.tsx`** — Complete Lucky Wheel game component (~670 lines)
+   - **8 wheel segments** with conic-gradient background:
+     - 🎁 ₹100 (10%, green #22C55E)
+     - 💎 ₹250 (10%, cyan #06B6D4)
+     - 🎰 ₹500 (8%, gold #EAB308)
+     - 💰 ₹1,000 (5%, emerald #10B981)
+     - 💀 ₹2,000 (3%, blue #1C6FBF)
+     - 🏆 ₹5,000 (2%, purple #A855F7)
+     - 🚀 ₹10,000 (1%, red #EF4444)
+     - ❌ BET LOST (61%, dark gray #4B5563)
+   - **Weighted RNG**: `pickResult()` uses 0-99 random range mapped to weighted thresholds
+   - **CSS rotation animation**: 4.5s cubic-bezier deceleration via CSS transition on transform
+   - **Accumulative rotation**: `calculateNewRotation()` accounts for previous spins, adds 5-7 full rotations + random offset within target segment
+   - **Static pointer**: Gold triangle at top of wheel, wheel rotates underneath
+   - **Visual elements**: 24 LED dots around rim, segment dividers, center hub with Zap icon, rotating conic-gradient glow ring
+   - **Confetti component**: 50 Framer Motion particles with randomized colors, delays, shapes on win
+   - **Result overlay**: Gold gradient card with confetti for wins; dark card with 😔 for losses; auto-dismiss after 3.5s
+   - **Spin button**: Animated pulsing gold gradient with shimmer, disabled states, "Spinning..." / "Get ready..." states
+   - **Cost**: ₹50 per spin (deducted immediately, winnings credited after animation)
+   - **History**: Last 10 spins shown as scrollable chips (gold for wins, gray for losses)
+   - **Authentication gate**: Login prompt when not authenticated
+   - **Results logged**: via `addCasinoGameResult` with `game: 'lucky-wheel'`
+   - **Balance updates**: via `useUserStore.updateBalance` with ref-based stale-closure prevention
+   - **Toast notifications**: success for wins, error for losses
+
+### Files Modified
+
+2. **`src/lib/localStorage.ts`** — Added 'lucky-wheel' to CasinoGameResult game union type
+   - `game: 'crash' | 'dice' | 'mines' | 'plinko' | 'lucky-wheel'`
+
+3. **`src/store/useUIStore.ts`** — Added 'lucky-wheel' to CasinoGameType union type
+   - `type CasinoGameType = 'crash' | 'dice' | 'mines' | 'plinko' | 'lucky-wheel' | null`
+
+4. **`src/components/casino/CasinoGameOverlay.tsx`** — Registered LuckyWheel in game switch
+   - Added `import LuckyWheel from '@/components/casino/LuckyWheel'`
+   - Added `{activeGame === 'lucky-wheel' && <LuckyWheel />}`
+
+5. **`src/components/tabs/CasinoTab.tsx`** — Added Lucky Wheel banner card
+   - **LuckyWheelBanner component**: Gold gradient card with spinning 🎰 icon, "LUCKY WHEEL" title, ₹10,000 jackpot display, "Play Now →" button
+   - Animated shimmer effect and pulsing glow on hover
+   - Positioned between JackpotBanner and Search Input
+   - `onPlay` calls `openCasinoGame('lucky-wheel')`
+
+### Notes
+- ESLint passes cleanly with zero errors
+- Dev server compiles successfully (GET / 200)
+- Follows same pattern as CrashGame.tsx (header, main game area, controls)
+- No indigo/blue colors used; dark theme palette throughout
+- Responsive wheel size: 260px on mobile, 320px on desktop
+- CSS transitions used for wheel spin (not Framer Motion) for smooth GPU-accelerated rotation
