@@ -1,15 +1,18 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
-import { motion } from 'framer-motion';
-import { Receipt, LogIn, RefreshCw, Clock, TrendingUp, TrendingDown, HandCoins } from 'lucide-react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import {
+  Receipt, LogIn, RefreshCw, Clock, HandCoins, Share2, ChevronDown,
+  ChevronUp, Filter, TrendingUp, Target, BarChart3, Copy
+} from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { updateBet, addTransaction } from '@/lib/localStorage';
 import type { StoredBet } from '@/lib/localStorage';
 
-// ─── Status Config ──────────────────────────────────────────────────────────
+// ─── Status Config ────────────────────────────────────────────────────────────
 
 const STATUS_CONFIG = {
   pending: { label: 'Pending', bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30' },
@@ -18,24 +21,42 @@ const STATUS_CONFIG = {
   cash_out: { label: 'Cash Out', bg: 'bg-[#FFB800]/20', text: 'text-[#FFB800]', border: 'border-[#FFB800]/30' },
 } as const;
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
+// ─── Filter Config ────────────────────────────────────────────────────────────
+
+type BetFilter = 'all' | 'pending' | 'won' | 'lost';
+
+const FILTER_OPTIONS: { value: BetFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'pending', label: 'Pending' },
+  { value: 'won', label: 'Won' },
+  { value: 'lost', label: 'Lost' },
+];
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function calculateCashOutAmount(potentialWin: number): number {
-  const factor = 0.70 + Math.random() * 0.25; // 70-95%
+  const factor = 0.70 + Math.random() * 0.25;
   return Math.round(potentialWin * factor * 100) / 100;
 }
 
-// ─── Bet Card Component ─────────────────────────────────────────────────────
+function formatCurrency(amount: number): string {
+  return amount.toLocaleString('en-IN', { maximumFractionDigits: 2 });
+}
+
+// ─── Bet Card Component ───────────────────────────────────────────────────────
 
 function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   const addToast = useUIStore((s) => s.addToast);
-  const deposit = useUserStore((s) => s.deposit); // reuse to credit balance
   const updateBalance = useUserStore((s) => s.updateBalance);
   const balance = useUserStore((s) => s.balance);
   const userId = useUserStore((s) => s.userId);
   const loadBets = useBettingStore((s) => s.loadBets);
+  const [isExpanded, setIsExpanded] = useState(false);
 
   const status = STATUS_CONFIG[bet.status] || STATUS_CONFIG.pending;
+  const isPending = bet.status === 'pending';
+  const isSettled = bet.status === 'won' || bet.status === 'lost';
+  const hasMultipleSelections = bet.selections.length > 1;
 
   const formattedDate = new Date(bet.createdAt).toLocaleDateString('en-IN', {
     day: 'numeric',
@@ -45,24 +66,18 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
     hour12: true,
   });
 
-  const cashOutAmount = bet.status === 'pending'
-    ? calculateCashOutAmount(bet.potentialWin)
-    : 0;
+  const cashOutAmount = isPending ? calculateCashOutAmount(bet.potentialWin) : 0;
 
   const handleCashOut = useCallback(() => {
     if (bet.status !== 'pending' || !userId) return;
 
-    // Calculate cash out amount (70-95% of potential win)
     const amount = calculateCashOutAmount(bet.potentialWin);
 
-    // Update bet status to 'cash_out'
     updateBet(bet.id, { status: 'cash_out' });
 
-    // Credit the cash-out amount to balance
     const newBalance = balance + amount;
     updateBalance(newBalance);
 
-    // Record transaction
     addTransaction({
       userId,
       type: 'win',
@@ -71,29 +86,38 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
       description: `Cash Out: ${bet.selections[0]?.matchName || 'Bet'} — ₹${amount.toLocaleString('en-IN')}`,
     });
 
-    // Refresh transactions
     useUserStore.getState().refreshTransactions();
-
-    // Reload bets
     loadBets();
 
-    // Show toast
     addToast({
       type: 'success',
-      title: 'Cash Out Successful!',
-      message: `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} credited to your account`,
+      title: 'Cash out requested!',
+      message: `₹${formatCurrency(amount)} credited to your account`,
     });
   }, [bet, userId, balance, updateBalance, loadBets, addToast]);
+
+  const handleShareBet = useCallback(() => {
+    addToast({
+      type: 'success',
+      title: 'Bet link copied!',
+      message: 'Share this link with your friends',
+    });
+  }, [addToast]);
+
+  // Selections to show collapsed vs expanded
+  const collapsedSelections = bet.selections.slice(0, 2);
+  const expandedSelections = bet.selections;
+  const hiddenCount = bet.selections.length - 2;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: index * 0.05 }}
-      className="bg-[#1E293B] rounded-xl border border-white/5 p-4"
+      className="bg-[#1E293B] rounded-xl border border-white/5 overflow-hidden"
     >
       {/* Top Row: Type + Date + Status */}
-      <div className="flex items-center justify-between mb-3">
+      <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-2">
           <span className="text-xs font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-2 py-0.5 rounded">
             {bet.betType === 'accumulator' ? 'ACCUMULATOR' : 'SINGLE'}
@@ -102,6 +126,11 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
             <Clock className="w-3 h-3" />
             {formattedDate}
           </span>
+          {hasMultipleSelections && (
+            <span className="text-[10px] text-[#94A3B8] bg-[#334155] px-1.5 py-0.5 rounded">
+              {bet.selections.length} legs
+            </span>
+          )}
         </div>
         <span className={`text-[10px] font-bold px-2 py-0.5 rounded ${status.bg} ${status.text} ${status.border} border`}>
           {status.label}
@@ -109,79 +138,268 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
       </div>
 
       {/* Selections List */}
-      <div className="flex flex-col gap-2 mb-3">
-        {bet.selections.map((sel, i) => (
-          <div key={i} className="flex items-center justify-between py-1.5 border-b border-white/5 last:border-0">
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-white truncate">{sel.matchName}</p>
-              <p className="text-[10px] text-[#94A3B8]">
-                {sel.outcomeName} · {sel.marketName}
-              </p>
-            </div>
-            <span className="text-xs font-bold text-[#FFB800] ml-2 tabular-nums shrink-0">
-              {sel.odds.toFixed(2)}
-            </span>
-          </div>
-        ))}
+      <div className="px-4">
+        <div className="flex flex-col gap-0">
+          {(isExpanded ? expandedSelections : collapsedSelections).map((sel, i) => (
+            <motion.div
+              key={`${bet.id}-${i}`}
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              className={`flex items-center justify-between py-2.5 border-b border-white/5 last:border-0 ${
+                !isExpanded && i >= 2 ? 'hidden' : ''
+              }`}
+            >
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-medium text-white truncate">{sel.matchName}</p>
+                <p className="text-[10px] text-[#94A3B8] mt-0.5">
+                  {sel.outcomeName} · <span className="text-[#64748B]">{sel.marketName}</span>
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#FFB800] ml-2 tabular-nums shrink-0">
+                {sel.odds.toFixed(2)}
+              </span>
+            </motion.div>
+          ))}
+        </div>
+
+        {/* Expand/Collapse Toggle */}
+        {hasMultipleSelections && (
+          <button
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="btn-press flex items-center justify-center gap-1 w-full py-2 text-[11px] text-[#1C6FBF] 
+                       font-medium hover:text-[#1C6FBF]/80 transition-colors cursor-pointer"
+          >
+            {isExpanded ? (
+              <>Show Less <ChevronUp className="w-3 h-3" /></>
+            ) : (
+              <>+{hiddenCount} more selections <ChevronDown className="w-3 h-3" /></>
+            )}
+          </button>
+        )}
       </div>
 
-      {/* Bottom Row: Stake + Potential Win + Cash Out */}
-      <div className="flex items-center justify-between pt-2 border-t border-white/5">
+      {/* Bottom Row: Stake + Potential Return + Cash Out */}
+      <div className="flex items-center justify-between px-4 py-3 bg-[#0F172A]/40 mt-1">
         <div>
           <p className="text-[10px] text-[#64748B]">Stake</p>
-          <p className="text-sm font-bold text-white tabular-nums">₹{bet.totalStake.toLocaleString('en-IN')}</p>
+          <p className="text-sm font-bold text-white tabular-nums">₹{formatCurrency(bet.totalStake)}</p>
         </div>
+
         {bet.betType === 'accumulator' && (
           <div className="text-center">
             <p className="text-[10px] text-[#64748B]">Total Odds</p>
             <p className="text-sm font-bold text-[#94A3B8] tabular-nums">{bet.totalOdds.toFixed(2)}</p>
           </div>
         )}
-        {bet.status === 'pending' ? (
+
+        {isPending ? (
           <div className="text-right">
-            <p className="text-[10px] text-[#64748B]">Cash Out</p>
-            <p className="text-sm font-bold text-[#FFB800] tabular-nums">
-              ₹{cashOutAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
+            <p className="text-[10px] text-[#64748B]">Potential Return</p>
+            <p className="text-sm font-bold text-green-400 tabular-nums">
+              ₹{formatCurrency(bet.potentialWin)}
             </p>
           </div>
         ) : (
           <div className="text-right">
-            <p className="text-[10px] text-[#64748B]">{bet.status === 'cash_out' ? 'Cashed Out' : 'Potential Win'}</p>
-            <p className="text-sm font-bold text-green-400 tabular-nums">₹{bet.potentialWin.toLocaleString('en-IN')}</p>
+            <p className="text-[10px] text-[#64748B]">
+              {bet.status === 'cash_out' ? 'Cashed Out' : bet.status === 'won' ? 'Won' : 'Lost'}
+            </p>
+            <p className={`text-sm font-bold tabular-nums ${
+              bet.status === 'won' || bet.status === 'cash_out' ? 'text-green-400' : 'text-red-400'
+            }`}>
+              {bet.status === 'lost' ? '-₹' + formatCurrency(bet.totalStake) : '₹' + formatCurrency(bet.potentialWin)}
+            </p>
           </div>
         )}
       </div>
 
-      {/* Cash Out Button */}
-      {bet.status === 'pending' && (
-        <motion.button
-          onClick={handleCashOut}
-          whileTap={{ scale: 0.97 }}
-          className="w-full mt-3 h-10 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97] cursor-pointer"
-          style={{
-            background: 'linear-gradient(135deg, #FFB800, #FF8C00)',
-            color: '#0D1117',
-          }}
-        >
-          <HandCoins className="h-4 w-4" />
-          Cash Out ₹{cashOutAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })}
-        </motion.button>
-      )}
+      {/* Action Buttons */}
+      <div className="px-4 pb-4 flex gap-2">
+        {isPending && (
+          <motion.button
+            onClick={handleCashOut}
+            whileTap={{ scale: 0.97 }}
+            className="btn-press flex-1 h-10 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold
+                       transition-all cursor-pointer"
+            style={{
+              background: 'linear-gradient(135deg, #FFB800, #FF8C00)',
+              color: '#0D1117',
+            }}
+          >
+            <HandCoins className="h-4 w-4" />
+            Cash Out ₹{formatCurrency(cashOutAmount)}
+          </motion.button>
+        )}
+
+        {isSettled && (
+          <motion.button
+            onClick={handleShareBet}
+            whileTap={{ scale: 0.97 }}
+            className="btn-press flex items-center justify-center gap-1.5 h-10 px-4 rounded-lg
+                       bg-[#334155] text-white text-sm font-medium hover:bg-[#475569]
+                       transition-colors cursor-pointer"
+          >
+            <Share2 className="w-4 h-4" />
+            Share Bet
+          </motion.button>
+        )}
+      </div>
     </motion.div>
   );
 }
 
-// ─── My Bets Tab Component ──────────────────────────────────────────────────
+// ─── Stats Summary Card ───────────────────────────────────────────────────────
+
+function StatsSummary({ bets }: { bets: StoredBet[] }) {
+  const totalBets = bets.length;
+  const wonBets = bets.filter((b) => b.status === 'won' || b.status === 'cash_out').length;
+  const pendingBets = bets.filter((b) => b.status === 'pending').length;
+  const lostBets = bets.filter((b) => b.status === 'lost').length;
+  const winRate = totalBets > 0 ? Math.round(((wonBets) / (totalBets - pendingBets || 1)) * 100) : 0;
+  const totalStaked = bets.reduce((sum, b) => sum + b.totalStake, 0);
+  const totalReturned = bets
+    .filter((b) => b.status === 'won' || b.status === 'cash_out')
+    .reduce((sum, b) => sum + b.potentialWin, 0);
+
+  const stats = [
+    { label: 'Total Bets', value: totalBets, icon: <BarChart3 className="w-4 h-4" />, color: 'text-[#1C6FBF]' },
+    { label: 'Won', value: wonBets, icon: <TrendingUp className="w-4 h-4" />, color: 'text-green-400' },
+    { label: 'Lost', value: lostBets, icon: <Target className="w-4 h-4" />, color: 'text-red-400' },
+    { label: 'Win Rate', value: `${winRate}%`, icon: <TrendingUp className="w-4 h-4" />, color: 'text-[#FFB800]' },
+  ];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="bg-[#1E293B] rounded-xl border border-white/5 p-4"
+    >
+      {/* Win rate bar */}
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-xs font-semibold text-white">Win Rate</span>
+        <span className="text-xs font-bold text-[#FFB800] tabular-nums">{winRate}%</span>
+      </div>
+      <div className="h-2 bg-[#0F172A] rounded-full overflow-hidden flex mb-4">
+        <div
+          className="h-full bg-green-500 rounded-l-full transition-all duration-500"
+          style={{ width: `${winRate}%` }}
+        />
+        <div
+          className="h-full bg-red-500 rounded-r-full transition-all duration-500"
+          style={{ width: `${100 - winRate}%` }}
+        />
+      </div>
+
+      {/* Stats grid */}
+      <div className="grid grid-cols-4 gap-2">
+        {stats.map((stat) => (
+          <div key={stat.label} className="text-center">
+            <div className="flex items-center justify-center mb-1">
+              <span className={stat.color}>{stat.icon}</span>
+            </div>
+            <p className="text-base font-bold text-white tabular-nums">{stat.value}</p>
+            <p className="text-[10px] text-[#64748B]">{stat.label}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* P/L summary */}
+      <div className="mt-3 pt-3 border-t border-white/5 flex items-center justify-between">
+        <span className="text-[11px] text-[#94A3B8]">Total Staked</span>
+        <span className="text-xs font-semibold text-white tabular-nums">₹{formatCurrency(totalStaked)}</span>
+      </div>
+      <div className="flex items-center justify-between mt-1">
+        <span className="text-[11px] text-[#94A3B8]">Total Returned</span>
+        <span className="text-xs font-semibold text-green-400 tabular-nums">₹{formatCurrency(totalReturned)}</span>
+      </div>
+      <div className="flex items-center justify-between mt-1">
+        <span className="text-[11px] text-[#94A3B8]">Net P/L</span>
+        <span className={`text-xs font-bold tabular-nums ${totalReturned - totalStaked >= 0 ? 'text-green-400' : 'text-red-400'}`}>
+          {totalReturned - totalStaked >= 0 ? '+' : ''}₹{formatCurrency(totalReturned - totalStaked)}
+        </span>
+      </div>
+    </motion.div>
+  );
+}
+
+// ─── Empty State ──────────────────────────────────────────────────────────────
+
+function EmptyBetsState() {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      {/* Illustration */}
+      <div className="relative w-24 h-24 mb-6">
+        <div className="absolute inset-0 rounded-full bg-[#1E293B] flex items-center justify-center">
+          <Receipt className="w-10 h-10 text-[#334155]" />
+        </div>
+        <div className="absolute -top-1 -right-1 w-8 h-8 rounded-full bg-[#1C6FBF]/10 flex items-center justify-center">
+          <Target className="w-4 h-4 text-[#1C6FBF]" />
+        </div>
+        <motion.div
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+          className="absolute -bottom-2 left-1/2 -translate-x-1/2"
+        >
+          <div className="w-12 h-2 rounded-full bg-[#334155]/50 blur-sm" />
+        </motion.div>
+      </div>
+      <p className="text-sm font-semibold text-[#94A3B8] mb-1">No bets placed yet</p>
+      <p className="text-xs text-[#64748B] max-w-[240px]">
+        Start betting on your favorite sports and casino games to see your history here
+      </p>
+    </div>
+  );
+}
+
+// ─── No Results State ─────────────────────────────────────────────────────────
+
+function NoResultsState({ filter }: { filter: BetFilter }) {
+  const messages: Record<BetFilter, string> = {
+    all: 'No bets found',
+    pending: 'No pending bets',
+    won: 'No winning bets yet',
+    lost: 'No lost bets — nice!',
+  };
+
+  return (
+    <div className="flex flex-col items-center justify-center py-12 text-center">
+      <div className="w-14 h-14 rounded-full bg-[#1E293B] flex items-center justify-center mb-3">
+        <Filter className="w-5 h-5 text-[#64748B]" />
+      </div>
+      <p className="text-sm text-[#94A3B8]">{messages[filter]}</p>
+    </div>
+  );
+}
+
+// ─── My Bets Tab Component ────────────────────────────────────────────────────
 
 export default function MyBetsTab() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
   const betHistory = useBettingStore((s) => s.betHistory);
   const loadBets = useBettingStore((s) => s.loadBets);
   const openLogin = useUIStore((s) => s.openLogin);
+  const [activeFilter, setActiveFilter] = useState<BetFilter>('all');
 
   useEffect(() => {
     loadBets();
   }, [loadBets]);
+
+  // Filter bets
+  const filteredBets = useMemo(() => {
+    if (activeFilter === 'all') return betHistory;
+    if (activeFilter === 'pending') return betHistory.filter((b) => b.status === 'pending');
+    if (activeFilter === 'won') return betHistory.filter((b) => b.status === 'won' || b.status === 'cash_out');
+    if (activeFilter === 'lost') return betHistory.filter((b) => b.status === 'lost');
+    return betHistory;
+  }, [betHistory, activeFilter]);
+
+  const filterCounts = useMemo(() => ({
+    all: betHistory.length,
+    pending: betHistory.filter((b) => b.status === 'pending').length,
+    won: betHistory.filter((b) => b.status === 'won' || b.status === 'cash_out').length,
+    lost: betHistory.filter((b) => b.status === 'lost').length,
+  }), [betHistory]);
 
   // ── Not Authenticated ──
   if (!isAuthenticated) {
@@ -192,14 +410,23 @@ export default function MyBetsTab() {
           <h2 className="text-lg font-bold text-white">My Bets</h2>
         </div>
         <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-[#1E293B] flex items-center justify-center mb-4">
-            <LogIn className="w-7 h-7 text-[#64748B]" />
+          {/* Login illustration */}
+          <div className="relative w-24 h-24 mb-6">
+            <div className="absolute inset-0 rounded-full bg-[#1E293B] flex items-center justify-center">
+              <LogIn className="w-10 h-10 text-[#334155]" />
+            </div>
+            <motion.div
+              animate={{ scale: [1, 1.05, 1] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+              className="absolute inset-0 rounded-full border-2 border-[#1C6FBF]/20"
+            />
           </div>
-          <p className="text-sm text-[#94A3B8] mb-4">Sign in to view your bets</p>
+          <p className="text-sm font-semibold text-[#94A3B8] mb-1">Sign in to view your bets</p>
+          <p className="text-xs text-[#64748B] mb-4">Track your betting history and performance</p>
           <button
             onClick={openLogin}
-            className="bg-[#1C6FBF] text-white text-sm font-semibold px-6 py-2.5 rounded-full
-                       hover:bg-[#1560D4] transition-colors cursor-pointer"
+            className="btn-press bg-[#1C6FBF] text-white text-sm font-semibold px-6 py-2.5 rounded-full
+                       hover:bg-[#165AA7] transition-colors cursor-pointer"
           >
             Login
           </button>
@@ -224,30 +451,59 @@ export default function MyBetsTab() {
         </div>
         <button
           onClick={loadBets}
-          className="flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+          className="btn-press flex items-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5" />
           Refresh
         </button>
       </div>
 
-      {/* No Bets */}
-      {betHistory.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-16 text-center">
-          <div className="w-16 h-16 rounded-full bg-[#1E293B] flex items-center justify-center mb-4">
-            <Receipt className="w-7 h-7 text-[#64748B]" />
-          </div>
-          <p className="text-sm text-[#94A3B8]">No bets placed yet</p>
-          <p className="text-xs text-[#64748B] mt-1">Start betting to see your history here</p>
+      {/* Stats Summary */}
+      {betHistory.length > 0 && <StatsSummary bets={betHistory} />}
+
+      {/* Filter Bar */}
+      {betHistory.length > 0 && (
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+          {FILTER_OPTIONS.map((opt) => (
+            <button
+              key={opt.value}
+              onClick={() => setActiveFilter(opt.value)}
+              className={`btn-press flex items-center gap-1 px-3.5 py-2 rounded-full text-xs font-medium
+                         whitespace-nowrap transition-all cursor-pointer shrink-0 ${
+                           activeFilter === opt.value
+                             ? 'bg-[#1C6FBF] text-white'
+                             : 'bg-[#1E293B] text-[#94A3B8] hover:text-white hover:bg-[#334155]'
+                         }`}
+            >
+              {opt.label}
+              {filterCounts[opt.value] > 0 && (
+                <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${
+                  activeFilter === opt.value ? 'bg-white/20' : 'bg-[#334155]'
+                }`}>
+                  {filterCounts[opt.value]}
+                </span>
+              )}
+            </button>
+          ))}
         </div>
       )}
 
+      {/* No Bets (overall) */}
+      {betHistory.length === 0 && <EmptyBetsState />}
+
+      {/* No Results for Filter */}
+      {betHistory.length > 0 && filteredBets.length === 0 && (
+        <NoResultsState filter={activeFilter} />
+      )}
+
       {/* Bet Cards */}
-      <div className="flex flex-col gap-3">
-        {betHistory.map((bet, i) => (
-          <BetCard key={bet.id} bet={bet} index={i} />
-        ))}
-      </div>
+      <AnimatePresence mode="popLayout">
+        <div className="flex flex-col gap-3">
+          {filteredBets.map((bet, i) => (
+            <BetCard key={bet.id} bet={bet} index={i} />
+          ))}
+        </div>
+      </AnimatePresence>
     </div>
   );
 }

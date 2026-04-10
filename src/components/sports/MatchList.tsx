@@ -2,6 +2,7 @@
 
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
+import { Trophy } from 'lucide-react';
 import type { Match } from '@/types';
 import MatchCard from '@/components/betting/MatchCard';
 import LeagueHeader from '@/components/sports/LeagueHeader';
@@ -49,6 +50,30 @@ function groupByLeague(matches: Match[]): LeagueGroup[] {
   return Array.from(groupMap.values());
 }
 
+// ─── Empty State Illustration ──────────────────────────────────────────────────
+
+function EmptyState() {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 px-6 text-center">
+      {/* Illustration: subtle sports icon with muted background */}
+      <div className="relative mb-4">
+        <div className="w-20 h-20 rounded-full bg-[#1E293B] border border-white/5 flex items-center justify-center">
+          <Trophy className="w-9 h-9 text-[#334155]" />
+        </div>
+        {/* Decorative ring */}
+        <div className="absolute -inset-2 rounded-full border border-white/5 pointer-events-none" />
+      </div>
+
+      <p className="text-[#94A3B8] text-sm font-medium mb-1">
+        No matches available
+      </p>
+      <p className="text-[#64748B] text-xs max-w-[200px] leading-relaxed">
+        Check back soon for upcoming events and live matches
+      </p>
+    </div>
+  );
+}
+
 // ─── Match List Component ──────────────────────────────────────────────────────
 
 const MatchList = React.memo<MatchListProps>(function MatchList({
@@ -59,11 +84,7 @@ const MatchList = React.memo<MatchListProps>(function MatchList({
   const leagueGroups = useMemo(() => groupByLeague(matches), [matches]);
 
   if (matches.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <p className="text-[#64748B] text-sm">No matches available</p>
-      </div>
-    );
+    return <EmptyState />;
   }
 
   return (
@@ -81,20 +102,26 @@ const MatchList = React.memo<MatchListProps>(function MatchList({
       )}
 
       {showLeagueHeaders ? (
-        /* Grouped by league */
-        <div className="flex flex-col gap-1">
-          {leagueGroups.map((group) => (
-            <div key={group.leagueId} className="flex flex-col gap-1">
-              <LeagueHeader
-                leagueName={group.leagueName}
-                countryCode={group.countryCode}
-                matchCount={group.matches.length}
-                isLive={group.hasLive}
-              />
-              {group.matches.map((match) => (
-                <MatchCard key={match.id} match={match} />
-              ))}
-            </div>
+        /* Grouped by league with dividers between groups */
+        <div className="flex flex-col">
+          {leagueGroups.map((group, index) => (
+            <React.Fragment key={group.leagueId}>
+              {/* Subtle divider between league groups */}
+              {index > 0 && (
+                <div className="mx-3 border-t border-white/5" />
+              )}
+              <div className="flex flex-col gap-1 mt-1">
+                <LeagueHeader
+                  leagueName={group.leagueName}
+                  countryCode={group.countryCode}
+                  matchCount={group.matches.length}
+                  isLive={group.hasLive}
+                />
+                {group.matches.map((match) => (
+                  <MatchCard key={match.id} match={match} />
+                ))}
+              </div>
+            </React.Fragment>
           ))}
         </div>
       ) : (

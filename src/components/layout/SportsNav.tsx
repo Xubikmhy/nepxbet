@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useCallback } from 'react';
 import {
   CircleDot,
   Zap,
@@ -47,8 +47,9 @@ const VISIBLE_COUNT = 8;
 export default function SportsNav() {
   const { activeSport, setActiveSport } = useUIStore();
   const scrollRef = useRef<HTMLDivElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Auto-scroll to active sport on mount
+  // Auto-scroll to active sport on mount / change
   useEffect(() => {
     const idx = SPORTS_CATEGORIES.findIndex((s) => s.slug === activeSport);
     if (idx >= 0 && scrollRef.current) {
@@ -57,6 +58,26 @@ export default function SportsNav() {
     }
   }, [activeSport]);
 
+  // Sliding indicator position
+  const updateIndicator = useCallback(() => {
+    const btn = tabRefs.current[activeSport];
+    const scroll = scrollRef.current;
+    if (!btn || !scroll) return;
+
+    const scrollRect = scroll.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+
+    const indicator = scroll.querySelector('.sports-nav-indicator') as HTMLElement;
+    if (indicator) {
+      indicator.style.left = `${btnRect.left - scrollRect.left + btnRect.width / 2 - 8}px`;
+      indicator.style.width = '16px';
+    }
+  }, [activeSport]);
+
+  useEffect(() => {
+    requestAnimationFrame(updateIndicator);
+  }, [updateIndicator]);
+
   const visibleSports = SPORTS_CATEGORIES.slice(0, VISIBLE_COUNT);
 
   return (
@@ -64,7 +85,13 @@ export default function SportsNav() {
       className="sticky top-[48px] flex items-center h-[40px] bg-[#0F172A] border-b border-white/5 no-scrollbar overflow-x-auto"
       style={{ zIndex: Z_INDEX.sticky }}
     >
-      <div ref={scrollRef} className="flex items-center gap-1 px-2 min-w-max">
+      {/* Sliding bottom indicator */}
+      <span
+        className="sports-nav-indicator absolute bottom-0 h-[2px] rounded-full bg-[#1C6FBF]"
+        style={{ left: 0, width: 0 }}
+      />
+
+      <div ref={scrollRef} className="relative flex items-center gap-1 px-2 min-w-max">
         {visibleSports.map((sport) => {
           const isActive = activeSport === sport.slug;
           const Icon = getSportIcon(sport.icon);
@@ -72,11 +99,12 @@ export default function SportsNav() {
           return (
             <button
               key={sport.id}
+              ref={(el) => { tabRefs.current[sport.slug] = el; }}
               onClick={() => setActiveSport(sport.slug)}
               className={`
                 relative flex items-center gap-1.5 h-[34px] px-3 rounded-md
                 text-sm font-medium whitespace-nowrap shrink-0
-                transition-colors duration-150 btn-press cursor-pointer
+                transition-all duration-200 btn-press cursor-pointer
                 ${isActive
                   ? 'text-[#1C6FBF]'
                   : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'
@@ -87,7 +115,7 @@ export default function SportsNav() {
               <span>{sport.name}</span>
               <span
                 className={`
-                  text-[11px] leading-none px-1.5 py-0.5 rounded-full
+                  text-[11px] leading-none px-1.5 py-0.5 rounded-full transition-colors duration-200
                   ${isActive
                     ? 'bg-[#1C6FBF]/15 text-[#1C6FBF]'
                     : 'bg-white/5 text-[#64748B]'
@@ -96,11 +124,6 @@ export default function SportsNav() {
               >
                 {sport.matchCount}
               </span>
-
-              {/* Active bottom border indicator */}
-              {isActive && (
-                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 h-[2px] w-4 rounded-full bg-[#1C6FBF]" />
-              )}
             </button>
           );
         })}

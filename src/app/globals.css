@@ -542,3 +542,79 @@
   opacity: 1;
   transition: width 0s, height 0s, opacity 0s;
 }
+
+/* ─── Global Active Scale for All Interactive Elements ──── */
+button:not(.odds-btn):active,
+[role="button"]:active,
+a:active,
+[tabindex]:active {
+  transform: scale(0.97);
+  transition: transform 0.08s ease;
+}
+
+/* ─── Bottom Nav Active Indicator Slide ─────────────────── */
+.bottom-nav-indicator {
+  transition: left 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── Sports Nav Indicator Transition ───────────────────── */
+.sports-nav-indicator {
+  transition: left 0.2s cubic-bezier(0.4, 0, 0.2, 1), width 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ─── Promo Card Shimmer Hover ──────────────────────────── */
+.promo-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.promo-shimmer::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.08),
+    transparent
+  );
+  transition: left 0.6s ease;
+  pointer-events: none;
+}
+
+.promo-shimmer:hover::after {
+  left: 150%;
+}
+
+/* ─── Expandable Section ────────────────────────────────── */
+.expand-content {
+  overflow: hidden;
+  transition: max-height 0.3s ease, opacity 0.3s ease;
+}
+
+.expand-content.collapsed {
+  max-height: 0;
+  opacity: 0;
+}
+
+.expand-content.expanded {
+  max-height: 500px;
+  opacity: 1;
+}
+
+/* ─── Place Bet Pulse Animation ─────────────────────── */
+@keyframes place-bet-pulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(28, 111, 191, 0.5), 0 4px 15px -3px rgba(28, 111, 191, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgba(28, 111, 191, 0), 0 4px 15px -3px rgba(28, 111, 191, 0.3);
+  }
+}
+
+.place-bet-pulse {
+  animation: place-bet-pulse 2s ease-in-out infinite;
+}

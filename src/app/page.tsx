@@ -1,13 +1,12 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
   XCircle,
   AlertTriangle,
   Info,
-  ShoppingCart,
 } from 'lucide-react';
 import AppShell from '@/components/layout/AppShell';
 import LoginModal from '@/components/auth/LoginModal';
@@ -27,7 +26,6 @@ import MyBetsTab from '@/components/tabs/MyBetsTab';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { useBettingStore } from '@/store/useBettingStore';
 import { allMatches } from '@/lib/mockData';
 import type { ActiveTab } from '@/types';
 import { useLiveSimulation, hydrateSimulateLivePref } from '@/hooks/useLiveSimulation';
@@ -115,65 +113,6 @@ function TabContent({ activeTab }: { activeTab: ActiveTab }) {
   }
 }
 
-// ─── Floating Betslip Button ────────────────────────────────────────────────
-
-function FloatingBetslipButton() {
-  const selectionCount = useBettingStore((s) => s.selections.length);
-  const isBetslipOpen = useUIStore((s) => s.isBetslipOpen);
-  const openBetslip = useUIStore((s) => s.openBetslip);
-  const prevCountRef = useRef(0);
-  const [isBouncing, setIsBouncing] = useState(false);
-
-  // Detect when a new selection is added → trigger bounce
-  useEffect(() => {
-    if (selectionCount > prevCountRef.current && prevCountRef.current > 0) {
-      setIsBouncing(true); // eslint-disable-line react-hooks/set-state-in-effect
-      const timer = setTimeout(() => setIsBouncing(false), 400);
-      return () => clearTimeout(timer);
-    }
-    prevCountRef.current = selectionCount;
-  }, [selectionCount]);
-
-  if (selectionCount === 0 || isBetslipOpen) return null;
-
-  return (
-    <motion.button
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{
-        scale: 1,
-        opacity: 1,
-      }}
-      exit={{ scale: 0, opacity: 0 }}
-      whileTap={{ scale: 0.92 }}
-      onClick={openBetslip}
-      className="fixed bottom-[68px] right-4 z-[35] bg-[#1C6FBF] text-white rounded-full
-                 w-12 h-12 flex items-center justify-center shadow-lg shadow-[#1C6FBF]/30
-                 hover:bg-[#1560D4] transition-colors cursor-pointer active:scale-[0.92]"
-    >
-      <motion.div
-        animate={
-          isBouncing
-            ? { scale: [1, 1.3, 0.9, 1.1, 1] }
-            : { scale: 1 }
-        }
-        transition={{ duration: 0.4, ease: 'easeInOut' }}
-      >
-        <ShoppingCart className="w-5 h-5" />
-      </motion.div>
-      <motion.span
-        key={selectionCount}
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        className="absolute -top-1 -right-1 bg-[#FFB800] text-black text-[10px] font-bold
-                     w-5 h-5 rounded-full flex items-center justify-center tabular-nums
-                     shadow-sm"
-      >
-        {selectionCount}
-      </motion.span>
-    </motion.button>
-  );
-}
-
 // ─── Main Page ──────────────────────────────────────────────────────────────
 
 export default function Home() {
@@ -204,11 +143,6 @@ export default function Home() {
           </motion.div>
         </AnimatePresence>
       </AppShell>
-
-      {/* Floating Betslip Counter */}
-      <AnimatePresence>
-        <FloatingBetslipButton />
-      </AnimatePresence>
 
       {/* Global Modals (outside AppShell) */}
       <LoginModal />

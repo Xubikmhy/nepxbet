@@ -16,6 +16,8 @@ import {
   Upload,
   CheckCircle2,
   Image as ImageIcon,
+  Bitcoin,
+  Zap,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
@@ -77,7 +79,7 @@ const successVariants = {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-type PaymentMethod = 'upi' | 'bank' | 'card';
+type PaymentMethod = 'upi' | 'bank' | 'card' | 'crypto';
 type Step = 1 | 2 | 3;
 
 const QUICK_AMOUNTS = [
@@ -89,10 +91,11 @@ const QUICK_AMOUNTS = [
   { value: 25000, label: '₹25K' },
 ];
 
-const PAYMENT_METHODS: { id: PaymentMethod; label: string; icon: typeof Smartphone }[] = [
-  { id: 'upi', label: 'UPI', icon: Smartphone },
-  { id: 'bank', label: 'Bank Transfer', icon: Building2 },
-  { id: 'card', label: 'Card', icon: CreditCard },
+const PAYMENT_METHODS: { id: PaymentMethod; label: string; description: string; icon: typeof Smartphone }[] = [
+  { id: 'upi', label: 'UPI', description: 'Instant via GPay, PhonePe', icon: Smartphone },
+  { id: 'bank', label: 'Bank Transfer', description: 'NEFT / IMPS / RTGS', icon: Building2 },
+  { id: 'card', label: 'Card', description: 'Visa, Mastercard, RuPay', icon: CreditCard },
+  { id: 'crypto', label: 'Crypto', description: 'USDT, Bitcoin, ETH', icon: Bitcoin },
 ];
 
 const MOCK_BANK = {
@@ -101,6 +104,11 @@ const MOCK_BANK = {
   accountNumber: '50100123456789',
   ifscCode: 'HDFC0001234',
   upiId: 'nepxbet@hdfcbank',
+};
+
+const MOCK_CRYPTO = {
+  network: 'TRC-20',
+  walletAddress: 'TXrZ1b8K9eF7bLm4pNQw3jRtYuI6oAaVsD',
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -119,17 +127,21 @@ function CopyField({ label, value }: { label: string; value: string }) {
     try {
       await navigator.clipboard.writeText(value);
       setCopied(true);
-      addToast({ type: 'success', title: 'Copied to clipboard!' });
+      addToast({
+        type: 'success',
+        title: 'Copied!',
+        message: `${label} copied to clipboard`,
+      });
       setTimeout(() => setCopied(false), 2000);
     } catch {
       addToast({ type: 'error', title: 'Failed to copy' });
     }
-  }, [value, addToast]);
+  }, [value, label, addToast]);
 
   return (
     <div
       className="flex items-center justify-between gap-3 p-3 rounded-lg"
-      style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+      style={{ background: '#0F172A', border: '1px solid rgba(255,255,255,0.08)' }}
     >
       <div className="min-w-0 flex-1">
         <p className="text-[11px] text-[#64748B] mb-0.5">{label}</p>
@@ -267,7 +279,14 @@ export default function DepositModal() {
     await new Promise((r) => setTimeout(r, 1500));
     setIsLoading(false);
     setIsSubmitted(true);
-  }, [receipt]);
+    // Credit the deposit
+    deposit(activeAmount);
+    addToast({
+      type: 'success',
+      title: 'Deposit Submitted!',
+      message: `${formatCurrency(activeAmount)} will be credited after verification`,
+    });
+  }, [receipt, activeAmount, deposit, addToast]);
 
   const handleClose = useCallback(() => {
     closeDepositModal();
@@ -303,11 +322,11 @@ export default function DepositModal() {
     setCardCvv(v.replace(/\D/g, '').slice(0, 3));
   }, []);
 
-  // ─── Step Titles ─────────────────────────────────────────────────────────
-  const stepTitles: Record<Step, string> = {
-    1: 'Deposit Funds',
-    2: 'Payment Details',
-    3: 'Proof of Payment',
+  // ─── Step Labels for Progress Indicator ──────────────────────────────────
+  const stepLabels: Record<Step, string> = {
+    1: 'Method',
+    2: 'Details',
+    3: 'Verify',
   };
 
   // ─── Render ──────────────────────────────────────────────────────────────
@@ -334,7 +353,7 @@ export default function DepositModal() {
             animate="visible"
             exit="exit"
             className="absolute bottom-0 left-0 right-0 flex flex-col rounded-t-2xl mx-auto"
-            style={{ maxWidth: '28rem', background: '#1E293B' }}
+            style={{ maxWidth: '28rem', background: '#0F172A' }}
             role="dialog"
             aria-modal="true"
             aria-label="Deposit Funds"
@@ -359,7 +378,9 @@ export default function DepositModal() {
                 ) : (
                   <div className="w-8" />
                 )}
-                <h2 className="text-lg font-bold text-white">{stepTitles[step]}</h2>
+                <h2 className="text-lg font-bold text-white">
+                  {isSubmitted ? 'Deposit Complete' : 'Deposit Funds'}
+                </h2>
               </div>
               <button
                 onClick={handleClose}
@@ -378,7 +399,7 @@ export default function DepositModal() {
                     <div
                       className="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-bold transition-all"
                       style={{
-                        background: s <= step ? '#1C6FBF' : '#0D1117',
+                        background: s <= step ? '#1C6FBF' : '#1E293B',
                         color: s <= step ? '#FFFFFF' : '#64748B',
                         border: s <= step ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
                       }}
@@ -393,6 +414,10 @@ export default function DepositModal() {
                     )}
                   </div>
                 ))}
+                {/* Step label */}
+                <span className="ml-1 text-[10px] font-medium text-[#1C6FBF]">
+                  {stepLabels[step]}
+                </span>
               </div>
             )}
 
@@ -412,7 +437,7 @@ export default function DepositModal() {
                     {/* Current Balance */}
                     <div
                       className="rounded-xl p-4 flex items-center gap-3"
-                      style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                      style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <div
                         className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
@@ -426,10 +451,10 @@ export default function DepositModal() {
                       </div>
                     </div>
 
-                    {/* Payment Method Selector */}
+                    {/* Payment Method Selector — Grid of cards with icon, name, description */}
                     <div className="mt-5">
                       <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Payment Method</p>
-                      <div className="flex gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         {PAYMENT_METHODS.map((method) => {
                           const Icon = method.icon;
                           const isActive = paymentMethod === method.id;
@@ -437,19 +462,39 @@ export default function DepositModal() {
                             <button
                               key={method.id}
                               onClick={() => setPaymentMethod(method.id)}
-                              className="flex-1 h-12 rounded-xl flex flex-col items-center justify-center gap-1 transition-all active:scale-[0.97]"
+                              className="relative flex flex-col items-start gap-1.5 p-3 rounded-xl transition-all active:scale-[0.97] text-left"
                               style={{
-                                background: isActive ? 'rgba(28,111,191,0.1)' : '#0D1117',
-                                border: isActive ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.1)',
+                                background: isActive ? 'rgba(28,111,191,0.1)' : '#1E293B',
+                                border: isActive ? '1px solid #1C6FBF' : '1px solid rgba(255,255,255,0.05)',
                               }}
                             >
-                              <Icon className="h-4 w-4" style={{ color: isActive ? '#1C6FBF' : '#64748B' }} />
+                              <div className="flex items-center gap-2">
+                                <Icon
+                                  className="h-4 w-4"
+                                  style={{ color: isActive ? '#1C6FBF' : '#64748B' }}
+                                />
+                                <span
+                                  className="text-sm font-semibold"
+                                  style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
+                                >
+                                  {method.label}
+                                </span>
+                              </div>
                               <span
-                                className="text-[11px] font-medium"
-                                style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
+                                className="text-[10px] leading-tight"
+                                style={{ color: isActive ? '#1C6FBF' : '#64748B' }}
                               >
-                                {method.label}
+                                {method.description}
                               </span>
+                              {/* Active checkmark */}
+                              {isActive && (
+                                <div
+                                  className="absolute top-2 right-2 w-4 h-4 rounded-full flex items-center justify-center"
+                                  style={{ background: '#1C6FBF' }}
+                                >
+                                  <Check className="h-2.5 w-2.5 text-white" />
+                                </div>
+                              )}
                             </button>
                           );
                         })}
@@ -466,7 +511,7 @@ export default function DepositModal() {
                             onClick={() => handleQuickAmount(value)}
                             className="h-9 px-4 rounded-full text-sm font-semibold transition-all active:scale-[0.97]"
                             style={{
-                              background: selectedAmount === value ? '#1C6FBF' : '#0D1117',
+                              background: selectedAmount === value ? '#1C6FBF' : '#1E293B',
                               color: selectedAmount === value ? '#FFFFFF' : '#94A3B8',
                               border:
                                 selectedAmount === value
@@ -505,7 +550,7 @@ export default function DepositModal() {
                           min={1}
                           className="w-full h-11 pl-8 pr-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
                           style={{
-                            background: '#0D1117',
+                            background: '#1E293B',
                             border: '1px solid rgba(255,255,255,0.1)',
                           }}
                         />
@@ -519,6 +564,7 @@ export default function DepositModal() {
                       className="w-full h-12 mt-6 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
                       style={{ background: '#1C6FBF' }}
                     >
+                      <Zap className="h-4 w-4 text-[#FFB800]" />
                       Continue to Payment
                     </button>
 
@@ -542,7 +588,7 @@ export default function DepositModal() {
                     {/* Selected method & amount summary */}
                     <div
                       className="rounded-xl p-4 flex items-center justify-between"
-                      style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                      style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <div>
                         <p className="text-[11px] text-[#64748B]">Amount</p>
@@ -550,7 +596,7 @@ export default function DepositModal() {
                       </div>
                       <div className="text-right">
                         <p className="text-[11px] text-[#64748B]">Method</p>
-                        <p className="text-sm font-medium text-[#94A3B8]">
+                        <p className="text-sm font-medium text-[#FFB800]">
                           {PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label}
                         </p>
                       </div>
@@ -563,7 +609,7 @@ export default function DepositModal() {
                         <div
                           className="w-full rounded-xl p-6 flex flex-col items-center justify-center gap-4"
                           style={{
-                            background: '#0D1117',
+                            background: '#1E293B',
                             border: '2px dashed rgba(28,111,191,0.3)',
                           }}
                         >
@@ -631,7 +677,7 @@ export default function DepositModal() {
                               maxLength={19}
                               className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none tabular-nums"
                               style={{
-                                background: '#0D1117',
+                                background: '#1E293B',
                                 border: '1px solid rgba(255,255,255,0.1)',
                               }}
                               onFocus={(e) => {
@@ -658,7 +704,7 @@ export default function DepositModal() {
                                 maxLength={5}
                                 className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none tabular-nums"
                                 style={{
-                                  background: '#0D1117',
+                                  background: '#1E293B',
                                   border: '1px solid rgba(255,255,255,0.1)',
                                 }}
                                 onFocus={(e) => {
@@ -682,7 +728,7 @@ export default function DepositModal() {
                                 maxLength={3}
                                 className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none tabular-nums"
                                 style={{
-                                  background: '#0D1117',
+                                  background: '#1E293B',
                                   border: '1px solid rgba(255,255,255,0.1)',
                                 }}
                                 onFocus={(e) => {
@@ -700,12 +746,33 @@ export default function DepositModal() {
                       </div>
                     )}
 
+                    {/* ─── Crypto Payment Details ─────────────────────────── */}
+                    {paymentMethod === 'crypto' && (
+                      <div className="mt-5">
+                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Send USDT to this Address</p>
+                        <div className="space-y-2">
+                          <CopyField label="Network" value={MOCK_CRYPTO.network} />
+                          <CopyField label="Wallet Address" value={MOCK_CRYPTO.walletAddress} />
+                        </div>
+                        <div
+                          className="mt-3 p-3 rounded-lg"
+                          style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.15)' }}
+                        >
+                          <p className="text-[11px] text-[#94A3B8] leading-relaxed">
+                            <span className="font-semibold text-[#FFB800]">Important:</span> Send exactly{' '}
+                            <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> worth of
+                            USDT on the TRC-20 network. Other networks may result in loss of funds.
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     {/* Action Buttons */}
                     <div className="flex gap-3 mt-6">
                       <button
                         onClick={goBack}
                         className="flex-1 h-12 rounded-xl text-sm font-semibold text-[#94A3B8] transition-all active:scale-[0.98] flex items-center justify-center gap-2"
-                        style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.1)' }}
+                        style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.1)' }}
                       >
                         <ArrowLeft className="h-4 w-4" />
                         Back
@@ -715,6 +782,7 @@ export default function DepositModal() {
                         className="flex-1 h-12 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2"
                         style={{ background: '#16A34A' }}
                       >
+                        <Check className="h-4 w-4" />
                         I&apos;ve Sent the Payment
                       </button>
                     </div>
@@ -734,11 +802,14 @@ export default function DepositModal() {
                     {/* Amount summary */}
                     <div
                       className="rounded-xl p-4 text-center"
-                      style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                      style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <p className="text-[11px] text-[#64748B]">Deposit Amount</p>
-                      <p className="text-2xl font-bold text-white tabular-nums mt-0.5">
+                      <p className="text-2xl font-bold text-[#FFB800] tabular-nums mt-0.5">
                         {formatCurrency(activeAmount)}
+                      </p>
+                      <p className="text-[11px] text-[#64748B] mt-1">
+                        via {PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label}
                       </p>
                     </div>
 
@@ -752,7 +823,7 @@ export default function DepositModal() {
                         <label
                           className="flex flex-col items-center justify-center gap-3 w-full h-44 rounded-xl cursor-pointer transition-all hover:border-[#1C6FBF]/50"
                           style={{
-                            background: '#0D1117',
+                            background: '#1E293B',
                             border: '2px dashed rgba(255,255,255,0.15)',
                           }}
                         >
@@ -781,7 +852,7 @@ export default function DepositModal() {
                         <div className="relative">
                           <div
                             className="w-full h-44 rounded-xl overflow-hidden flex items-center justify-center"
-                            style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
+                            style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
                           >
                             {receipt?.type.startsWith('image/') ? (
                               <img
@@ -820,7 +891,10 @@ export default function DepositModal() {
                           Uploading...
                         </>
                       ) : (
-                        'Confirm Payment'
+                        <>
+                          <CheckCircle2 className="h-4 w-4" />
+                          Confirm Payment
+                        </>
                       )}
                     </button>
                   </motion.div>
@@ -851,7 +925,7 @@ export default function DepositModal() {
                     <h3 className="text-xl font-bold text-white mb-2">Transfer Pending</h3>
                     <p className="text-sm text-[#94A3B8] text-center leading-relaxed mb-1">
                       Your deposit of{' '}
-                      <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> is being
+                      <span className="font-semibold text-[#FFB800]">{formatCurrency(activeAmount)}</span> is being
                       verified.
                     </p>
                     <p className="text-sm text-[#94A3B8] text-center leading-relaxed mb-8">

@@ -49,6 +49,17 @@ const MOCK_RECENT_SEARCHES = [
   'India',
 ];
 
+const TRENDING_SEARCHES = [
+  { name: 'Liverpool', emoji: '🔴' },
+  { name: 'Real Madrid', emoji: '⚪' },
+  { name: 'CSK', emoji: '🦁' },
+  { name: 'Lakers', emoji: '💜' },
+  { name: 'India', emoji: '🇮🇳' },
+  { name: 'Barcelona', emoji: '🔵' },
+  { name: 'Man City', emoji: '🩵' },
+  { name: 'Mumbai Indians', emoji: '💙' },
+];
+
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function loadRecentSearches(): string[] {
@@ -154,7 +165,7 @@ function TrendingMatchRow({
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
 
   return (
-    <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-[#1E293B]/60 hover:bg-[#1E293B] transition-colors cursor-pointer group">
+    <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-[#1E293B]/60 hover:bg-white/5 transition-colors cursor-pointer group">
       {/* Fire icon */}
       <Flame className="w-4 h-4 text-[#FFB800] shrink-0" />
 
@@ -212,7 +223,7 @@ function MatchResultItem({
 
   return (
     <div className="flex items-start gap-3 px-3 py-3 rounded-lg
-                     hover:bg-white/[0.04] active:bg-white/[0.07]
+                     hover:bg-white/5 active:bg-white/[0.07]
                      transition-colors text-left cursor-pointer group border-b border-white/5 last:border-b-0">
       {/* Status / Score / Time */}
       <div className="flex flex-col items-center gap-1 shrink-0 w-14 pt-0.5">
@@ -286,7 +297,7 @@ function RecentSearchItem({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-[#1E293B] transition-colors group">
+    <div className="flex items-center gap-2 px-2 py-2 rounded-lg hover:bg-white/5 transition-colors group">
       <Clock className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
       <button
         onClick={onClick}
@@ -363,6 +374,7 @@ function SearchPanel() {
   const liveMatchIds = useMatchStore((s) => s.liveMatchIds);
 
   const [query, setQuery] = useState('');
+  const [isFocused, setIsFocused] = useState(false);
   const [activeCategory, setActiveCategory] = useState<SearchCategory>('all');
   const [recentSearches, setRecentSearches] = useState<string[]>(() =>
     loadRecentSearches().length > 0
@@ -468,9 +480,22 @@ function SearchPanel() {
     []
   );
 
+  const handleClear = useCallback(() => {
+    setQuery('');
+    inputRef.current?.focus();
+  }, []);
+
   const handleRecentClick = useCallback((term: string) => {
     setQuery(term);
     setActiveCategory('all');
+    inputRef.current?.focus();
+  }, []);
+
+  const handleTrendingSearchClick = useCallback((name: string) => {
+    setQuery(name);
+    setActiveCategory('all');
+    addRecentSearch(name);
+    setRecentSearches(loadRecentSearches());
     inputRef.current?.focus();
   }, []);
 
@@ -479,12 +504,19 @@ function SearchPanel() {
     setRecentSearches((prev) => prev.filter((s) => s.toLowerCase() !== term.toLowerCase()));
   }, []);
 
-  const handleResultClick = useCallback(() => {
+  const handleResultClick = useCallback((matchId: string) => {
     if (query.trim()) {
       addRecentSearch(query.trim());
     }
+    // Open match detail
+    useUIStore.getState().openMatchDetail(matchId);
     closeSearch();
   }, [query, closeSearch]);
+
+  const handleTrendingClick = useCallback((matchId: string) => {
+    closeSearch();
+    useUIStore.getState().openMatchDetail(matchId);
+  }, [closeSearch]);
 
   const clearRecentSearches = useCallback(() => {
     saveRecentSearches([]);
@@ -535,17 +567,59 @@ function SearchPanel() {
     >
       {/* Search Header */}
       <div className="flex items-center gap-3 px-4 py-3 border-b border-white/10">
-        <Search className="w-5 h-5 text-[#94A3B8] shrink-0" />
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => handleSearch(e.target.value)}
-          placeholder="Search teams, matches, leagues..."
-          className="flex-1 bg-transparent text-sm text-white placeholder:text-[#94A3B8] outline-none"
-          autoComplete="off"
-          spellCheck={false}
-        />
+        {/* Animated search icon */}
+        <motion.div
+          animate={{
+            scale: isFocused ? 1.15 : 1,
+            rotate: isFocused ? 10 : 0,
+          }}
+          transition={{
+            type: 'spring',
+            stiffness: 400,
+            damping: 20,
+          }}
+        >
+          <Search
+            className={`w-5 h-5 shrink-0 transition-colors duration-200 ${
+              isFocused ? 'text-[#1C6FBF]' : 'text-[#94A3B8]'
+            }`}
+          />
+        </motion.div>
+        <div className="flex-1 relative">
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => handleSearch(e.target.value)}
+            onFocus={() => setIsFocused(true)}
+            onBlur={() => setIsFocused(false)}
+            placeholder="Search teams, matches, leagues..."
+            className="w-full bg-[#1E293B] text-sm text-white placeholder:text-[#64748B] outline-none
+                       px-3 py-2 rounded-lg border border-transparent
+                       transition-all duration-200
+                       focus:border-[#1C6FBF]/50 focus:shadow-[0_0_0_3px_rgba(28,111,191,0.15)]"
+            autoComplete="off"
+            spellCheck={false}
+          />
+          {/* Clear button */}
+          <AnimatePresence>
+            {query.length > 0 && (
+              <motion.button
+                initial={{ opacity: 0, scale: 0.5 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.5 }}
+                transition={{ duration: 0.15 }}
+                onClick={handleClear}
+                className="absolute right-2 top-1/2 -translate-y-1/2 flex items-center justify-center
+                           w-5 h-5 rounded-full bg-[#334155] hover:bg-[#475569]
+                           transition-colors cursor-pointer"
+                aria-label="Clear search"
+              >
+                <X className="w-3 h-3 text-[#94A3B8]" />
+              </motion.button>
+            )}
+          </AnimatePresence>
+        </div>
         <button
           onClick={closeSearch}
           className="flex items-center justify-center w-8 h-8 rounded-full
@@ -666,7 +740,7 @@ function SearchPanel() {
                           <MatchResultItem
                             key={match.id}
                             match={match}
-                            onClick={handleResultClick}
+                            onClick={() => handleResultClick(match.id)}
                           />
                         ))}
                       </div>
@@ -680,6 +754,34 @@ function SearchPanel() {
           </>
         ) : (
           <>
+            {/* Trending Searches - Popular team names */}
+            <div className="mb-6">
+              <SectionHeader
+                icon={Flame}
+                title="Trending Searches"
+                action={
+                  <span className="inline-flex items-center gap-1 text-[10px] text-[#FFB800] font-medium">
+                    Popular
+                  </span>
+                }
+              />
+              <div className="flex flex-wrap gap-2">
+                {TRENDING_SEARCHES.map((item) => (
+                  <button
+                    key={item.name}
+                    onClick={() => handleTrendingSearchClick(item.name)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium
+                               bg-[#1E293B] text-[#94A3B8] border border-white/5
+                               hover:bg-[#FFB800]/10 hover:text-[#FFB800] hover:border-[#FFB800]/20
+                               active:scale-[0.95] transition-all cursor-pointer"
+                  >
+                    <span>{item.emoji}</span>
+                    {item.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Recent Searches */}
             {recentSearches.length > 0 && (
               <div className="mb-6">
@@ -713,7 +815,7 @@ function SearchPanel() {
               <div>
                 <SectionHeader
                   icon={TrendingUp}
-                  title="Trending"
+                  title="Trending Matches"
                   action={
                     <span className="inline-flex items-center gap-1 text-[10px] text-[#FFB800] font-medium">
                       <Flame className="w-3 h-3" />
@@ -726,7 +828,7 @@ function SearchPanel() {
                     <TrendingMatchRow
                       key={match.id}
                       match={match}
-                      onClick={handleResultClick}
+                      onClick={() => handleTrendingClick(match.id)}
                     />
                   ))}
                 </div>
@@ -779,7 +881,7 @@ export default function SearchOverlay() {
             exit={{ opacity: 0 }}
             transition={{ duration: ANIMATION_TIMING.normal / 1000 }}
             onClick={closeSearch}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 bg-black/60 backdrop-blur-md"
             style={{ zIndex: Z_INDEX.modalBackdrop }}
           />
 

@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef, useEffect, useCallback } from 'react';
 import { Trophy, Radio, Gamepad2, Gift, Receipt } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
@@ -28,12 +29,42 @@ const TABS: NavTab[] = [
 export default function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
   const selectionCount = useBettingStore((s) => s.selections.length);
+  const navRef = useRef<HTMLElement>(null);
+  const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Sliding indicator: compute position from active tab
+  const updateIndicator = useCallback(() => {
+    const btn = tabRefs.current[activeTab];
+    const nav = navRef.current;
+    if (!btn || !nav) return;
+
+    const navRect = nav.getBoundingClientRect();
+    const btnRect = btn.getBoundingClientRect();
+
+    const indicator = nav.querySelector('.bottom-nav-indicator') as HTMLElement;
+    if (indicator) {
+      indicator.style.left = `${btnRect.left - navRect.left + btnRect.width / 2 - 12}px`;
+      indicator.style.width = '24px';
+    }
+  }, [activeTab]);
+
+  useEffect(() => {
+    // Initial position after mount
+    requestAnimationFrame(updateIndicator);
+  }, [updateIndicator]);
 
   return (
     <nav
+      ref={navRef}
       className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0F172A] border-t border-white/5"
       style={{ zIndex: Z_INDEX.fixed }}
     >
+      {/* Sliding indicator line */}
+      <span
+        className="bottom-nav-indicator absolute top-0 h-[2px] rounded-full bg-[#1C6FBF]"
+        style={{ left: 0, width: 0 }}
+      />
+
       {TABS.map((tab) => {
         const isActive = activeTab === tab.id;
         const Icon = tab.icon;
@@ -44,13 +75,15 @@ export default function BottomNav() {
         return (
           <button
             key={tab.id}
+            ref={(el) => { tabRefs.current[tab.id] = el; }}
             onClick={() => setActiveTab(tab.id)}
             className={`
               relative flex flex-col items-center justify-center gap-0.5 w-full h-full
               text-xs font-medium transition-colors duration-150 btn-press cursor-pointer
+              rounded-lg
               ${isActive
                 ? 'text-[#1C6FBF]'
-                : 'text-[#64748B] hover:text-[#94A3B8]'
+                : 'text-[#64748B] hover:text-[#94A3B8] hover:bg-white/5'
               }
             `}
             aria-label={tab.label}
@@ -75,11 +108,6 @@ export default function BottomNav() {
             </div>
 
             <span>{tab.label}</span>
-
-            {/* Active indicator line */}
-            {isActive && (
-              <span className="absolute top-0 left-1/2 -translate-x-1/2 h-[2px] w-6 rounded-full bg-[#1C6FBF]" />
-            )}
           </button>
         );
       })}

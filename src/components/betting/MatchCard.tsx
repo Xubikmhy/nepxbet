@@ -123,7 +123,17 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       tabIndex={0}
       aria-label={`View ${matchName} details`}
       className={cn(
-        'bg-[#1E293B] rounded-lg border border-white/10 overflow-hidden cursor-pointer hover:border-white/20 transition-colors duration-150 relative',
+        'bg-[#1E293B] rounded-lg border overflow-hidden cursor-pointer',
+        'relative transition-all duration-200 ease-out',
+        // Default border
+        'border-white/10',
+        // Hover: brighter bg + stronger border + subtle lift
+        'hover:bg-[#253040] hover:border-white/25 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]',
+        // Live matches: red left border
+        isLive && 'border-l-2 border-l-[#FF4444]',
+        // Finished: subtler left accent
+        isFinished && 'border-l-2 border-l-[#334155]',
+        // Suspended: reduced opacity
         isSuspended && 'opacity-60',
       )}
       initial={{ opacity: 0, y: 8 }}
@@ -133,18 +143,27 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       {/* ── Favorite Star Button ── */}
       <button
         onClick={handleToggleFavorite}
-        className="absolute top-2 right-2 z-10 flex items-center justify-center w-7 h-7 rounded-full hover:bg-white/10 transition-colors duration-150 cursor-pointer"
+        className={cn(
+          'absolute top-2 right-2 z-10 flex items-center justify-center',
+          'w-8 h-8 rounded-full cursor-pointer',
+          'transition-all duration-200 ease-out',
+          'btn-press',
+          isFavorited
+            ? 'bg-[#FFB800]/15 hover:bg-[#FFB800]/25'
+            : 'hover:bg-white/15',
+        )}
         aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
       >
         <Star
           className={cn(
-            'w-4 h-4 transition-colors duration-150',
+            'w-4 h-4 transition-all duration-200',
             isFavorited
-              ? 'fill-[#FFB800] text-[#FFB800]'
-              : 'fill-transparent text-white/30',
+              ? 'fill-[#FFB800] text-[#FFB800] drop-shadow-[0_0_6px_rgba(255,184,0,0.4)]'
+              : 'fill-transparent text-white/40 hover:text-white/70',
           )}
         />
       </button>
+
       {/* ── Top Row: League + Time/Live ── */}
       <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
         <div className="flex items-center gap-1.5 min-w-0">
@@ -158,13 +177,13 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
         <div className="flex items-center gap-2 shrink-0 ml-2">
           {match.streamAvailable && (
-            <Tv className="w-3.5 h-3.5 text-brand-primary" aria-label="Live stream available" />
+            <Tv className="w-3.5 h-3.5 text-[#1C6FBF]" aria-label="Live stream available" />
           )}
 
           {isLive && liveText && (
             <div className="flex items-center gap-1">
               <span className="live-dot" />
-              <span className="text-xs font-semibold text-live tabular-nums">
+              <span className="text-xs font-semibold text-[#FF4444] tabular-nums">
                 {liveText}
               </span>
             </div>
@@ -183,7 +202,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           )}
 
           {isSuspended && (
-            <span className="text-xs font-medium text-warning bg-[#0D1117] px-1.5 py-0.5 rounded">
+            <span className="text-xs font-medium text-[#D29922] bg-[#0D1117] px-1.5 py-0.5 rounded">
               Susp
             </span>
           )}
@@ -201,8 +220,9 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
         {(isLive || isFinished) && (
           <span className={cn(
-            'text-sm font-bold tabular-nums px-2 min-w-[48px] text-center',
-            isLive ? 'text-live' : 'text-[#64748B]',
+            'tabular-nums px-2 min-w-[52px] text-center',
+            isLive && 'text-base font-extrabold text-[#FF4444]',
+            isFinished && 'text-base font-extrabold text-[#94A3B8]',
           )}>
             {match.score.home} - {match.score.away}
           </span>
@@ -218,7 +238,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
       {/* ── Odds Row ── */}
       {primaryMarket && !isFinished && (
-        <div className="flex items-center gap-1 px-3 pb-2.5 pt-0.5">
+        <div className="relative flex items-center gap-1 px-3 pb-2.5 pt-0.5">
           <div className="flex gap-1 flex-1">
             {primaryMarket.outcomes.map((outcome) => (
               <OddsButton
@@ -233,17 +253,27 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
           {hasMoreMarkets && (
             <button
-              className="shrink-0 flex items-center gap-0.5 h-[40px] min-w-[40px] px-2
-                         bg-[#0D1117] border border-white/10 rounded-md
-                         text-xs font-semibold text-[#94A3B8]
-                         hover:bg-[#334155] hover:text-white
-                         transition-colors duration-150 cursor-pointer"
+              className={cn(
+                'btn-press shrink-0 flex items-center gap-0.5',
+                'h-[40px] min-w-[40px] px-2',
+                'bg-[#0D1117] border border-white/10 rounded-md',
+                'text-xs font-semibold text-[#94A3B8]',
+                'hover:bg-[#1C6FBF] hover:border-[#1C6FBF] hover:text-white',
+                'active:bg-[#165AA7] active:border-[#165AA7]',
+                'transition-all duration-200 cursor-pointer',
+              )}
               aria-label={`${match.marketCount - match.markets.length} more markets available`}
             >
               +{match.marketCount - match.markets.length}
               <ChevronRight className="w-3 h-3" />
             </button>
           )}
+
+          {/* ── Subtle gradient overlay at bottom for depth ── */}
+          <div
+            className="pointer-events-none absolute bottom-0 left-0 right-0 h-6 bg-gradient-to-t from-[#1E293B]/60 to-transparent"
+            aria-hidden="true"
+          />
         </div>
       )}
 
