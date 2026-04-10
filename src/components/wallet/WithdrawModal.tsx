@@ -95,31 +95,12 @@ export default function WithdrawModal() {
 
   // Track previous open state to reset form on open
   const prevOpenRef = useRef(false);
-  const [localStep, setLocalStep] = useState<string | null>(null);
-  const [localAmount, setLocalAmount] = useState<number | null>(null);
-  const [localCustom, setLocalCustom] = useState<string | null>(null);
-  const [localMethod, setLocalMethod] = useState<string | null>(null);
-  const [localLoading, setLocalLoading] = useState(false);
 
   useEffect(() => {
     if (isWithdrawModalOpen && !prevOpenRef.current) {
       prevOpenRef.current = isWithdrawModalOpen;
     }
   }, [isWithdrawModalOpen]);
-
-  // Derived local state
-  const step = localStep ?? 'form';
-  const selectedAmount = localAmount;
-  const customAmount = localCustom ?? '';
-  const paymentMethod = localMethod ?? 'bank';
-  const isLoading = localLoading ?? false;
-
-  // Setters that update local state
-  const handleSetStep = (s: string) => setLocalStep(s);
-  const handleSetSelectedAmount = (a: number | null) => setLocalAmount(a);
-  const handleSetCustomAmount = (c: string) => setLocalCustom(c);
-  const handleSetPaymentMethod = (m: string) => setLocalMethod(m);
-  const handleSetIsLoading = (l: boolean) => setLocalLoading(l);
 
   // Body scroll lock
   useEffect(() => {
@@ -135,12 +116,12 @@ export default function WithdrawModal() {
 
   const handleSubmit = useCallback(async () => {
     if (!isAmountValid) return;
-    handleSetStep('confirm');
+    setStep('confirm');
   }, [isAmountValid]);
 
   const handleConfirm = useCallback(async () => {
-    handleSetIsLoading(true);
-    handleSetStep('processing');
+    setIsLoading(true);
+    setStep('processing');
 
     // Simulate processing delay
     await new Promise((r) => setTimeout(r, 1500));
@@ -148,14 +129,14 @@ export default function WithdrawModal() {
     const success = withdraw(activeAmount);
 
     if (success) {
-      handleSetStep('success');
+      setStep('success');
       addToast({
         type: 'success',
         title: 'Withdrawal Initiated!',
         message: `${formatCurrency(activeAmount)} withdrawal is being processed`,
       });
     } else {
-      handleSetStep('form');
+      setStep('form');
       setIsLoading(false);
       addToast({
         type: 'error',

@@ -7,12 +7,11 @@ import {
   ChevronDown,
   ChevronUp,
   Check,
-  Minus,
   ShoppingCart,
-  Trash2,
   Loader2,
-  Zap,
   X,
+  Minus,
+  Receipt,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useMatchStore } from '@/store/useMatchStore';
@@ -30,29 +29,31 @@ import {
   isPairedMarket,
   isPlayerMarket,
 } from '@/lib/matchDetailData';
-import type { Match, BetSelection } from '@/types';
+import type { BetSelection } from '@/types';
 
-// ─── Animation ────────────────────────────────────────────────────────────────
+// ─── Animation Variants ─────────────────────────────────────────────────────────
 
 const overlayVariants = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1 },
-  exit: { opacity: 0 },
+  visible: { opacity: 1, transition: { duration: 0.2 } },
+  exit: { opacity: 0, transition: { duration: 0.15 } },
 };
 
 const panelVariants = {
-  hidden: { x: '100%' },
+  hidden: { opacity: 0, y: 20 },
   visible: {
-    x: 0,
+    opacity: 1,
+    y: 0,
     transition: { type: 'spring', stiffness: 300, damping: 30 },
   },
   exit: {
-    x: '100%',
+    opacity: 0,
+    y: 20,
     transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
   },
 };
 
-// ─── Helpers ──────────────────────────────────────────────────────────────────
+// ─── Helpers ────────────────────────────────────────────────────────────────────
 
 function formatCurrency(v: number): string {
   return `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
@@ -73,43 +74,54 @@ function formatDate(iso: string): string {
 // DETAIL ODDS BUTTON
 // ═══════════════════════════════════════════════════════════════════════════════
 
+interface DetailOddsButtonProps {
+  outcome: DetailOutcome;
+  marketLabel: string;
+  marketId: string;
+  matchId: string;
+  matchName: string;
+  compact?: boolean;
+}
+
 function DetailOddsButton({
   outcome,
   marketLabel,
+  marketId,
   matchId,
   matchName,
-  columns,
-  isLastInRow,
-}: {
-  outcome: DetailOutcome;
-  marketLabel: string;
-  matchId: string;
-  matchName: string;
-  columns: number;
-  isLastInRow?: boolean;
-}) {
+  compact,
+}: DetailOddsButtonProps) {
   const selections = useBettingStore((s) => s.selections);
   const addSelection = useBettingStore((s) => s.addSelection);
   const removeSelection = useBettingStore((s) => s.removeSelection);
 
-  const selectionId = `${matchId}-${marketLabel}-${outcome.id}`;
+  const selectionId = `${matchId}-${marketId}-${outcome.id}`;
   const isSelected = selections.some((s: BetSelection) => s.id === selectionId);
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
 
-  // Simulate odds change flash
+  // Simulate odds change flash after random 3-6s delay
   useEffect(() => {
+    const delay = 3000 + Math.random() * 3000;
     const timer = setTimeout(() => {
-      setFlash(Math.random() > 0.5 ? 'up' : 'down');
-      const reset = setTimeout(() => setFlash(null), 600);
-      return () => clearTimeout(reset);
-    }, 3000 + Math.random() * 5000);
-    return () => {};
+      const direction = Math.random() > 0.5 ? 'up' : 'down';
+      setFlash(direction);
+      const resetTimer = setTimeout(() => setFlash(null), 600);
+      return () => clearTimeout(resetTimer);
+    }, delay);
+    return () => clearTimeout(timer);
   }, [outcome.odds]);
 
   const handleClick = useCallback(() => {
     if (isSelected) {
       removeSelection(selectionId);
     } else {
+      // Remove any existing selection from the same market
+      const existingFromMarket = selections.find(
+        (s: BetSelection) => s.id.startsWith(`${matchId}-${marketId}-`)
+      );
+      if (existingFromMarket) {
+        removeSelection(existingFromMarket.id);
+      }
       const sel: BetSelection = {
         id: selectionId,
         matchId,
@@ -124,53 +136,34 @@ function DetailOddsButton({
       };
       addSelection(sel);
     }
-  }, [isSelected, selectionId, matchId, matchName, marketLabel, outcome, addSelection, removeSelection]);
+  }, [isSelected, selectionId, matchId, marketId, matchName, marketLabel, outcome, addSelection, removeSelection, selections]);
 
-  const flashBg = flash === 'up'
-    ? 'rgba(63,185,80,0.2)'
-    : flash === 'down'
-      ? 'rgba(248,81,73,0.2)'
-      : 'transparent';
+  const flashColor =
+    flash === 'up'
+      ? 'rgba(34,197,94,0.25)'
+      : flash === 'down'
+        ? 'rgba(248,81,73,0.25)'
+        : undefined;
 
-  const borderClass = isSelected
-    ? 'border-[#1E90FF] bg-[#1E90FF]'
-    : flash
-      ? 'border-transparent'
-      : 'border-[#2A2D42] bg-[#252839]';
-
-  const isCorrectScore = marketLabel === 'Correct Score' || marketLabel === 'Winning Margin';
+  const isSelectedBg = '#1E90FF';
+  const normalBg = '#252839';
 
   return (
     <motion.button
       whileTap={{ scale: 0.97 }}
       onClick={handleClick}
       className={`
-        relative flex flex-col items-center justify-center h-[48px] rounded-md
-        border transition-all duration-150 cursor-pointer select-none
-        ${borderClass}
-        ${isLastInRow && columns === 2 ? '' : ''}
+        relative flex flex-col items-center justify-center rounded-md border
+        transition-colors duration-150 cursor-pointer select-none flex-1
+        ${compact ? 'h-[40px]' : 'h-[48px]'}
+        ${isSelected ? 'border-transparent' : 'border-[#2A2D42]'}
+        ${!isSelected && !flash ? 'hover:bg-[#2f3247]' : ''}
       `}
-      style={{ background: isSelected ? '#1E90FF' : flashBg }}
+      style={{
+        backgroundColor: isSelected ? isSelectedBg : flash ? flashColor : normalBg,
+      }}
+      aria-pressed={isSelected}
     >
-      {isCorrectScore ? (
-        <>
-          <span className={`text-[10px] font-medium leading-tight ${isSelected ? 'text-white/80' : 'text-[#8A8FA8]'}`}>
-            {outcome.label}
-          </span>
-          <span className={`text-xs font-bold tabular-nums mt-0.5 ${isSelected ? 'text-white' : 'text-white'}`}>
-            {outcome.odds.toFixed(2)}
-          </span>
-        </>
-      ) : (
-        <>
-          <span className={`text-[10px] font-medium leading-tight ${isSelected ? 'text-white/80' : 'text-[#8A8FA8]'}`}>
-            {outcome.label}
-          </span>
-          <span className={`text-sm font-bold tabular-nums mt-0.5 ${isSelected ? 'text-white' : 'text-white'}`}>
-            {outcome.odds.toFixed(2)}
-          </span>
-        </>
-      )}
       {isSelected && (
         <motion.div
           initial={{ scale: 0 }}
@@ -180,50 +173,61 @@ function DetailOddsButton({
           <Check className="w-3 h-3 text-white" strokeWidth={3} />
         </motion.div>
       )}
+      <span
+        className={`text-[10px] font-medium leading-tight truncate w-full text-center px-1 ${
+          isSelected ? 'text-white/80' : 'text-[#8A8FA8]'
+        }`}
+      >
+        {outcome.label}
+      </span>
+      <span
+        className={`font-bold tabular-nums mt-0.5 ${
+          compact ? 'text-xs' : 'text-sm'
+        } ${isSelected ? 'text-white' : 'text-white'}`}
+      >
+        {outcome.odds.toFixed(2)}
+      </span>
     </motion.button>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// PAIRED MARKET ROW (Over/Under, Handicap)
+// PAIRED OUTCOME ROW (Over/Under, Handicap)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function PairedOutcomeRow({
   outcomes,
   marketLabel,
+  marketId,
   matchId,
   matchName,
 }: {
   outcomes: DetailOutcome[];
   marketLabel: string;
+  marketId: string;
   matchId: string;
   matchName: string;
 }) {
+  // Group into pairs (Over/Under)
   const rows: DetailOutcome[][] = [];
   for (let i = 0; i < outcomes.length; i += 2) {
     rows.push(outcomes.slice(i, i + 2));
   }
 
   return (
-    <div className="flex flex-col gap-1">
+    <div className="flex flex-col gap-[3px]">
       {rows.map((row, rowIdx) => (
-        <div key={rowIdx} className="flex gap-1">
-          <DetailOddsButton
-            outcome={row[0]}
-            marketLabel={marketLabel}
-            matchId={matchId}
-            matchName={matchName}
-            columns={2}
-          />
-          {row[1] && (
+        <div key={rowIdx} className="flex gap-[3px]">
+          {row.map((outcome) => (
             <DetailOddsButton
-              outcome={row[1]}
+              key={outcome.id}
+              outcome={outcome}
               marketLabel={marketLabel}
+              marketId={marketId}
               matchId={matchId}
               matchName={matchName}
-              columns={2}
             />
-          )}
+          ))}
         </div>
       ))}
     </div>
@@ -237,11 +241,13 @@ function PairedOutcomeRow({
 function PlayerMarketRow({
   outcomes,
   marketLabel,
+  marketId,
   matchId,
   matchName,
 }: {
   outcomes: DetailOutcome[];
   marketLabel: string;
+  marketId: string;
   matchId: string;
   matchName: string;
 }) {
@@ -250,28 +256,34 @@ function PlayerMarketRow({
   const visible = expanded ? outcomes : outcomes.slice(0, VISIBLE_COUNT);
 
   return (
-    <div className="flex flex-col gap-0">
+    <div className="flex flex-col">
       {visible.map((outcome) => (
-        <div key={outcome.id} className="flex items-center justify-between py-2.5 px-3 border-b border-[#2A2D42] last:border-0">
-          <div className="flex items-center gap-2.5 min-w-0">
+        <div
+          key={outcome.id}
+          className="flex items-center justify-between py-2.5 px-3 border-b border-[#2A2D42]/60 last:border-0"
+        >
+          <div className="flex items-center gap-2.5 min-w-0 flex-1 mr-3">
             <div className="w-7 h-7 rounded-full bg-[#2A2D42] flex items-center justify-center shrink-0">
-              <span className="text-[10px] font-bold text-[#8A8FA8]">{outcome.label.slice(0, 2).toUpperCase()}</span>
+              <span className="text-[10px] font-bold text-[#8A8FA8]">
+                {outcome.label.slice(0, 2).toUpperCase()}
+              </span>
             </div>
             <span className="text-sm text-white truncate">{outcome.label}</span>
           </div>
           <DetailOddsButton
             outcome={outcome}
             marketLabel={marketLabel}
+            marketId={marketId}
             matchId={matchId}
             matchName={matchName}
-            columns={1}
+            compact
           />
         </div>
       ))}
       {outcomes.length > VISIBLE_COUNT && (
         <button
           onClick={() => setExpanded(!expanded)}
-          className="flex items-center justify-center gap-1 py-2 text-xs font-medium text-[#1E90FF] hover:text-[#4da6ff] transition-colors"
+          className="flex items-center justify-center gap-1 py-2.5 text-xs font-semibold text-[#1E90FF] hover:text-[#4da6ff] transition-colors cursor-pointer"
         >
           {expanded ? (
             <>
@@ -292,27 +304,32 @@ function PlayerMarketRow({
 // MARKET ACCORDION
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function MarketAccordion({
-  market,
-  matchId,
-  matchName,
-  defaultOpen,
-}: {
+interface MarketAccordionProps {
   market: DetailMarket;
   matchId: string;
   matchName: string;
-  defaultOpen?: boolean;
-}) {
-  const [isOpen, setIsOpen] = useState(defaultOpen ?? market.defaultOpen);
+  forceOpen?: boolean;
+}
+
+function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccordionProps) {
+  const [internalOpen, setInternalOpen] = useState(market.defaultOpen);
+  const isOpen = forceOpen !== undefined ? forceOpen : internalOpen;
+
   const columns = getMarketColumns(market.id);
   const isPlayer = isPlayerMarket(market.id);
   const isPaired = isPairedMarket(market.id);
+
+  const toggleOpen = useCallback(() => {
+    if (forceOpen === undefined) {
+      setInternalOpen((prev) => !prev);
+    }
+  }, [forceOpen]);
 
   return (
     <div className="bg-[#161827] rounded-lg overflow-hidden border border-[#2A2D42]">
       {/* Accordion Header */}
       <button
-        onClick={() => setIsOpen(!isOpen)}
+        onClick={toggleOpen}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#1C2333] transition-colors cursor-pointer"
       >
         <span className="text-sm font-semibold text-white">{market.label}</span>
@@ -344,6 +361,7 @@ function MarketAccordion({
                 <PlayerMarketRow
                   outcomes={market.outcomes}
                   marketLabel={market.label}
+                  marketId={market.id}
                   matchId={matchId}
                   matchName={matchName}
                 />
@@ -351,19 +369,23 @@ function MarketAccordion({
                 <PairedOutcomeRow
                   outcomes={market.outcomes}
                   marketLabel={market.label}
+                  marketId={market.id}
                   matchId={matchId}
                   matchName={matchName}
                 />
               ) : (
-                <div className={`grid gap-1`} style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}>
+                <div
+                  className="grid gap-[3px]"
+                  style={{ gridTemplateColumns: `repeat(${columns}, 1fr)` }}
+                >
                   {market.outcomes.map((outcome) => (
                     <DetailOddsButton
                       key={outcome.id}
                       outcome={outcome}
                       marketLabel={market.label}
+                      marketId={market.id}
                       matchId={matchId}
                       matchName={matchName}
-                      columns={columns}
                     />
                   ))}
                 </div>
@@ -377,80 +399,104 @@ function MarketAccordion({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MATCH HEADER
+// MATCH HEADER BANNER
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function MatchHeader({ match }: { match: Match }) {
-  const isLive = match.status === 'live';
-  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
+function MatchHeader({ matchId }: { matchId: string }) {
+  const getMatch = useMatchStore((s) => s.getMatch);
+  const match = getMatch(matchId);
+
+  // Fallback to detailMatch mock data if store doesn't have the match
+  const homeTeam = match?.homeTeam.shortName ?? detailMatch.homeTeam.shortName;
+  const awayTeam = match?.awayTeam.shortName ?? detailMatch.awayTeam.shortName;
+  const leagueName = match?.leagueName ?? detailMatch.league;
+  const startTime = match?.startTime ?? detailMatch.datetime;
+  const status = match?.status ?? 'upcoming';
+  const homeScore = match?.score.home ?? 0;
+  const awayScore = match?.score.away ?? 0;
+  const liveMinute = match?.liveData?.minute;
+  const livePeriod = match?.liveData?.period;
+
+  const isLive = status === 'live';
+  const isPreMatch = status === 'upcoming';
 
   return (
-    <div className="bg-[#1A1D2E] px-4 pt-4 pb-3">
-      {/* Back + League */}
-      <div className="flex items-center gap-3 mb-4">
-        <div className="w-8 h-8 rounded-full bg-[#252839] flex items-center justify-center">
-          <span className="text-sm">⚽</span>
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-xs text-[#8A8FA8] truncate">{match.leagueName}</p>
-        </div>
+    <div className="bg-[#1A1D2E] px-4 pt-5 pb-4">
+      {/* League + Status */}
+      <div className="flex items-center justify-between mb-4">
+        <p className="text-[11px] text-[#8A8FA8] font-medium truncate flex-1">
+          {leagueName}
+        </p>
         {isLive && (
-          <span className="flex items-center gap-1.5 bg-[#FF4444] px-2 py-0.5 rounded-full">
+          <span className="flex items-center gap-1.5 bg-[#F85149] ml-2 px-2.5 py-1 rounded-full shrink-0">
             <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-            <span className="text-[10px] font-bold text-white">LIVE</span>
+            <span className="text-[10px] font-bold text-white uppercase tracking-wide">
+              Live
+            </span>
           </span>
         )}
-        {!isLive && match.status === 'upcoming' && (
-          <span className="bg-[#22C55E]/20 text-[#22C55E] text-[10px] font-bold px-2 py-0.5 rounded-full">
+        {isPreMatch && (
+          <span className="bg-[#22C55E]/15 text-[#22C55E] text-[10px] font-bold px-2.5 py-1 rounded-full ml-2 shrink-0">
             PRE-MATCH
           </span>
         )}
       </div>
 
       {/* Teams & Score */}
-      <div className="flex items-center justify-between py-2">
+      <div className="flex items-center justify-between py-1">
+        {/* Home Team (right-aligned) */}
         <div className="flex-1 text-right pr-4">
-          <p className="text-base font-bold text-white">{match.homeTeam.shortName}</p>
-          <p className="text-[10px] text-[#8A8FA8]">Home</p>
+          <p className="text-base font-bold text-white leading-tight">{homeTeam}</p>
+          <p className="text-[10px] text-[#6E7681] mt-0.5">Home</p>
         </div>
 
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Score / Time */}
+        <div className="flex flex-col items-center shrink-0 min-w-[80px]">
           {isLive ? (
-            <div className="text-center">
+            <>
               <div className="flex items-center gap-2">
-                <span className="text-3xl font-extrabold text-white tabular-nums">{match.score.home}</span>
-                <span className="text-lg font-bold text-[#8A8FA8]">:</span>
-                <span className="text-3xl font-extrabold text-white tabular-nums">{match.score.away}</span>
+                <span className="text-3xl font-extrabold text-white tabular-nums">
+                  {homeScore}
+                </span>
+                <span className="text-xl font-bold text-[#6E7681]">:</span>
+                <span className="text-3xl font-extrabold text-white tabular-nums">
+                  {awayScore}
+                </span>
               </div>
-              {match.liveData && (
-                <p className="text-[10px] font-medium text-[#FF4444] tabular-nums mt-0.5">
-                  {match.liveData.minute}&apos; {match.liveData.period}
+              {liveMinute !== undefined && (
+                <p className="text-[10px] font-bold text-[#F85149] tabular-nums mt-0.5">
+                  {liveMinute}&apos; {livePeriod ?? ''}
                 </p>
               )}
-            </div>
+            </>
           ) : (
-            <div className="text-center">
+            <>
               <div className="flex items-center gap-2">
-                <span className="text-2xl font-extrabold text-[#8A8FA8]">-</span>
-                <span className="text-lg font-bold text-[#8A8FA8]">:</span>
-                <span className="text-2xl font-extrabold text-[#8A8FA8]">-</span>
+                <span className="text-2xl font-extrabold text-[#6E7681]">-</span>
+                <span className="text-xl font-bold text-[#6E7681]">:</span>
+                <span className="text-2xl font-extrabold text-[#6E7681]">-</span>
               </div>
-              <p className="text-[10px] text-[#8A8FA8] mt-0.5">
-                {new Date(match.startTime).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false })}
+              <p className="text-[10px] text-[#6E7681] tabular-nums mt-0.5">
+                {new Date(startTime).toLocaleTimeString('en-GB', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                  hour12: false,
+                })}
               </p>
-            </div>
+            </>
           )}
         </div>
 
+        {/* Away Team (left-aligned) */}
         <div className="flex-1 text-left pl-4">
-          <p className="text-base font-bold text-white">{match.awayTeam.shortName}</p>
-          <p className="text-[10px] text-[#8A8FA8]">Away</p>
+          <p className="text-base font-bold text-white leading-tight">{awayTeam}</p>
+          <p className="text-[10px] text-[#6E7681] mt-0.5">Away</p>
         </div>
       </div>
 
       {/* Date & Venue */}
-      <div className="flex items-center justify-center gap-3 mt-1">
-        <p className="text-[10px] text-[#6E7681]">{formatDate(match.startTime)}</p>
+      <div className="flex items-center justify-center gap-2 mt-2">
+        <p className="text-[10px] text-[#6E7681]">{formatDate(startTime)}</p>
       </div>
     </div>
   );
@@ -460,32 +506,30 @@ function MatchHeader({ match }: { match: Match }) {
 // FEATURED MARKET (Pinned 1X2)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function FeaturedMarket({ match }: { match: Match }) {
-  const primaryMarket = match.markets[0];
+function FeaturedMarket({ matchId, matchName }: { matchId: string; matchName: string }) {
+  // Use the first market from allDetailMarkets as the featured 1X2
+  const primaryMarket = allDetailMarkets.find((m) => m.id === 'match-result');
   if (!primaryMarket) return null;
-
-  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
 
   return (
     <div className="bg-[#161827] border-b border-[#2A2D42]">
-      <div className="flex items-center justify-between px-4 py-2">
-        <span className="text-xs font-semibold text-[#8A8FA8]">{primaryMarket.displayName}</span>
-        <span className="text-[10px] text-[#6E7681]">{primaryMarket.outcomes.length} outcomes</span>
+      <div className="flex items-center justify-between px-4 py-2.5">
+        <span className="text-xs font-semibold text-[#8A8FA8]">
+          {primaryMarket.label}
+        </span>
+        <span className="text-[10px] text-[#6E7681] tabular-nums">
+          {primaryMarket.outcomes.length} outcomes
+        </span>
       </div>
-      <div className="flex gap-1 px-3 pb-3">
+      <div className="flex gap-[3px] px-3 pb-3">
         {primaryMarket.outcomes.map((outcome) => (
           <DetailOddsButton
             key={outcome.id}
-            outcome={{
-              id: outcome.id,
-              label: outcome.shortLabel,
-              description: outcome.label,
-              odds: outcome.odds,
-            }}
-            marketLabel={primaryMarket.displayName}
-            matchId={match.id}
+            outcome={outcome}
+            marketLabel={primaryMarket.label}
+            marketId={primaryMarket.id}
+            matchId={matchId}
             matchName={matchName}
-            columns={3}
           />
         ))}
       </div>
@@ -494,90 +538,174 @@ function FeaturedMarket({ match }: { match: Match }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// DETAIL BETSLIP (Right panel desktop / bottom drawer mobile)
+// MARKET TAB BAR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function MarketTabBar({
+  activeTab,
+  onTabChange,
+  marketCount,
+  allExpanded,
+  onToggleAll,
+}: {
+  activeTab: MarketTab;
+  onTabChange: (tab: MarketTab) => void;
+  marketCount: number;
+  allExpanded: boolean;
+  onToggleAll: () => void;
+}) {
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  return (
+    <div className="sticky top-0 z-10 bg-[#0F1120] border-b border-[#2A2D42]">
+      <div
+        ref={scrollRef}
+        className="flex overflow-x-auto px-3 gap-1 pt-2 pb-2 no-scrollbar"
+      >
+        {marketTabs.map((tab) => (
+          <button
+            key={tab.id}
+            onClick={() => onTabChange(tab.id)}
+            className={`
+              relative shrink-0 px-3.5 py-1.5 rounded-md text-[11px] font-semibold
+              transition-all cursor-pointer whitespace-nowrap
+              ${
+                activeTab === tab.id
+                  ? 'text-white bg-[#1E90FF]'
+                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#1C2333]'
+              }
+            `}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {/* Bottom row: market count + expand/collapse */}
+      <div className="flex items-center justify-between px-4 py-1.5 border-t border-[#2A2D42]/50">
+        <span className="text-[10px] text-[#6E7681] tabular-nums">
+          {marketCount} market{marketCount !== 1 ? 's' : ''}
+        </span>
+        <button
+          onClick={onToggleAll}
+          className="text-[10px] font-semibold text-[#1E90FF] hover:text-[#4da6ff] transition-colors cursor-pointer"
+        >
+          {allExpanded ? 'Collapse All' : 'Expand All'}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// DETAIL BETSLIP (Desktop Right Panel)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function DetailBetslip({ matchId }: { matchId: string }) {
-  const selections = useBettingStore((s) => s.selections.filter((sel) => sel.matchId === matchId));
+  const selections = useBettingStore((s) =>
+    s.selections.filter((sel: BetSelection) => sel.matchId === matchId)
+  );
   const removeSelection = useBettingStore((s) => s.removeSelection);
   const globalStake = useBettingStore((s) => s.globalStake);
   const setGlobalStake = useBettingStore((s) => s.setGlobalStake);
   const placeBet = useBettingStore((s) => s.placeBet);
   const isPlacingBet = useBettingStore((s) => s.isPlacingBet);
   const lastBetResult = useBettingStore((s) => s.lastBetResult);
-  const openBetslip = useUIStore((s) => s.openBetslip);
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
-  const balance = useUserStore((s) => s.balance);
 
-  const totalOdds = selections.length > 0
-    ? selections.reduce((acc, sel) => acc * sel.currentOdds, 1)
-    : 0;
+  const totalOdds =
+    selections.length > 0
+      ? selections.reduce((acc: number, sel: BetSelection) => acc * sel.currentOdds, 1)
+      : 0;
 
   const potentialWin = totalOdds * globalStake;
 
+  // Empty state
   if (selections.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-8 text-center">
-        <ShoppingCart className="w-8 h-8 text-[#6E7681] mb-3" />
-        <p className="text-xs text-[#8A8FA8]">Select outcomes to bet</p>
+      <div className="flex flex-col items-center justify-center py-12 text-center">
+        <div className="w-14 h-14 rounded-full bg-[#252839] flex items-center justify-center mb-3">
+          <ShoppingCart className="w-7 h-7 text-[#6E7681]" />
+        </div>
+        <p className="text-sm font-medium text-[#8A8FA8]">No selections yet</p>
+        <p className="text-[11px] text-[#6E7681] mt-1">Tap on odds to add selections</p>
       </div>
     );
   }
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Selections */}
-      {selections.map((sel) => (
-        <motion.div
-          key={sel.id}
-          layout
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 10 }}
-          className="bg-[#252839] rounded-lg p-3 border border-[#2A2D42]"
-        >
-          <div className="flex items-start justify-between gap-2">
-            <div className="flex-1 min-w-0">
-              <p className="text-[10px] text-[#8A8FA8]">{sel.marketName}</p>
-              <p className="text-xs font-medium text-white truncate">{sel.outcomeName}</p>
+      {/* Selection cards */}
+      <AnimatePresence mode="popLayout">
+        {selections.map((sel: BetSelection) => (
+          <motion.div
+            key={sel.id}
+            layout
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: 10, height: 0, marginBottom: 0, padding: 0 }}
+            transition={{ duration: 0.2 }}
+            className="bg-[#252839] rounded-lg p-3 border border-[#2A2D42]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex-1 min-w-0">
+                <p className="text-[10px] text-[#8A8FA8] font-medium">
+                  {sel.marketName}
+                </p>
+                <p className="text-xs font-semibold text-white truncate mt-0.5">
+                  {sel.outcomeName}
+                </p>
+              </div>
+              <button
+                onClick={() => removeSelection(sel.id)}
+                className="p-1 text-[#6E7681] hover:text-[#F85149] transition-colors cursor-pointer"
+                aria-label="Remove selection"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
             </div>
-            <button
-              onClick={() => removeSelection(sel.id)}
-              className="p-1 text-[#6E7681] hover:text-[#F85149] transition-colors"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <div className="flex items-center justify-between mt-1.5">
-            <span className="text-xs text-[#8A8FA8]">{sel.matchName}</span>
-            <span className="text-sm font-bold text-[#1E90FF] tabular-nums">{sel.currentOdds.toFixed(2)}</span>
-          </div>
-        </motion.div>
-      ))}
+            <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#2A2D42]/60">
+              <span className="text-[10px] text-[#6E7681] truncate max-w-[60%]">
+                {sel.matchName}
+              </span>
+              <span className="text-sm font-bold text-[#1E90FF] tabular-nums">
+                {sel.currentOdds.toFixed(2)}
+              </span>
+            </div>
+          </motion.div>
+        ))}
+      </AnimatePresence>
 
       {/* Stake Input */}
       <div>
-        <label className="block text-[10px] text-[#8A8FA8] mb-1.5 font-medium">Stake</label>
+        <label className="block text-[10px] text-[#8A8FA8] mb-1.5 font-semibold uppercase tracking-wide">
+          Stake Amount
+        </label>
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#6E7681] font-medium">₹</span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#6E7681] font-medium">
+            ₹
+          </span>
           <input
             type="number"
             inputMode="decimal"
             placeholder="0"
             value={globalStake || ''}
-            onChange={(e) => setGlobalStake(parseFloat(e.target.value.replace(/[^0-9.]/g, '')) || 0)}
-            className="w-full h-10 pl-7 pr-3 bg-[#0F1120] border border-[#2A2D42] rounded-md text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-[#1E90FF] focus:ring-1 focus:ring-[#1E90FF]/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance:none [&::-webkit-inner-spin-button]:appearance:none"
+            onChange={(e) =>
+              setGlobalStake(
+                parseFloat(e.target.value.replace(/[^0-9.]/g, '')) || 0
+              )
+            }
+            className="w-full h-11 pl-7 pr-3 bg-[#0F1120] border border-[#2A2D42] rounded-lg text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-[#1E90FF] focus:ring-1 focus:ring-[#1E90FF]/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance:none [&::-webkit-inner-spin-button]:appearance:none"
           />
         </div>
       </div>
 
-      {/* Quick Stake */}
+      {/* Quick Stake Buttons */}
       <div className="flex gap-1">
         {[100, 500, 1000, 2500].map((amt) => (
           <button
             key={amt}
             onClick={() => setGlobalStake(amt)}
-            className="flex-1 h-8 rounded text-[10px] font-semibold bg-[#252839] border border-[#2A2D42] text-[#8A8FA8] hover:border-[#1E90FF] hover:text-[#1E90FF] transition-colors active:scale-[0.96]"
+            className="flex-1 h-8 rounded-md text-[10px] font-semibold bg-[#252839] border border-[#2A2D42] text-[#8A8FA8] hover:border-[#1E90FF] hover:text-[#1E90FF] transition-colors active:scale-[0.96] cursor-pointer tabular-nums"
           >
             {amt >= 1000 ? `${amt / 1000}K` : amt}
           </button>
@@ -585,25 +713,29 @@ function DetailBetslip({ matchId }: { matchId: string }) {
       </div>
 
       {/* Summary */}
-      <div className="space-y-1.5 py-2 border-t border-[#2A2D42]">
-        <div className="flex justify-between">
-          <span className="text-[10px] text-[#8A8FA8]">Combined Odds</span>
-          <span className="text-sm font-bold text-[#1E90FF] tabular-nums">{totalOdds.toFixed(2)}</span>
+      <div className="space-y-2 py-3 border-t border-[#2A2D42]">
+        <div className="flex justify-between items-center">
+          <span className="text-[11px] text-[#8A8FA8]">Combined Odds</span>
+          <span className="text-sm font-bold text-[#1E90FF] tabular-nums">
+            {totalOdds.toFixed(2)}
+          </span>
         </div>
-        <div className="flex justify-between">
-          <span className="text-[10px] text-[#8A8FA8]">Potential Win</span>
-          <span className="text-sm font-bold text-[#22C55E] tabular-nums">{globalStake > 0 ? formatCurrency(potentialWin) : '₹0'}</span>
+        <div className="flex justify-between items-center">
+          <span className="text-[11px] text-[#8A8FA8]">Potential Win</span>
+          <span className="text-sm font-bold text-[#22C55E] tabular-nums">
+            {globalStake > 0 ? formatCurrency(potentialWin) : '₹0.00'}
+          </span>
         </div>
       </div>
 
-      {/* Bet Result */}
+      {/* Bet Result Message */}
       <AnimatePresence>
         {lastBetResult && (
           <motion.div
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 5 }}
-            className={`px-3 py-2 rounded-lg text-[11px] font-medium ${
+            exit={{ opacity: 0, y: -5 }}
+            className={`px-3 py-2.5 rounded-lg text-[11px] font-medium ${
               lastBetResult.success
                 ? 'bg-[#22C55E]/10 text-[#22C55E] border border-[#22C55E]/20'
                 : 'bg-[#F85149]/10 text-[#F85149] border border-[#F85149]/20'
@@ -614,27 +746,38 @@ function DetailBetslip({ matchId }: { matchId: string }) {
         )}
       </AnimatePresence>
 
-      {/* Place Bet */}
+      {/* Place Bet Button */}
       <button
         onClick={async () => {
           if (!isAuthenticated) {
-            openBetslip();
+            useUIStore.getState().openBetslip();
             return;
           }
           await placeBet();
         }}
         disabled={isPlacingBet || globalStake <= 0}
-        className="w-full h-11 rounded-lg bg-[#1E90FF] text-white text-sm font-bold uppercase tracking-wide hover:bg-[#1E90FF]/90 active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none flex items-center justify-center gap-2 transition-all"
+        className={`
+          w-full h-12 rounded-lg text-white text-sm font-bold uppercase tracking-wider
+          flex items-center justify-center gap-2 transition-all cursor-pointer
+          ${
+            isPlacingBet || globalStake <= 0
+              ? 'bg-[#1E90FF]/40 pointer-events-none'
+              : 'bg-[#1E90FF] hover:bg-[#1E90FF]/90 active:scale-[0.98]'
+          }
+        `}
       >
         {isPlacingBet ? (
           <>
             <Loader2 className="w-4 h-4 animate-spin" />
-            Placing...
+            Placing Bet...
           </>
         ) : !isAuthenticated ? (
           'Login to Bet'
         ) : (
-          `Place Bet — ${formatCurrency(globalStake)}`
+          <>
+            <Receipt className="w-4 h-4" />
+            Place Bet — {formatCurrency(globalStake)}
+          </>
         )}
       </button>
     </div>
@@ -642,61 +785,210 @@ function DetailBetslip({ matchId }: { matchId: string }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MAIN MATCH DETAIL PAGE
+// MOBILE BOTTOM BET BAR
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function MobileBottomBar({
+  selectionCount,
+}: {
+  selectionCount: number;
+}) {
+  return (
+    <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#161827] border-t border-[#2A2D42] px-4 py-3 flex items-center justify-between z-20 pb-[max(12px,env(safe-area-inset-bottom))]">
+      <div className="flex items-center gap-2.5">
+        <div className="relative">
+          <ShoppingCart className="w-5 h-5 text-[#8A8FA8]" />
+          {selectionCount > 0 && (
+            <motion.span
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              className="absolute -top-1.5 -right-2 bg-[#1E90FF] text-white text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center tabular-nums"
+            >
+              {selectionCount}
+            </motion.span>
+          )}
+        </div>
+        <span className="text-sm font-semibold text-white">Bet Slip</span>
+      </div>
+      <button
+        onClick={() => useUIStore.getState().openBetslip()}
+        className="h-9 px-5 rounded-lg bg-[#1E90FF] text-white text-xs font-bold hover:bg-[#1E90FF]/90 active:scale-[0.97] transition-all cursor-pointer"
+      >
+        {selectionCount > 0 ? `Open Slip` : 'View'}
+      </button>
+    </div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MATCH DETAIL CONTENT (keyed by matchId — remounts on match change)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function MatchDetailContent({
+  matchId,
+  onClose,
+}: {
+  matchId: string;
+  onClose: () => void;
+}) {
+  const getMatch = useMatchStore((s) => s.getMatch);
+  const match = getMatch(matchId);
+  const selectionCount = useBettingStore((s) =>
+    s.selections.filter((sel: BetSelection) => sel.matchId === matchId).length
+  );
+
+  // Match-specific state — resets when this component remounts (new key)
+  const [activeTab, setActiveTab] = useState<MarketTab>('all');
+  const [allExpanded, setAllExpanded] = useState(false);
+
+  // Filtered markets by active tab
+  const filteredMarkets = useMemo(() => {
+    if (activeTab === 'all') return allDetailMarkets;
+    return allDetailMarkets.filter(
+      (m: DetailMarket) => m.category === activeTab
+    );
+  }, [activeTab]);
+
+  // Determine match display name
+  const matchName = match
+    ? `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`
+    : `${detailMatch.homeTeam.shortName} vs ${detailMatch.awayTeam.shortName}`;
+
+  const handleTabChange = useCallback((tab: MarketTab) => {
+    setActiveTab(tab);
+  }, []);
+
+  const handleToggleAll = useCallback(() => {
+    setAllExpanded((prev) => !prev);
+  }, []);
+
+  return (
+    <>
+      {/* Left: Main Content */}
+      <div className="flex-1 flex flex-col min-w-0 lg:max-w-[calc(100%-320px)]">
+        {/* Top Navigation Bar */}
+        <div className="flex items-center gap-3 px-3 h-[52px] bg-[#1A1D2E] border-b border-[#2A2D42] shrink-0">
+          <button
+            onClick={onClose}
+            className="flex items-center justify-center w-9 h-9 rounded-full bg-[#252839] hover:bg-[#2f3247] transition-colors cursor-pointer"
+            aria-label="Go back"
+          >
+            <ArrowLeft className="w-5 h-5 text-white" />
+          </button>
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-bold text-white truncate">{matchName}</p>
+          </div>
+          {/* Betslip counter button (mobile) */}
+          <button
+            onClick={() => useUIStore.getState().openBetslip()}
+            className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#1E90FF] hover:bg-[#1E90FF]/90 transition-colors cursor-pointer lg:hidden"
+            aria-label="Open bet slip"
+          >
+            <ShoppingCart className="w-4 h-4 text-white" />
+            {selectionCount > 0 && (
+              <motion.span
+                initial={{ scale: 0 }}
+                animate={{ scale: 1 }}
+                className="absolute -top-1 -right-1 bg-[#F59E0B] text-black text-[9px] font-bold w-[18px] h-[18px] rounded-full flex items-center justify-center tabular-nums"
+              >
+                {selectionCount}
+              </motion.span>
+            )}
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto overscroll-contain">
+          {/* Match Header Banner */}
+          <MatchHeader matchId={matchId} />
+
+          {/* Featured 1X2 Market */}
+          <FeaturedMarket matchId={matchId} matchName={matchName} />
+
+          {/* Market Tab Bar */}
+          <MarketTabBar
+            activeTab={activeTab}
+            onTabChange={handleTabChange}
+            marketCount={filteredMarkets.length}
+            allExpanded={allExpanded}
+            onToggleAll={handleToggleAll}
+          />
+
+          {/* Market Accordion List */}
+          <div className="flex flex-col gap-2 p-3 pb-40 lg:pb-6">
+            {filteredMarkets.map((market: DetailMarket) => (
+              <MarketAccordion
+                key={market.id}
+                market={market}
+                matchId={matchId}
+                matchName={matchName}
+                forceOpen={allExpanded ? true : undefined}
+              />
+            ))}
+            {filteredMarkets.length === 0 && (
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <Minus className="w-8 h-8 text-[#6E7681] mb-3" />
+                <p className="text-sm text-[#8A8FA8]">
+                  No markets in this category
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Mobile Bottom Bet Bar */}
+        <MobileBottomBar selectionCount={selectionCount} />
+      </div>
+
+      {/* Right: Desktop Betslip Panel */}
+      <div className="hidden lg:flex flex-col w-[320px] border-l border-[#2A2D42] bg-[#161827] shrink-0">
+        {/* Betslip Header */}
+        <div className="flex items-center justify-between px-4 h-[52px] border-b border-[#2A2D42] shrink-0">
+          <div className="flex items-center gap-2">
+            <Receipt className="w-4 h-4 text-[#1E90FF]" />
+            <h3 className="text-sm font-bold text-white">Bet Slip</h3>
+            {selectionCount > 0 && (
+              <span className="bg-[#1E90FF] text-white text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums">
+                {selectionCount}
+              </span>
+            )}
+          </div>
+          <button
+            onClick={() => useUIStore.getState().openBetslip()}
+            className="text-[10px] font-semibold text-[#8A8FA8] hover:text-white transition-colors cursor-pointer"
+          >
+            View Full Slip
+          </button>
+        </div>
+
+        {/* Betslip Content */}
+        <div className="flex-1 overflow-y-auto p-4">
+          <DetailBetslip matchId={matchId} />
+        </div>
+      </div>
+    </>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN MATCH DETAIL COMPONENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
 export default function MatchDetail() {
   const selectedMatchId = useUIStore((s) => s.selectedMatchId);
   const closeMatchDetail = useUIStore((s) => s.closeMatchDetail);
-  const getMatch = useMatchStore((s) => s.getMatch);
-  const match = selectedMatchId ? getMatch(selectedMatchId) : null;
-  const selectionCount = useBettingStore((s) => s.selections.filter((sel) => sel.matchId === selectedMatchId).length);
 
-  const [activeTab, setActiveTab] = useState<MarketTab>('all');
-  const [allExpanded, setAllExpanded] = useState(false);
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  // Body scroll lock
+  // Body scroll lock when overlay is open
   useEffect(() => {
     if (selectedMatchId) {
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
     }
-    return () => { document.body.style.overflow = ''; };
+    return () => {
+      document.body.style.overflow = '';
+    };
   }, [selectedMatchId]);
-
-  // Filtered markets
-  const filteredMarkets = useMemo(() => {
-    if (activeTab === 'all') return allDetailMarkets;
-    return allDetailMarkets.filter((m) => m.category === activeTab);
-  }, [activeTab]);
-
-  // Reset tab when opening
-  const prevMatchIdRef = useRef<string | null>(null);
-  const [localTab, setLocalTab] = useState<MarketTab>('all');
-  const [localExpanded, setLocalExpanded] = useState(false);
-
-  useEffect(() => {
-    if (selectedMatchId && prevMatchIdRef.current !== selectedMatchId) {
-      prevMatchIdRef.current = selectedMatchId;
-    }
-  }, [selectedMatchId]);
-
-  // Sync to local state
-  const activeTab = prevMatchIdRef.current !== selectedMatchId ? 'all' as MarketTab : localTab;
-  const allExpanded = prevMatchIdRef.current !== selectedMatchId ? false : localExpanded;
-
-  const handleTabChange = (tab: MarketTab) => {
-    setLocalTab(tab);
-  };
-  const handleExpandAll = () => {
-    setLocalExpanded(!localExpanded);
-  };
-
-  if (!match) return null;
-
-  const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
 
   return (
     <AnimatePresence>
@@ -708,8 +1000,8 @@ export default function MatchDetail() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            transition={{ duration: 0.2 }}
             className="absolute inset-0 bg-black/70"
+            onClick={closeMatchDetail}
           />
 
           {/* Main Panel */}
@@ -718,127 +1010,14 @@ export default function MatchDetail() {
             initial="hidden"
             animate="visible"
             exit="exit"
-            className="absolute inset-0 flex flex-col bg-[#0F1120]"
+            className="absolute inset-0 flex flex-col bg-[#0F1120] lg:flex-row"
+            onClick={(e) => e.stopPropagation()}
           >
-            {/* ─── Top Header Bar ─── */}
-            <div className="flex items-center gap-3 px-3 h-[48px] bg-[#1A1D2E] border-b border-[#2A2D42] shrink-0">
-              <button
-                onClick={closeMatchDetail}
-                className="flex items-center justify-center w-9 h-9 rounded-full bg-[#252839] hover:bg-[#2A2D42] transition-colors cursor-pointer"
-                aria-label="Back"
-              >
-                <ArrowLeft className="w-5 h-5 text-white" />
-              </button>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-white truncate">{match.homeTeam.shortName} vs {match.awayTeam.shortName}</p>
-              </div>
-              {/* Mobile betslip count */}
-              <button
-                onClick={() => useUIStore.getState().openBetslip()}
-                className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#1E90FF] hover:bg-[#1E90FF]/90 transition-colors cursor-pointer lg:hidden"
-              >
-                <ShoppingCart className="w-4 h-4 text-white" />
-                {selectionCount > 0 && (
-                  <span className="absolute -top-1 -right-1 bg-[#F59E0B] text-black text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center tabular-nums">
-                    {selectionCount}
-                  </span>
-                )}
-              </button>
-            </div>
-
-            {/* ─── Scrollable Content ─── */}
-            <div className="flex-1 overflow-y-auto" ref={scrollRef}>
-              {/* Match Header */}
-              <MatchHeader match={match} />
-
-              {/* Featured 1X2 Market */}
-              <FeaturedMarket match={match} />
-
-              {/* Tab Bar */}
-              <div className="sticky top-0 z-10 bg-[#0F1120] border-b border-[#2A2D42]">
-                <div className="flex overflow-x-auto no-scrollbar px-3 gap-1 py-2">
-                  {marketTabs.map((tab) => (
-                    <button
-                      key={tab.id}
-                      onClick={() => handleTabChange(tab.id)}
-                      className={`
-                        relative shrink-0 px-3 py-1.5 rounded-md text-[11px] font-semibold transition-all cursor-pointer
-                        ${activeTab === tab.id
-                          ? 'text-white bg-[#1E90FF]'
-                          : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
-                        }
-                      `}
-                    >
-                      {tab.label}
-                      {activeTab === tab.id && (
-                        <motion.div
-                          layoutId="tab-indicator"
-                          className="absolute -bottom-[9px] left-2 right-2 h-[2px] bg-[#1E90FF] rounded-full"
-                        />
-                      )}
-                    </button>
-                  ))}
-                </div>
-
-                {/* Expand/Collapse All */}
-                <div className="flex items-center justify-between px-4 py-1.5 border-t border-[#2A2D42]/50">
-                  <span className="text-[10px] text-[#6E7681]">{filteredMarkets.length} markets</span>
-                  <button
-                    onClick={() => handleExpandAll()}
-                    className="text-[10px] font-semibold text-[#1E90FF] hover:text-[#4da6ff] transition-colors cursor-pointer"
-                  >
-                    {allExpanded ? 'Collapse All' : 'Expand All'}
-                  </button>
-                </div>
-              </div>
-
-              {/* Market Accordion List */}
-              <div className="flex flex-col gap-2 p-3 pb-32">
-                {filteredMarkets.map((market) => (
-                  <MarketAccordion
-                    key={market.id}
-                    market={market}
-                    matchId={match.id}
-                    matchName={matchName}
-                    defaultOpen={allExpanded ? true : undefined}
-                  />
-                ))}
-
-                {filteredMarkets.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-12 text-center">
-                    <Minus className="w-8 h-8 text-[#6E7681] mb-3" />
-                    <p className="text-sm text-[#8A8FA8]">No markets in this category</p>
-                  </div>
-                )}
-              </div>
-            </div>
-
-            {/* ─── Desktop Right Panel (Betslip) ─── */}
-            <div className="hidden lg:block absolute right-0 top-[48px] bottom-0 w-[320px] border-l border-[#2A2D42] bg-[#161827] overflow-y-auto">
-              <div className="p-4">
-                <h3 className="text-sm font-bold text-white mb-4">Bet Slip ({selectionCount})</h3>
-                <DetailBetslip matchId={match.id} />
-              </div>
-            </div>
-
-            {/* ─── Mobile Bottom Bet Bar ─── */}
-            <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#161827] border-t border-[#2A2D42] px-4 py-3 flex items-center justify-between safe-bottom z-20">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="w-5 h-5 text-[#8A8FA8]" />
-                <span className="text-sm font-semibold text-white">Bet Slip</span>
-                {selectionCount > 0 && (
-                  <span className="bg-[#1E90FF] text-white text-[10px] font-bold px-2 py-0.5 rounded-full tabular-nums">
-                    {selectionCount}
-                  </span>
-                )}
-              </div>
-              <button
-                onClick={() => useUIStore.getState().openBetslip()}
-                className="h-9 px-5 rounded-lg bg-[#1E90FF] text-white text-xs font-bold hover:bg-[#1E90FF]/90 active:scale-[0.97] transition-all cursor-pointer flex items-center gap-1.5"
-              >
-                {selectionCount > 0 ? `Open Slip` : 'View'}
-              </button>
-            </div>
+            <MatchDetailContent
+              key={selectedMatchId}
+              matchId={selectedMatchId}
+              onClose={closeMatchDetail}
+            />
           </motion.div>
         </div>
       )}

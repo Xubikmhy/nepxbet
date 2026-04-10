@@ -770,3 +770,22 @@ Built two major features: Cash Out (for pending bets) and Withdraw (from user ba
 - TypeScript: zero new errors in modified/created files
 - Pre-existing TS errors in unrelated files only (MatchDetail.tsx, spring spread warnings)
 - All 'use client' directives present on new/modified components
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix compilation errors and rebuild MatchDetail page as pixel-perfect 1xBet clone
+
+Work Log:
+- Fixed duplicate variable declarations in WithdrawModal.tsx (step, selectedAmount, customAmount, paymentMethod, isLoading)
+- Fixed duplicate variable declarations in MatchDetail.tsx (activeTab, allExpanded)
+- Completely rewrote MatchDetail.tsx with 9 sub-components as a full 1xBet clone
+- Added CSS keyframe animations (flash-green, flash-red, flash-amber, pulse-live, shimmer) to globals.css
+- Verified lint passes with 0 errors
+- Verified dev server compiles and serves GET / 200
+
+Stage Summary:
+- MatchDetail.tsx rewritten with: DetailOddsButton (48px, selection toggle, odds flash animation 3-6s delay), PairedOutcomeRow (for Over/Under markets), PlayerMarketRow (list format with Show More), MarketAccordion (20 groups, chevron animation, Framer Motion), MatchHeader (team names, live/pre-match status, score), FeaturedMarket (pinned 1X2 row), MarketTabBar (7 category tabs + Expand/Collapse All), DetailBetslip (desktop 320px right panel with selections, stake input, quick stake, combined odds, potential win, Place Bet button), MobileBottomBar (fixed bottom with betslip count)
+- Single selection per market enforced (auto-removes previous from same market)
+- MatchDetailContent keyed by matchId for clean state reset on match change
+- Responsive: mobile single column + bottom bar, desktop (lg) left content + 320px right betslip panel
+- Design tokens: #0F1120 (page bg), #161827 (surface), #1A1D2E (elevated), #252839 (odds btn), #1E90FF (active/selected), #8A8FA8 (secondary text), #2A2D42 (border)
