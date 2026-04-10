@@ -45,12 +45,12 @@ const panelVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 30 },
+    transition: { type: 'spring' as const, stiffness: 300, damping: 30 },
   },
   exit: {
     opacity: 0,
     y: 20,
-    transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
+    transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] as const },
   },
 };
 
@@ -1140,7 +1140,7 @@ export default function MatchDetail() {
     if (selectedMatchId) {
       document.body.style.overflow = 'hidden';
     } else {
-      document.style.overflow = '';
+      document.documentElement.style.overflow = '';
     }
     return () => {
       document.body.style.overflow = '';

@@ -9,6 +9,7 @@ const KEYS = {
   TOPUP_REQUESTS: 'nepxbet_topup_requests',
   CASINO_HISTORY: 'nepxbet_casino_history',
   REFERRALS: 'nepxbet_referrals',
+  DAILY_REWARDS: 'nepxbet_daily_rewards',
 } as const;
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -744,4 +745,110 @@ export function getRecentCrashHistory(limit = 15): Array<{ crashPoint: number; w
     .filter((g) => g.game === 'crash' && g.crashPoint !== undefined)
     .slice(0, limit)
     .map((g) => ({ crashPoint: g.crashPoint!, won: g.won }));
+}
+
+// ─── Daily Rewards ─────────────────────────────────────────────────────────
+
+export interface DailyRewardsData {
+  lastClaimDate: string;
+  currentStreak: number;
+  totalClaimed: number;
+  claimHistory: string[];
+}
+
+export const DAILY_REWARD_AMOUNTS = [50, 75, 100, 150, 200, 300, 500] as const;
+export const DAILY_REWARD_TOTAL = 1375;
+
+function getTodayStr(): string {
+  return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
+}
+
+function getYesterdayStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
+
+export function getDailyRewards(): DailyRewardsData {
+  return getItem<DailyRewardsData>(KEYS.DAILY_REWARDS, {
+    lastClaimDate: '',
+    currentStreak: 0,
+    totalClaimed: 0,
+    claimHistory: [],
+  });
+}
+
+export function canClaimToday(): boolean {
+  const data = getDailyRewards();
+  return data.lastClaimDate !== getTodayStr();
+}
+
+export function getCurrentStreakInfo(): { streak: number; canClaim: boolean; dayInCycle: number; nextReward: number } {
+  const data = getDailyRewards();
+  const today = getTodayStr();
+  const yesterday = getYesterdayStr();
+
+  let streak = data.currentStreak;
+  let dayInCycle = streak;
+  let canClaim = false;
+
+  if (data.lastClaimDate === today) {
+    // Already claimed today
+    dayInCycle = streak;
+    canClaim = false;
+  } else if (data.lastClaimDate === yesterday) {
+    // Consecutive day — can claim next reward
+    canClaim = true;
+    if (streak >= 7) {
+      // Completed full cycle, start new one
+      dayInCycle = 1;
+    } else {
+      dayInCycle = streak + 1;
+    }
+  } else if (data.lastClaimDate === '') {
+    // Never claimed — can claim Day 1
+    canClaim = true;
+    dayInCycle = 1;
+  } else {
+    // Streak broken — reset
+    canClaim = true;
+    dayInCycle = 1;
+  }
+
+  const nextReward = DAILY_REWARD_AMOUNTS[(dayInCycle - 1) % 7] ?? 500;
+
+  return { streak, canClaim, dayInCycle, nextReward };
+}
+
+export function claimDailyReward(): { success: boolean; reward: number; newStreak: number } {
+  const data = getDailyRewards();
+  const today = getTodayStr();
+  const yesterday = getYesterdayStr();
+
+  if (data.lastClaimDate === today) {
+    return { success: false, reward: 0, newStreak: data.currentStreak };
+  }
+
+  let newStreak: number;
+
+  if (data.lastClaimDate === yesterday) {
+    // Consecutive day
+    newStreak = data.currentStreak >= 7 ? 1 : data.currentStreak + 1;
+  } else {
+    // Streak broken or first claim
+    newStreak = 1;
+  }
+
+  const reward = DAILY_REWARD_AMOUNTS[(newStreak - 1) % 7] ?? 500;
+
+  const updated: DailyRewardsData = {
+    lastClaimDate: today,
+    currentStreak: newStreak,
+    totalClaimed: data.totalClaimed + reward,
+    claimHistory: [...data.claimHistory, today],
+  };
+
+  setItem(KEYS.DAILY_REWARDS, updated);
+
+  return { success: true, reward, newStreak };
 }

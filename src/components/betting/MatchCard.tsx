@@ -168,18 +168,19 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       tabIndex={0}
       aria-label={`View ${matchName} details`}
       className={cn(
-        'bg-[#1E293B] rounded-lg border overflow-hidden cursor-pointer',
+        'rounded-lg border overflow-hidden cursor-pointer',
         'relative transition-all duration-200 ease-out',
-        // Default border
-        'border-white/10',
-        // Hover: brighter bg + stronger border + subtle lift
-        'hover:bg-[#253040] hover:border-white/25 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]',
-        // Live matches: red left border
-        isLive && 'border-l-2 border-l-[#FF4444]',
+        // Default
+        'bg-[#1E293B] border-white/10',
+        // Live matches: subtle red-tinted gradient + red left border
+        isLive && 'bg-gradient-to-br from-[#FF4444]/[0.04] via-[#1E293B] to-[#1E293B] border-l-2 border-l-[#FF4444]',
         // Finished: subtler left accent
         isFinished && 'border-l-2 border-l-[#334155]',
         // Suspended: reduced opacity
         isSuspended && 'opacity-60',
+        // Hover: brighter bg + stronger border + subtle lift
+        !isLive && 'hover:bg-[#253040] hover:border-white/25 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]',
+        isLive && 'hover:from-[#FF4444]/[0.07] hover:border-white/25 hover:shadow-[0_4px_20px_-4px_rgba(0,0,0,0.4)]',
       )}
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
@@ -229,7 +230,12 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
           {isLive && liveText && (
             <div className="flex items-center gap-1">
-              <span className="live-dot" />
+              <motion.span
+                animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
+                transition={{ duration: ANIMATION_TIMING.livePulse / 1000, repeat: Infinity, ease: 'easeInOut' as const }}
+                className="block w-2 h-2 rounded-full bg-[#FF4444]"
+                aria-hidden="true"
+              />
               <span className="text-xs font-semibold text-[#FF4444] tabular-nums">
                 {liveText}
               </span>
@@ -266,13 +272,17 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
         </span>
 
         {(isLive || isFinished) && (
-          <span className={cn(
-            'tabular-nums px-2 min-w-[52px] text-center',
-            isLive && 'text-base font-extrabold text-[#FF4444]',
-            isFinished && 'text-base font-extrabold text-[#94A3B8]',
-          )}>
+          <motion.span
+            className={cn(
+              'tabular-nums px-2 min-w-[56px] text-center inline-block',
+              isLive && 'text-lg font-black text-white drop-shadow-[0_0_8px_rgba(255,68,68,0.4)]',
+              isFinished && 'text-base font-extrabold text-[#94A3B8]',
+            )}
+            animate={isLive ? { textShadow: ['0 0 8px rgba(255,68,68,0.4)', '0 0 16px rgba(255,68,68,0.6)', '0 0 8px rgba(255,68,68,0.4)'] } : {}}
+            transition={{ duration: ANIMATION_TIMING.livePulse / 1000, repeat: Infinity, ease: 'easeInOut' as const }}
+          >
             {match.score.home} - {match.score.away}
-          </span>
+          </motion.span>
         )}
 
         <span className={cn(

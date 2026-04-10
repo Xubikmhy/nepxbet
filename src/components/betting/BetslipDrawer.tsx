@@ -44,7 +44,6 @@ const drawerVariants = {
   visible: {
     y: 0,
     transition: {
-      type: 'spring',
       ...SPRING_CONFIGS.smooth,
       damping: 30,
       stiffness: 300,
@@ -54,7 +53,7 @@ const drawerVariants = {
     y: '100%',
     transition: {
       duration: ANIMATION_TIMING.betslipClose / 1000,
-      ease: [0.32, 0.72, 0, 1],
+      ease: [0.32, 0.72, 0, 1] as const,
     },
   },
 };
@@ -159,10 +158,12 @@ function SelectionCard({
       animate={{ opacity: 1, x: 0 }}
       exit={{ opacity: 0, x: 20, height: 0, marginBottom: 0, overflow: 'hidden' }}
       transition={{ duration: ANIMATION_TIMING.fast / 1000 }}
-      className={`rounded-lg border p-3 mb-2 ${
+      className={`rounded-lg border p-3 mb-2 transition-all duration-200 ${
         selection.suspended
           ? 'bg-[#0D1117] border-[#D29922]/30 opacity-60'
-          : 'bg-[#0D1117] border-white/10'
+          : selection.oddsChanged
+            ? 'bg-[#0D1117] border-[#1C6FBF]/30'
+            : 'bg-[#0D1117] border-white/10 hover:border-white/20 hover:bg-[#111827]'
       }`}
     >
       {/* Row 1: Match info + Remove */}
@@ -505,9 +506,14 @@ export default function BetslipDrawer() {
               aria-modal="true"
               aria-label="Bet Slip"
             >
-              {/* Drag Handle */}
+              {/* Drag Handle — prominent gradient */}
               <div className="flex justify-center pt-2 pb-0.5 flex-shrink-0">
-                <div className="w-10 h-1 rounded-full bg-white/10" />
+                <div
+                  className="w-10 h-1 rounded-full"
+                  style={{
+                    background: 'linear-gradient(90deg, transparent 0%, rgba(28,111,191,0.4) 30%, rgba(255,184,0,0.5) 50%, rgba(28,111,191,0.4) 70%, transparent 100%)',
+                  }}
+                />
               </div>
 
               {/* Swipe down hint */}
@@ -825,7 +831,7 @@ export default function BetslipDrawer() {
                     <button
                       onClick={handlePlaceBet}
                       disabled={!isValid || isPlacingBet || insufficientBalance || hasSuspended}
-                      className={`w-full h-12 rounded-xl text-sm font-bold uppercase tracking-wide flex items-center justify-center gap-2 text-white shadow-lg transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 btn-press ${
+                      className={`w-full h-12 rounded-xl text-sm font-bold uppercase tracking-wide flex items-center justify-center gap-2 text-white shadow-lg transition-all active:scale-[0.98] disabled:opacity-40 disabled:pointer-events-none disabled:active:scale-100 disabled:shadow-none btn-press ${
                         isValid && !insufficientBalance && !hasSuspended && !isPlacingBet
                           ? 'place-bet-pulse'
                           : ''

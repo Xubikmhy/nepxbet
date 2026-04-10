@@ -5,7 +5,17 @@ import { ChevronRight } from 'lucide-react';
 import { allMatches } from '@/lib/mockData';
 import type { Match } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
-import { SPRING_CONFIGS } from '@/lib/constants';
+import { useUIStore } from '@/store/useUIStore';
+import { SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
+
+// ─── Sport-specific emojis ─────────────────────────────────────────────────────
+
+const SPORT_EMOJIS: Record<string, string> = {
+  football: '⚽',
+  cricket: '🏏',
+  basketball: '🏀',
+  tennis: '🎾',
+};
 
 // ─── Compact Live Match Card ─────────────────────────────────────────────────
 
@@ -14,67 +24,121 @@ function CompactMatchCard({ match }: { match: Match }) {
   const outcomes = primaryMarket?.outcomes.slice(0, 3) ?? [];
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
   const marketName = primaryMarket?.displayName ?? 'Match Odds';
+  const sportEmoji = SPORT_EMOJIS[match.sportId] ?? '⚽';
+
+  // Use score as a composite key to re-trigger animations on score change
+  const scoreKey = `${match.score.home}-${match.score.away}`;
 
   return (
-    <div className="min-w-[260px] sm:min-w-[300px] bg-[#1E293B] rounded-xl p-3 flex-shrink-0 snap-start border border-white/5 hover:border-white/10 transition-colors duration-150">
-      {/* Header: League + Live badge */}
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[10px] text-[#64748B] truncate max-w-[70%]">
-          {match.leagueName}
-        </span>
-        <div className="flex items-center gap-1">
-          <span className="live-dot" />
-          <span className="text-[10px] font-bold text-[#FF4444] tabular-nums">
-            {match.liveData?.minute}&apos;
+    <motion.div
+      whileTap={{ scale: 0.98 }}
+      transition={SPRING_CONFIGS.default}
+    >
+      <div className="relative min-w-[260px] sm:min-w-[300px] bg-[#1E293B] rounded-xl p-3 flex-shrink-0 snap-start border border-white/5 hover:border-white/10 transition-colors duration-150 overflow-hidden">
+        {/* Shimmer overlay — key triggers re-animation on score change */}
+        <motion.div
+          key={`shimmer-${scoreKey}`}
+          initial={{ x: '-100%' }}
+          animate={{ x: '200%' }}
+          transition={{ duration: ANIMATION_TIMING.oddsFlash / 1000, ease: 'linear' as const }}
+          className="absolute inset-0 bg-gradient-to-r from-transparent via-white/[0.06] to-transparent pointer-events-none z-10"
+          aria-hidden="true"
+        />
+
+        {/* Header: League + Sport Emoji + Live badge */}
+        <div className="flex items-center justify-between mb-2">
+          <span className="text-[10px] text-[#64748B] truncate max-w-[70%] flex items-center gap-1">
+            <span>{sportEmoji}</span>
+            {match.leagueName}
           </span>
-        </div>
-      </div>
-
-      {/* Teams + Score */}
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center justify-between gap-1 mb-1">
-            <span className="text-xs font-medium text-white truncate">
-              {match.homeTeam.shortName}
-            </span>
-            <span className="text-sm font-bold text-white tabular-nums">
-              {match.score.home}
-            </span>
-          </div>
-          <div className="flex items-center justify-between gap-1">
-            <span className="text-xs font-medium text-white truncate">
-              {match.awayTeam.shortName}
-            </span>
-            <span className="text-sm font-bold text-white tabular-nums">
-              {match.score.away}
+          <div className="flex items-center gap-1">
+            <span className="live-dot" />
+            <span className="text-[10px] font-bold text-[#FF4444] tabular-nums">
+              {match.liveData?.minute}&apos;
             </span>
           </div>
         </div>
-      </div>
 
-      {/* Period indicator */}
-      {match.liveData && (
-        <p className="text-[10px] text-[#64748B] mb-2">
-          {match.liveData.period}
-          {match.liveData.isStoppage ? ' +{match.liveData.minute}' : ''}
-        </p>
-      )}
-
-      {/* Odds row */}
-      <div className="flex gap-1">
-        {outcomes.map((outcome) => (
-          <div key={outcome.id} className="flex-1">
-            <OddsButton
-              outcome={outcome}
-              matchId={match.id}
-              matchName={matchName}
-              marketName={marketName}
-              compact
-            />
+        {/* Teams + Score */}
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between gap-1 mb-1">
+              <span className="text-xs font-medium text-white truncate">
+                {match.homeTeam.shortName}
+              </span>
+              <div className="relative">
+                {/* key on motion.span forces re-animation on score change */}
+                <motion.span
+                  key={`home-${scoreKey}`}
+                  initial={{ scale: 1.3 }}
+                  animate={{ scale: 1 }}
+                  transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
+                  className="text-sm font-extrabold text-white tabular-nums inline-block"
+                >
+                  {match.score.home}
+                </motion.span>
+                {/* Green pulsing ring on score change */}
+                <motion.span
+                  key={`home-ring-${scoreKey}`}
+                  initial={{ scale: 0.8, opacity: 0.9 }}
+                  animate={{ scale: 2, opacity: 0 }}
+                  transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
+                  className="absolute -inset-1 rounded-full border-2 border-[#22C55E] pointer-events-none"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-1">
+              <span className="text-xs font-medium text-white truncate">
+                {match.awayTeam.shortName}
+              </span>
+              <div className="relative">
+                <motion.span
+                  key={`away-${scoreKey}`}
+                  initial={{ scale: 1.3 }}
+                  animate={{ scale: 1 }}
+                  transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
+                  className="text-sm font-extrabold text-white tabular-nums inline-block"
+                >
+                  {match.score.away}
+                </motion.span>
+                <motion.span
+                  key={`away-ring-${scoreKey}`}
+                  initial={{ scale: 0.8, opacity: 0.9 }}
+                  animate={{ scale: 2, opacity: 0 }}
+                  transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
+                  className="absolute -inset-1 rounded-full border-2 border-[#22C55E] pointer-events-none"
+                  aria-hidden="true"
+                />
+              </div>
+            </div>
           </div>
-        ))}
+        </div>
+
+        {/* Period indicator */}
+        {match.liveData && (
+          <p className="text-[10px] text-[#64748B] mb-2">
+            {match.liveData.period}
+            {match.liveData.isStoppage ? ' +{match.liveData.minute}' : ''}
+          </p>
+        )}
+
+        {/* Odds row */}
+        <div className="flex gap-1">
+          {outcomes.map((outcome) => (
+            <div key={outcome.id} className="flex-1">
+              <OddsButton
+                outcome={outcome}
+                matchId={match.id}
+                matchName={matchName}
+                marketName={marketName}
+                compact
+              />
+            </div>
+          ))}
+        </div>
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -82,12 +146,13 @@ function CompactMatchCard({ match }: { match: Match }) {
 
 export default function LiveMatchesSection() {
   const liveMatches = allMatches.filter((m) => m.status === 'live');
+  const setActiveTab = useUIStore((s) => s.setActiveTab);
 
   return (
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.15 }}
+      transition={{ duration: ANIMATION_TIMING.slow / 1000, delay: ANIMATION_TIMING.normal / 1000 }}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
@@ -102,7 +167,10 @@ export default function LiveMatchesSection() {
             {liveMatches.length}
           </span>
         </div>
-        <button className="flex items-center gap-0.5 text-xs text-[#94A3B8] hover:text-[#1C6FBF] transition-colors duration-150">
+        <button
+          onClick={() => setActiveTab('live')}
+          className="flex items-center gap-0.5 text-xs text-[#94A3B8] hover:text-[#1C6FBF] transition-colors duration-150 cursor-pointer"
+        >
           See All
           <ChevronRight className="w-3.5 h-3.5" />
         </button>

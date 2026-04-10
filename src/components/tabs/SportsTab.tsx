@@ -16,7 +16,10 @@ import PopularBetsSection from '@/components/home/PopularBetsSection';
 import PromoSection from '@/components/home/PromoSection';
 import ResultsSection from '@/components/home/ResultsSection';
 import SportHighlightSection from '@/components/home/SportHighlightSection';
+import VirtualSportsSection from '@/components/home/VirtualSportsSection';
+import CashOutSection from '@/components/home/CashOutSection';
 import { promoBanners } from '@/lib/mockData';
+import { useUserStore } from '@/store/useUserStore';
 import type { Match } from '@/types';
 
 // ─── Group matches by league ────────────────────────────────────────────────
@@ -83,6 +86,8 @@ export default function SportsTab() {
       </div>
       <div className="px-4">
         <SportHighlightSection />
+        <VirtualSportsSection />
+        <CashOutSection />
         <ExpressOfDay />
         <ExpressBetBuilder />
       </div>

@@ -32,6 +32,13 @@ import {
   Copy,
   Check,
   UserPlus,
+  Award,
+  Star,
+  Lock,
+  Sparkles,
+  Zap,
+  Dice1,
+  Crown,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import ClientTime from '@/components/ui/ClientTime';
@@ -63,7 +70,6 @@ const sheetVariants = {
   visible: {
     y: 0,
     transition: {
-      type: 'spring',
       ...SPRING_CONFIGS.smooth,
       damping: 30,
       stiffness: 300,
@@ -73,7 +79,7 @@ const sheetVariants = {
     y: '100%',
     transition: {
       duration: ANIMATION_TIMING.betslipClose / 1000,
-      ease: [0.32, 0.72, 0, 1],
+      ease: [0.32, 0.72, 0, 1] as const,
     },
   },
 };
@@ -94,7 +100,7 @@ const staggerItem = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.35, ease: 'easeOut' },
+    transition: { duration: 0.35, ease: 'easeOut' as const },
   },
 };
 
@@ -121,6 +127,415 @@ function formatMemberSince(iso: string): string {
   } catch {
     return 'N/A';
   }
+}
+
+// ─── Achievement Definitions ────────────────────────────────────────────────
+
+interface AchievementDef {
+  id: string;
+  name: string;
+  description: string;
+  icon: typeof Trophy;
+  checkFn: (stats: { totalBets: number; totalWagered: number; totalWon: number; casinoGames: number; biggestWin: number; winRate: string }) => boolean;
+  progressFn: (stats: { totalBets: number; totalWagered: number; totalWon: number; casinoGames: number; biggestWin: number; winRate: string }) => { current: number; target: number };
+  color: string;
+  bgColor: string;
+}
+
+const ACHIEVEMENTS: AchievementDef[] = [
+  {
+    id: 'first-bet',
+    name: 'First Bet',
+    description: 'Place your first bet',
+    icon: Zap,
+    checkFn: (s) => s.totalBets >= 1,
+    progressFn: (s) => ({ current: Math.min(s.totalBets, 1), target: 1 }),
+    color: '#FFB800',
+    bgColor: 'rgba(255,184,0,0.1)',
+  },
+  {
+    id: 'ten-bets',
+    name: 'Regular',
+    description: 'Place 10 bets',
+    icon: Target,
+    checkFn: (s) => s.totalBets >= 10,
+    progressFn: (s) => ({ current: Math.min(s.totalBets, 10), target: 10 }),
+    color: '#1C6FBF',
+    bgColor: 'rgba(28,111,191,0.1)',
+  },
+  {
+    id: 'fifty-bets',
+    name: 'Veteran',
+    description: 'Place 50 bets',
+    icon: Trophy,
+    checkFn: (s) => s.totalBets >= 50,
+    progressFn: (s) => ({ current: Math.min(s.totalBets, 50), target: 50 }),
+    color: '#FFB800',
+    bgColor: 'rgba(255,184,0,0.1)',
+  },
+  {
+    id: 'big-winner',
+    name: 'Big Winner',
+    description: 'Win ₹5,000+ on a single bet',
+    icon: Flame,
+    checkFn: (s) => s.biggestWin >= 5000,
+    progressFn: (s) => ({ current: Math.min(s.biggestWin, 5000), target: 5000 }),
+    color: '#22C55E',
+    bgColor: 'rgba(34,197,94,0.1)',
+  },
+  {
+    id: 'high-roller',
+    name: 'High Roller',
+    description: 'Wager ₹50,000+ total',
+    icon: DollarSign,
+    checkFn: (s) => s.totalWagered >= 50000,
+    progressFn: (s) => ({ current: Math.min(s.totalWagered, 50000), target: 50000 }),
+    color: '#FFB800',
+    bgColor: 'rgba(255,184,0,0.1)',
+  },
+  {
+    id: 'casino-player',
+    name: 'Casino Player',
+    description: 'Play 5 casino games',
+    icon: Dice1,
+    checkFn: (s) => s.casinoGames >= 5,
+    progressFn: (s) => ({ current: Math.min(s.casinoGames, 5), target: 5 }),
+    color: '#06B6D4',
+    bgColor: 'rgba(6,182,212,0.1)',
+  },
+  {
+    id: 'consistent',
+    name: 'Consistent',
+    description: 'Achieve 30%+ win rate with 10+ bets',
+    icon: TrendingUp,
+    checkFn: (s) => s.totalBets >= 10 && parseFloat(s.winRate) >= 30,
+    progressFn: (s) => ({
+      current: Math.min(parseFloat(s.winRate), 30),
+      target: 30,
+    }),
+    color: '#1C6FBF',
+    bgColor: 'rgba(28,111,191,0.1)',
+  },
+  {
+    id: 'crown',
+    name: 'Crown',
+    description: 'Place 100 bets',
+    icon: Crown,
+    checkFn: (s) => s.totalBets >= 100,
+    progressFn: (s) => ({ current: Math.min(s.totalBets, 100), target: 100 }),
+    color: '#FFB800',
+    bgColor: 'rgba(255,184,0,0.1)',
+  },
+];
+
+// ─── localStorage helpers for achievements ──────────────────────────────────
+
+function getUnlockedAchievements(): string[] {
+  try {
+    if (typeof window === 'undefined') return [];
+    const raw = localStorage.getItem('nepxbet_achievements');
+    return raw ? JSON.parse(raw) : [];
+  } catch {
+    return [];
+  }
+}
+
+function setUnlockedAchievements(ids: string[]) {
+  try {
+    if (typeof window === 'undefined') return;
+    localStorage.setItem('nepxbet_achievements', JSON.stringify(ids));
+  } catch { /* noop */ }
+}
+
+// ─── Achievement Badge Component ────────────────────────────────────────────
+
+function AchievementBadge({ achievement, unlocked }: { achievement: AchievementDef; unlocked: boolean }) {
+  const Icon = achievement.icon;
+  const progress = unlocked
+    ? { current: 100, target: 100 }
+    : { current: 0, target: 100 }; // Will be overridden by actual stats
+
+  return (
+    <motion.div
+      variants={staggerItem}
+      className={`relative rounded-lg p-3 border flex flex-col gap-2 transition-all ${
+        unlocked
+          ? 'bg-[#1E293B] border-[#FFB800]/20'
+          : 'bg-[#1E293B]/60 border-white/5 opacity-70'
+      }`}
+    >
+      <div className="flex items-center gap-2.5">
+        <div
+          className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 relative"
+          style={{
+            background: unlocked ? achievement.bgColor : 'rgba(100,116,139,0.1)',
+          }}
+        >
+          {unlocked ? (
+            <motion.div
+              initial={{ rotate: -15 }}
+              animate={{ rotate: 0 }}
+              transition={{ ...SPRING_CONFIGS.bouncy }}
+            >
+              <Icon className="h-4 w-4" style={{ color: achievement.color }} />
+            </motion.div>
+          ) : (
+            <Lock className="h-4 w-4 text-[#64748B]" />
+          )}
+          {unlocked && (
+            <motion.span
+              className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center"
+              style={{ background: achievement.color }}
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ ...SPRING_CONFIGS.bouncy, delay: 0.2 }}
+            >
+              <Check className="w-2 h-2 text-black" />
+            </motion.span>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`text-xs font-semibold truncate ${unlocked ? 'text-white' : 'text-[#94A3B8]'}`}>
+            {achievement.name}
+          </p>
+          <p className="text-[10px] text-[#64748B] truncate">{achievement.description}</p>
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      {!unlocked && (
+        <div className="w-full h-1.5 rounded-full bg-[#0D1117] overflow-hidden">
+          <motion.div
+            className="h-full rounded-full"
+            style={{
+              background: achievement.color,
+              opacity: 0.6,
+            }}
+            initial={{ width: '0%' }}
+            animate={{ width: `${Math.round((progress.current / progress.target) * 100)}%` }}
+            transition={{ duration: 0.8, ease: 'easeOut' as const, delay: 0.3 }}
+          />
+        </div>
+      )}
+
+      {/* Unlocked glow label */}
+      {unlocked && (
+        <div className="flex items-center gap-1">
+          <Sparkles className="w-2.5 h-2.5" style={{ color: achievement.color }} />
+          <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: achievement.color }}>
+            Unlocked
+          </span>
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+// ─── Achievements Section Component ────────────────────────────────────────
+
+function AchievementsSection({ userId }: { userId: string }) {
+  const addToast = useUIStore((s) => s.addToast);
+
+  // Compute stats
+  const stats = useMemo(() => {
+    const bets = getBets(userId);
+    const wonBets = bets.filter((b) => b.status === 'won');
+    const totalBets = bets.length;
+    const totalWagered = bets.reduce((sum, b) => sum + b.totalStake, 0);
+    const totalWon = wonBets.reduce((sum, b) => sum + b.potentialWin, 0);
+    const biggestWin = wonBets.length > 0 ? Math.max(...wonBets.map((b) => b.potentialWin)) : 0;
+    const winRate = totalBets > 0 ? ((wonBets.length / totalBets) * 100).toFixed(1) : '0.0';
+    const casinoHistory = getCasinoHistory(userId);
+    const casinoGames = casinoHistory.length;
+
+    return { totalBets, totalWagered, totalWon, winRate, casinoGames, biggestWin };
+  }, [userId]);
+
+  // Check which achievements are unlocked
+  const achievementStates = useMemo(() => {
+    return ACHIEVEMENTS.map((a) => ({
+      achievement: a,
+      unlocked: a.checkFn(stats),
+      progress: a.progressFn(stats),
+    }));
+  }, [stats]);
+
+  // Persist newly unlocked achievements
+  useEffect(() => {
+    const prevUnlocked = new Set(getUnlockedAchievements());
+    const nowUnlocked = achievementStates
+      .filter((s) => s.unlocked)
+      .map((s) => s.achievement.id);
+
+    const newUnlocks = nowUnlocked.filter((id) => !prevUnlocked.has(id));
+    if (newUnlocks.length > 0) {
+      const merged = [...new Set([...prevUnlocked, ...newUnlocks])];
+      // External system sync (localStorage) — valid effect use
+      setUnlockedAchievements(merged);
+
+      // Show toast for first new unlock
+      if (newUnlocks.length > 0) {
+        const ach = ACHIEVEMENTS.find((a) => a.id === newUnlocks[0]);
+        if (ach) {
+          addToast({
+            type: 'success',
+            title: '🏆 Achievement Unlocked!',
+            message: `${ach.name} — ${ach.description}`,
+          });
+        }
+      }
+    }
+  }, [achievementStates]);
+
+  const unlockedCount = achievementStates.filter((s) => s.unlocked).length;
+  const totalCount = achievementStates.length;
+
+  return (
+    <motion.section variants={staggerItem}>
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Award className="h-4 w-4 text-[#FFB800]" />
+          <p className="text-sm font-semibold text-white">Achievements</p>
+        </div>
+        <span className="text-[10px] font-semibold text-[#FFB800] bg-[#FFB800]/10 border border-[#FFB800]/20 px-2 py-0.5 rounded-full tabular-nums">
+          {unlockedCount}/{totalCount}
+        </span>
+      </div>
+
+      <motion.div
+        className="grid grid-cols-2 gap-2"
+        variants={{
+          hidden: { opacity: 0 },
+          visible: {
+            opacity: 1,
+            transition: { staggerChildren: 0.06, delayChildren: 0.1 },
+          },
+        }}
+        initial="hidden"
+        animate="visible"
+      >
+        {achievementStates.map(({ achievement, unlocked, progress }) => (
+          <AchievementBadgeWithProgress
+            key={achievement.id}
+            achievement={achievement}
+            unlocked={unlocked}
+            progress={progress}
+          />
+        ))}
+      </motion.div>
+    </motion.section>
+  );
+}
+
+// Wrapper that passes progress to the badge
+function AchievementBadgeWithProgress({
+  achievement,
+  unlocked,
+  progress,
+}: {
+  achievement: AchievementDef;
+  unlocked: boolean;
+  progress: { current: number; target: number };
+}) {
+  const Icon = achievement.icon;
+
+  return (
+    <motion.div
+      variants={{
+        hidden: { opacity: 0, scale: 0.95 },
+        visible: {
+          opacity: 1,
+          scale: 1,
+          transition: { ...SPRING_CONFIGS.gentle },
+        },
+      }}
+      className={`relative rounded-lg p-3 border flex flex-col gap-2 transition-all ${
+        unlocked
+          ? 'bg-[#1E293B] border-[#FFB800]/20'
+          : 'bg-[#1E293B]/60 border-white/5 opacity-70'
+      }`}
+    >
+      <div className="flex items-center gap-2.5">
+        <div
+          className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0 relative"
+          style={{
+            background: unlocked ? achievement.bgColor : 'rgba(100,116,139,0.1)',
+          }}
+        >
+          {unlocked ? (
+            <motion.div
+              initial={{ rotate: -15 }}
+              animate={{ rotate: 0 }}
+              transition={{ ...SPRING_CONFIGS.bouncy }}
+            >
+              <Icon className="h-4 w-4" style={{ color: achievement.color }} />
+            </motion.div>
+          ) : (
+            <Lock className="h-4 w-4 text-[#64748B]" />
+          )}
+          {unlocked && (
+            <motion.span
+              className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full flex items-center justify-center"
+              style={{ background: achievement.color }}
+              initial={{ scale: 0 }}
+              animate={{ scale: 1 }}
+              transition={{ ...SPRING_CONFIGS.bouncy, delay: 0.2 }}
+            >
+              <Check className="w-2 h-2 text-black" />
+            </motion.span>
+          )}
+        </div>
+        <div className="flex-1 min-w-0">
+          <p className={`text-xs font-semibold truncate ${unlocked ? 'text-white' : 'text-[#94A3B8]'}`}>
+            {achievement.name}
+          </p>
+          <p className="text-[10px] text-[#64748B] truncate">{achievement.description}</p>
+        </div>
+      </div>
+
+      {/* Progress Bar (only for incomplete) */}
+      {!unlocked && (
+        <div className="w-full">
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[9px] text-[#64748B] tabular-nums">
+              {progress.current >= 1000
+                ? `₹${(progress.current / 1000).toFixed(1)}K`
+                : progress.current}
+            </span>
+            <span className="text-[9px] text-[#64748B] tabular-nums">
+              {progress.target >= 1000
+                ? `₹${(progress.target / 1000).toFixed(1)}K`
+                : progress.target}
+            </span>
+          </div>
+          <div className="w-full h-1.5 rounded-full bg-[#0D1117] overflow-hidden">
+            <motion.div
+              className="h-full rounded-full"
+              style={{
+                background: achievement.color,
+                opacity: 0.7,
+              }}
+              initial={{ width: '0%' }}
+              animate={{
+                width: `${Math.min(100, Math.round((progress.current / progress.target) * 100))}%`,
+              }}
+              transition={{ duration: 0.8, ease: 'easeOut' as const, delay: 0.3 }}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Unlocked label */}
+      {unlocked && (
+        <div className="flex items-center gap-1">
+          <Sparkles className="w-2.5 h-2.5" style={{ color: achievement.color }} />
+          <span className="text-[9px] font-bold uppercase tracking-wider" style={{ color: achievement.color }}>
+            Unlocked
+          </span>
+        </div>
+      )}
+    </motion.div>
+  );
 }
 
 // ─── AccountSheet Component ─────────────────────────────────────────────────
@@ -856,7 +1271,10 @@ export default function AccountSheet() {
                 </motion.section>
               )}
 
-              {/* ─── 6. Danger Zone ──────────────────────────────────────── */}
+              {/* ─── 6. Achievements ─────────────────────────────────────── */}
+              {isAuthenticated && userId && <AchievementsSection userId={userId} />}
+
+              {/* ─── 7. Danger Zone ──────────────────────────────────────── */}
               <motion.section variants={staggerItem}>
                 <div className="border-t border-white/5 pt-4">
                   <div className="flex items-center gap-2 mb-3">

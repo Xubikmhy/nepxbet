@@ -18,12 +18,14 @@ import {
 import { useMatchStore } from '@/store/useMatchStore';
 import { useUIStore } from '@/store/useUIStore';
 import { SportId } from '@/types';
-import { SPORTS_CATEGORIES } from '@/lib/constants';
+import { SPORTS_CATEGORIES, SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
 
 interface QuickItem {
   label: string;
   icon: LucideIcon;
   gradient: string;
+  glowColor: string;
+  iconColor: string;
   getCount: () => number;
 }
 
@@ -31,61 +33,81 @@ const QUICK_ITEMS: QuickItem[] = [
   {
     label: 'Live',
     icon: Radio,
-    gradient: 'from-red-950/30 to-transparent',
-    getCount: () => 0, // computed dynamically via store
+    gradient: 'from-[#FF4444]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(255,68,68,0.2)]',
+    iconColor: 'text-[#FF4444]',
+    getCount: () => 0,
   },
   {
     label: 'Popular',
     icon: TrendingUp,
-    gradient: 'from-orange-950/30 to-transparent',
+    gradient: 'from-[#FFB800]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(255,184,0,0.2)]',
+    iconColor: 'text-[#FFB800]',
     getCount: () => 0,
   },
   {
     label: 'High Odds',
     icon: ArrowUpRight,
-    gradient: 'from-amber-950/30 to-transparent',
+    gradient: 'from-[#F59E0B]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(245,158,11,0.2)]',
+    iconColor: 'text-[#F59E0B]',
     getCount: () => 0,
   },
   {
     label: 'Cricket',
     icon: CircleDot,
-    gradient: 'from-blue-950/30 to-transparent',
+    gradient: 'from-[#1C6FBF]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(28,111,191,0.2)]',
+    iconColor: 'text-[#1C6FBF]',
     getCount: () => 0,
   },
   {
     label: 'Football',
     icon: Trophy,
-    gradient: 'from-green-950/30 to-transparent',
+    gradient: 'from-[#22C55E]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(34,197,94,0.2)]',
+    iconColor: 'text-[#22C55E]',
     getCount: () => 0,
   },
   {
     label: 'Tennis',
     icon: Gamepad2,
-    gradient: 'from-yellow-950/30 to-transparent',
+    gradient: 'from-[#EAB308]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(234,179,8,0.2)]',
+    iconColor: 'text-[#EAB308]',
     getCount: () => 0,
   },
   {
     label: 'Basketball',
     icon: Disc,
-    gradient: 'from-rose-950/30 to-transparent',
+    gradient: 'from-[#F97316]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(249,115,22,0.2)]',
+    iconColor: 'text-[#F97316]',
     getCount: () => 0,
   },
   {
     label: 'Casino',
     icon: Dice1,
-    gradient: 'from-purple-950/30 to-transparent',
+    gradient: 'from-[#EC4899]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(236,72,153,0.2)]',
+    iconColor: 'text-[#EC4899]',
     getCount: () => 0,
   },
   {
     label: 'Results',
     icon: ClipboardCheck,
-    gradient: 'from-emerald-950/30 to-transparent',
+    gradient: 'from-[#14B8A6]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(20,184,166,0.2)]',
+    iconColor: 'text-[#14B8A6]',
     getCount: () => 0,
   },
   {
     label: 'Virtuals',
     icon: MonitorPlay,
-    gradient: 'from-cyan-950/30 to-transparent',
+    gradient: 'from-[#06B6D4]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(6,182,212,0.2)]',
+    iconColor: 'text-[#06B6D4]',
     getCount: () => 0,
   },
 ];
@@ -95,7 +117,7 @@ const itemVariants = {
   visible: (i: number) => ({
     opacity: 1,
     y: 0,
-    transition: { delay: i * 0.04, duration: 0.3, ease: 'easeOut' },
+    transition: { delay: i * 0.04, duration: ANIMATION_TIMING.normal / 1000, ease: 'easeOut' as const },
   }),
 };
 
@@ -182,7 +204,7 @@ export default function QuickAccessGrid() {
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
+      transition={{ duration: ANIMATION_TIMING.slow / 1000, delay: 0.1 }}
     >
       <div className="grid grid-cols-5 gap-2 sm:grid-cols-10 sm:gap-3">
         {QUICK_ITEMS.map((item, i) => {
@@ -195,12 +217,20 @@ export default function QuickAccessGrid() {
               variants={itemVariants}
               initial="hidden"
               animate="visible"
+              whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              transition={SPRING_CONFIGS.default}
               onClick={() => handleQuickAccess(item.label)}
-              className="relative flex flex-col items-center gap-1.5 rounded-xl bg-[#1E293B] p-2.5 sm:p-3 hover:bg-[#334155] transition-colors duration-150 overflow-hidden cursor-pointer"
+              className={`
+                relative flex flex-col items-center gap-1.5 rounded-xl bg-[#1E293B] p-2.5 sm:p-3
+                border border-white/5 hover:border-white/10
+                hover:bg-[#253040]
+                transition-all duration-200 overflow-hidden cursor-pointer
+                ${item.glowColor}
+              `}
               aria-label={item.label}
             >
-              {/* Subtle gradient background */}
+              {/* Subtle gradient background per category */}
               <div
                 className={`absolute inset-0 bg-gradient-to-br ${item.gradient} pointer-events-none`}
               />
@@ -208,12 +238,17 @@ export default function QuickAccessGrid() {
               {/* Icon with count badge */}
               <div className="relative flex flex-col items-center gap-1.5">
                 <div className="relative">
-                  <Icon className="w-5 h-5 text-[#1C6FBF]" />
+                  <Icon className={`w-5 h-5 ${item.iconColor}`} />
                   {count > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center
-                                     px-1 rounded-full bg-[#1C6FBF] text-[8px] font-bold text-white leading-none">
+                    <motion.span
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      transition={{ ...SPRING_CONFIGS.bouncy, delay: i * 0.04 + 0.15 }}
+                      className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center
+                                       px-1 rounded-full bg-[#FFB800] text-[8px] font-bold text-[#111827] leading-none"
+                    >
                       {count > 99 ? '99+' : count}
-                    </span>
+                    </motion.span>
                   )}
                 </div>
                 <span className="text-[9px] sm:text-[10px] text-[#94A3B8] font-medium leading-tight text-center">

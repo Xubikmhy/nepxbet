@@ -69,8 +69,8 @@ export default function SportsNav() {
 
     const indicator = scroll.querySelector('.sports-nav-indicator') as HTMLElement;
     if (indicator) {
-      indicator.style.left = `${btnRect.left - scrollRect.left + btnRect.width / 2 - 8}px`;
-      indicator.style.width = '16px';
+      indicator.style.left = `${btnRect.left - scrollRect.left + btnRect.width / 2 - 14}px`;
+      indicator.style.width = '28px';
     }
   }, [activeSport]);
 
@@ -82,13 +82,24 @@ export default function SportsNav() {
 
   return (
     <nav
-      className="sticky top-[48px] flex items-center h-[40px] bg-[#0F172A] border-b border-white/5 no-scrollbar overflow-x-auto"
+      className="sticky top-[48px] flex items-center h-[40px] bg-[#0F172A] no-scrollbar overflow-x-auto relative"
       style={{ zIndex: Z_INDEX.sticky }}
     >
-      {/* Sliding bottom indicator */}
+      {/* Sliding bottom indicator — wider & more prominent */}
       <span
-        className="sports-nav-indicator absolute bottom-0 h-[2px] rounded-full bg-[#1C6FBF]"
-        style={{ left: 0, width: 0 }}
+        className="sports-nav-indicator absolute bottom-0 h-[2.5px] rounded-full bg-[#1C6FBF]"
+        style={{
+          left: 0,
+          width: 0,
+          boxShadow: '0 0 8px rgba(28,111,191,0.6), 0 0 16px rgba(28,111,191,0.3)',
+        }}
+      />
+      {/* Gradient separator between nav and content */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-[6px] pointer-events-none"
+        style={{
+          background: 'linear-gradient(180deg, rgba(15,23,42,0.6) 0%, transparent 100%)',
+        }}
       />
 
       <div ref={scrollRef} className="relative flex items-center gap-1 px-2 min-w-max">
@@ -106,7 +117,7 @@ export default function SportsNav() {
                 text-sm font-medium whitespace-nowrap shrink-0
                 transition-all duration-200 btn-press cursor-pointer
                 ${isActive
-                  ? 'text-[#1C6FBF] bg-[#1C6FBF]/10'
+                  ? 'text-[#1C6FBF] bg-[#1C6FBF]/10 shadow-[0_0_10px_rgba(28,111,191,0.2)]'
                   : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'
                 }
               `}

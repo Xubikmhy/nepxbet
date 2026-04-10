@@ -153,10 +153,12 @@
   }
 
   body {
-    @apply bg-[#0F172A] text-white font-sans;
+    @apply text-white font-sans;
     overscroll-behavior-y: contain;
     min-height: 100dvh;
     min-height: -webkit-fill-available;
+    background: linear-gradient(180deg, #111827 0%, #0B1120 100%);
+    background-attachment: fixed;
   }
 
   #root {
@@ -168,27 +170,27 @@
 /* ─── Custom Scrollbar ────────────────────────────────────────────────────── */
 
 ::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
+  width: 4px;
+  height: 4px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #0F172A;
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #334155;
+  background: rgba(255, 255, 255, 0.08);
   border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #475569;
+  background: rgba(255, 255, 255, 0.15);
 }
 
 /* Firefox */
 * {
   scrollbar-width: thin;
-  scrollbar-color: rgba(255,255,255,0.1) #0F172A;
+  scrollbar-color: rgba(255,255,255,0.08) transparent;
 }
 
 /* ─── Utility: No Scrollbar ──────────────────────────────────────────────── */
@@ -718,4 +720,82 @@ a:active,
     opacity: 0.55;
     transform: scale(1.08);
   }
+}
+
+/* ─── Reusable Glass Card ─────────────────────────────────── */
+.glass-card {
+  background: rgba(255, 255, 255, 0.05);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  border: 1px solid rgba(255, 255, 255, 0.05);
+  border-radius: 0.75rem;
+}
+
+/* ─── Animated Gold Shimmer Text ──────────────────────────── */
+.gold-shimmer {
+  background: linear-gradient(
+    110deg,
+    #FFB800 0%,
+    #FFD700 20%,
+    #FFB800 40%,
+    #FF8C00 60%,
+    #FFB800 80%,
+    #FFD700 100%
+  );
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: gold-shimmer-move 3s ease-in-out infinite;
+}
+
+@keyframes gold-shimmer-move {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+/* ─── Live Glow (Pulsing Red) ──────────────────────────────── */
+.live-glow {
+  animation: live-glow-pulse 2s ease-in-out infinite;
+}
+
+@keyframes live-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 4px rgba(255, 68, 68, 0.4), 0 0 8px rgba(255, 68, 68, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 8px rgba(255, 68, 68, 0.7), 0 0 16px rgba(255, 68, 68, 0.4);
+  }
+}
+
+/* ─── Score Pulse Animation ───────────────────────────────── */
+.score-pulse {
+  animation: score-pulse-anim 0.5s ease-out;
+}
+
+@keyframes score-pulse-anim {
+  0% { transform: scale(1); color: #FFFFFF; }
+  25% { transform: scale(1.4); color: #4ADE80; text-shadow: 0 0 8px rgba(74, 222, 128, 0.6); }
+  50% { transform: scale(0.95); color: #FFFFFF; }
+  75% { transform: scale(1.1); }
+  100% { transform: scale(1); }
+}
+
+/* ─── Global Focus Ring for Interactive Elements ───────────── */
+button:focus-visible,
+[role='button']:focus-visible,
+a:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid rgba(28, 111, 191, 0.6);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+button:focus:not(:focus-visible),
+[role='button']:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
 }

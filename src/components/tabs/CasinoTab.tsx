@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight } from 'lucide-react';
+import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight, Sparkle } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import { useUIStore } from '@/store/useUIStore';
 import type { CasinoGame } from '@/types';
@@ -24,6 +24,44 @@ const categories: CategoryOption[] = [
   { id: 'table', label: 'Table Games', icon: <Table2 className="w-3.5 h-3.5" /> },
   { id: 'crash', label: 'Crash Games', icon: <Rocket className="w-3.5 h-3.5" /> },
 ];
+
+// ─── Game Providers ────────────────────────────────────────────────────────
+
+const GAME_PROVIDERS = [
+  { name: 'Evolution', color: '#E2001A' },
+  { name: 'Pragmatic Play', color: '#1A8CD8' },
+  { name: 'NetEnt', color: '#4A00E0' },
+  { name: 'Red Tiger', color: '#C62828' },
+  { name: 'Play\'n GO', color: '#00A651' },
+  { name: 'Spribe', color: '#FF6B00' },
+];
+
+function ProvidersSection() {
+  return (
+    <div>
+      <div className="flex items-center gap-2 mb-3 px-1">
+        <span className="text-sm">🏢</span>
+        <h3 className="text-sm font-bold text-white">Providers</h3>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {GAME_PROVIDERS.map((provider) => (
+          <motion.button
+            key={provider.name}
+            whileHover={{ scale: 1.03 }}
+            whileTap={{ scale: 0.97 }}
+            className="glass-card flex items-center justify-center px-3 py-3 text-xs font-semibold text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+          >
+            <span
+              className="w-2 h-2 rounded-full mr-2 shrink-0"
+              style={{ backgroundColor: provider.color }}
+            />
+            <span className="truncate">{provider.name}</span>
+          </motion.button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 // ─── localStorage helper for recently played games ──────────────────────────
 
@@ -522,6 +560,63 @@ function LuckyWheelBanner({ onPlay }: { onPlay: () => void }) {
   );
 }
 
+// ─── New Games Section ──────────────────────────────────────────────────────
+
+function NewGamesSection({ onPlay }: { onPlay: (game: CasinoGame) => void }) {
+  const newGames = useMemo(() => casinoGames.filter((g) => g.isNew), []);
+
+  if (newGames.length === 0) return null;
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      <div className="flex items-center gap-2 mb-2 px-1">
+        <Sparkle className="w-4 h-4 text-[#1C6FBF]" />
+        <h3 className="text-sm font-bold text-white">New Games</h3>
+        <span className="flex items-center gap-1 text-[10px] font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-2 py-0.5 rounded-full">
+          NEW
+        </span>
+      </div>
+      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        {newGames.map((game, i) => (
+          <motion.div
+            key={game.id}
+            initial={{ opacity: 0, x: -12 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, delay: i * 0.08 }}
+            className="shrink-0 w-[130px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#1C6FBF]/20 cursor-pointer
+                       hover:border-[#1C6FBF]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#1C6FBF]/10 group relative"
+            whileTap={{ scale: 0.97 }}
+            onClick={() => onPlay(game)}
+          >
+            <div className={`h-24 bg-gradient-to-br ${getGameGradient(game)} flex items-center justify-center relative`}>
+              <span className="text-2xl">{getGameIcon(game)}</span>
+              {/* NEW badge */}
+              <span className="absolute top-2 left-2 bg-[#1C6FBF] text-white text-[9px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 badge-pulse">
+                <Sparkle className="w-2.5 h-2.5" />
+                NEW
+              </span>
+              {/* Play overlay */}
+              <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-all duration-200">
+                <div className="w-10 h-10 rounded-full bg-[#1C6FBF] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#1C6FBF]/30">
+                  <Play className="w-4 h-4 text-white ml-0.5" fill="white" />
+                </div>
+              </div>
+            </div>
+            <div className="p-2">
+              <p className="text-[11px] font-semibold text-white truncate">{game.name}</p>
+              <p className="text-[9px] text-[#64748B] mt-0.5">{game.provider}</p>
+            </div>
+          </motion.div>
+        ))}
+      </div>
+    </motion.div>
+  );
+}
+
 // ─── Casino Tab Component ───────────────────────────────────────────────────
 
 export default function CasinoTab() {
@@ -629,26 +724,55 @@ export default function CasinoTab() {
         </div>
       )}
 
-      {/* Category Filters */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-        {categories.map((cat) => (
-          <button
-            key={cat.id}
-            onClick={() => setActiveCategory(cat.id)}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold
-                       whitespace-nowrap transition-colors duration-200 shrink-0 cursor-pointer
-                       ${activeCategory === cat.id
-                         ? 'bg-[#1C6FBF] text-white'
-                         : 'bg-[#1E293B] text-[#94A3B8] hover:text-white'
-                       }`}
-          >
-            {cat.icon}
-            {cat.label}
-          </button>
-        ))}
+      {/* Category Filters with animated underline */}
+      <div className="flex gap-1 overflow-x-auto no-scrollbar pb-1 relative">
+        <div className="flex gap-1">
+          {categories.map((cat) => (
+            <button
+              key={cat.id}
+              onClick={() => setActiveCategory(cat.id)}
+              className={`relative flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-semibold
+                         whitespace-nowrap transition-all duration-200 shrink-0 cursor-pointer
+                         ${activeCategory === cat.id
+                           ? 'bg-[#1C6FBF] text-white shadow-[0_0_10px_rgba(28,111,191,0.3)]'
+                           : 'bg-[#1E293B] text-[#94A3B8] hover:text-white hover:bg-[#334155]'
+                         }`}
+            >
+              {cat.icon}
+              {cat.label}
+              {activeCategory === cat.id && (
+                <motion.div
+                  layoutId="casino-cat-indicator"
+                  className="absolute -bottom-1 left-2 right-2 h-[2px] rounded-full bg-white"
+                  style={{ boxShadow: '0 0 6px rgba(255,255,255,0.4)' }}
+                  transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                />
+              )}
+            </button>
+          ))}
+        </div>
       </div>
 
+      {/* New Games Sub-Section */}
+      {!searchQuery && activeCategory === 'all' && (
+        <NewGamesSection onPlay={handlePlayGame} />
+      )}
+
+      {/* Providers Section */}
+      {!searchQuery && <ProvidersSection />}
+
       {/* Game Grid */}
+      {filteredGames.length > 0 && (
+        <div className="flex items-center gap-2 px-1">
+          <h3 className="text-sm font-bold text-white">
+            {activeCategory === 'all' ? 'All Games' : categories.find((c) => c.id === activeCategory)?.label}
+          </h3>
+          <span className="text-[10px] font-bold text-[#64748B] bg-[#0F172A] px-1.5 py-0.5 rounded-full tabular-nums">
+            {filteredGames.length}
+          </span>
+        </div>
+      )}
+      {/* Game Grid Cards */}
       <div className="grid grid-cols-3 sm:grid-cols-4 gap-3">
         {filteredGames.map((game, i) => (
           <GameCard key={game.id} game={game} index={i} onPlay={handlePlayGame} />

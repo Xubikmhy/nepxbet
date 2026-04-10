@@ -1,11 +1,12 @@
 'use client';
 
-import { useMemo } from 'react';
-import { motion } from 'framer-motion';
-import { Zap, Plus, Flame, TrendingUp, Radio } from 'lucide-react';
+import { useState, useEffect, useMemo, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Zap, Plus, Flame, TrendingUp, Radio, Sparkles, ArrowUp } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUIStore } from '@/store/useUIStore';
 import { useMatchStore } from '@/store/useMatchStore';
+import { SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
 import type { BetSelection } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -33,6 +34,21 @@ interface ExpressCombo {
 
 const EXAMPLE_STAKE = 100;
 
+// Boost multipliers based on number of legs
+const BOOST_TIERS: Record<number, { multiplier: number; label: string }> = {
+  3: { multiplier: 1.05, label: '1.05x Boost' },
+  4: { multiplier: 1.10, label: '1.10x Boost' },
+  5: { multiplier: 1.20, label: '1.20x Boost' },
+  6: { multiplier: 1.30, label: '1.30x Boost' },
+};
+
+function getBoostMultiplier(legs: number): { multiplier: number; label: string } | null {
+  if (legs < 3) return null;
+  const keys = Object.keys(BOOST_TIERS).map(Number).sort((a, b) => b - a);
+  const tier = keys.find((k) => legs >= k);
+  return tier ? BOOST_TIERS[tier] : null;
+}
+
 // ─── Framer Motion Variants ─────────────────────────────────────────────────
 
 const containerVariants = {
@@ -50,7 +66,40 @@ const cardVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 24 },
+    transition: { type: 'spring' as const, stiffness: 300, damping: 24 },
+  },
+};
+
+const boostPulseVariants = {
+  hidden: { scale: 0.8, opacity: 0 },
+  visible: {
+    scale: 1,
+    opacity: 1,
+    transition: {
+            ...SPRING_CONFIGS.bouncy,
+      delay: 0.15,
+    },
+  },
+  pulse: {
+    scale: [1, 1.08, 1],
+    opacity: [1, 0.85, 1],
+    transition: {
+      duration: 1.5,
+      repeat: Infinity,
+      ease: 'easeInOut' as const,
+    },
+  },
+};
+
+const returnVariants = {
+  initial: { scale: 1 },
+  boost: {
+    scale: [1, 1.15, 1],
+    color: '#FFB800',
+    transition: {
+      duration: ANIMATION_TIMING.scorePop / 1000,
+      ease: 'easeOut' as const,
+    },
   },
 };
 
@@ -75,6 +124,12 @@ export default function ExpressBetBuilder() {
   const addSelection = useBettingStore((s) => s.addSelection);
   const openBetslip = useUIStore((s) => s.openBetslip);
   const matches = useMatchStore((s) => s.matches);
+  const selections = useBettingStore((s) => s.selections);
+
+  // Track animated returns for boost effect
+  const [animatedReturns, setAnimatedReturns] = useState<Record<string, number>>({});
+  const prevSelectionCountRef = useRef(0);
+  const prevReturnsRef = useRef<Record<string, number>>({});
 
   // Build combos from live/upcoming matches in the store
   const combos = useMemo<ExpressCombo[]>(() => {
@@ -387,11 +442,31 @@ export default function ExpressBetBuilder() {
   return (
     <section className="flex flex-col gap-3">
       {/* Section Header */}
-      <div className="flex items-center gap-2">
-        <Zap className="w-4 h-4 text-[#FFB800]" />
-        <h2 className="text-sm font-bold text-white uppercase tracking-wide">
-          ⚡ Express Bets
-        </h2>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Zap className="w-4 h-4 text-[#FFB800]" />
+          <h2 className="text-sm font-bold text-white uppercase tracking-wide">
+            ⚡ Express Bets
+          </h2>
+        </div>
+        {/* Quick Boost Info Pill */}
+        <motion.div
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+          style={{
+            background: 'linear-gradient(135deg, rgba(255,184,0,0.12) 0%, rgba(255,184,0,0.04) 100%)',
+            border: '1px solid rgba(255,184,0,0.2)',
+          }}
+          animate={selections.length >= 3 ? 'pulse' : undefined}
+          variants={selections.length >= 3 ? boostPulseVariants : undefined}
+        >
+          <Sparkles className="w-3 h-3 text-[#FFB800]" />
+          <span className="text-[10px] font-bold text-[#FFB800]">
+            {selections.length >= 3
+              ? `${getBoostMultiplier(selections.length)?.label} Active!`
+              : `${3 - selections.length} more for boost`
+            }
+          </span>
+        </motion.div>
       </div>
 
       {/* Combo Cards Grid */}
@@ -449,25 +524,92 @@ export default function ExpressBetBuilder() {
                 ))}
               </div>
 
+              {/* Boost Indicator for 3+ legs */}
+              {combo.picks.length >= 3 && (() => {
+                const boost = getBoostMultiplier(combo.picks.length);
+                if (!boost) return null;
+                const boostedWin = Math.round(potentialWin * boost.multiplier);
+                return (
+                  <motion.div
+                    className="mx-4 mb-2 rounded-lg px-3 py-2 flex items-center justify-between"
+                    style={{
+                      background: 'linear-gradient(135deg, rgba(255,184,0,0.1) 0%, rgba(255,184,0,0.03) 100%)',
+                      border: '1px solid rgba(255,184,0,0.18)',
+                    }}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...SPRING_CONFIGS.gentle }}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      <motion.div
+                        animate={{ rotate: [0, 15, -15, 0] }}
+                        transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' as const }}
+                      >
+                        <Sparkles className="w-3.5 h-3.5 text-[#FFB800]" />
+                      </motion.div>
+                      <span className="text-[10px] font-bold text-[#FFB800] uppercase tracking-wide">
+                        Quick Boost {boost.label}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="text-[10px] text-[#64748B] line-through tabular-nums">
+                        ₹{potentialWin.toLocaleString('en-IN')}
+                      </span>
+                      <ArrowUp className="w-3 h-3 text-[#22C55E]" />
+                      <motion.span
+                        className="text-xs font-bold text-[#22C55E] tabular-nums"
+                        key={combo.id + '-boosted'}
+                        initial={{ scale: 0.8 }}
+                        animate={{ scale: 1 }}
+                        transition={{ ...SPRING_CONFIGS.bouncy }}
+                      >
+                        ₹{boostedWin.toLocaleString('en-IN')}
+                      </motion.span>
+                    </div>
+                  </motion.div>
+                );
+              })()}
+
               {/* Combined Odds & Potential Win */}
               <div className="flex items-center justify-between px-4 pb-2">
                 <span className="text-lg font-extrabold text-[#FFB800] tabular-nums">
                   {combinedOdds.toFixed(2)}x
                 </span>
-                <span className="text-xs font-semibold text-[#22C55E] tabular-nums">
+                <motion.span
+                  className="text-xs font-semibold text-[#22C55E] tabular-nums"
+                  key={`return-${combo.id}-${combo.picks.length}`}
+                  initial={{ scale: 0.9, opacity: 0.5 }}
+                  animate={{ scale: 1, opacity: 1 }}
+                  transition={{
+                                        ...SPRING_CONFIGS.bouncy,
+                    duration: ANIMATION_TIMING.scorePop / 1000,
+                  }}
+                >
                   Stake ₹{EXAMPLE_STAKE} → ₹{potentialWin.toLocaleString('en-IN')}
-                </span>
+                </motion.span>
               </div>
 
               {/* Add to Slip Button */}
               <div className="px-4 pb-3">
-                <button
+                <motion.button
                   onClick={() => handleAddToSlip(combo)}
-                  className="w-full flex items-center justify-center gap-2 bg-[#1C6FBF] hover:bg-[#165AA7] active:scale-[0.97] text-white text-xs font-semibold rounded-lg py-2.5 transition-all duration-150 min-h-[44px] cursor-pointer"
+                  className="w-full flex items-center justify-center gap-2 bg-[#1C6FBF] hover:bg-[#165AA7] text-white text-xs font-semibold rounded-lg py-2.5 transition-colors duration-150 min-h-[44px] cursor-pointer"
+                  style={{
+                    boxShadow: combo.picks.length >= 3
+                      ? '0 4px 14px rgba(28,111,191,0.3), 0 0 0 1px rgba(255,184,0,0.15)'
+                      : 'none',
+                  }}
+                  whileTap={{ scale: 0.97 }}
                 >
                   <Plus className="w-3.5 h-3.5" />
                   Add to Slip
-                </button>
+                  {combo.picks.length >= 3 && (
+                    <span className="flex items-center gap-0.5 ml-1 text-[10px] bg-[#FFB800]/20 text-[#FFB800] px-1.5 py-0.5 rounded-full font-bold">
+                      <Sparkles className="w-2.5 h-2.5" />
+                      Boosted
+                    </span>
+                  )}
+                </motion.button>
               </div>
             </motion.div>
           );

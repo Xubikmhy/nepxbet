@@ -35,11 +35,11 @@ const sheetVariants = {
   hidden: { y: '100%' },
   visible: {
     y: 0,
-    transition: { type: 'spring', damping: 30, stiffness: 300 },
+    transition: { type: 'spring' as const, damping: 30, stiffness: 300 },
   },
   exit: {
     y: '100%',
-    transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] },
+    transition: { duration: 0.2, ease: [0.32, 0.72, 0, 1] as const },
   },
 };
 

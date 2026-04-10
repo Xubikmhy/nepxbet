@@ -20,7 +20,6 @@ const drawerVariants = {
   visible: {
     y: 0,
     transition: {
-      type: 'spring',
       ...SPRING_CONFIGS.smooth,
       damping: 30,
       stiffness: 300,
@@ -30,7 +29,7 @@ const drawerVariants = {
     y: '100%',
     transition: {
       duration: ANIMATION_TIMING.betslipClose / 1000,
-      ease: [0.32, 0.72, 0, 1],
+      ease: [0.32, 0.72, 0, 1] as const,
     },
   },
 };

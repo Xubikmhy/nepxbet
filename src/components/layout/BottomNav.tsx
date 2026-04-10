@@ -1,13 +1,14 @@
 'use client';
 
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
-import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield, Bell } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { getTopUpRequests } from '@/lib/localStorage';
 import type { LucideIcon } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useBettingStore } from '@/store/useBettingStore';
-import { Z_INDEX } from '@/lib/constants';
+import { Z_INDEX, SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
 import { liveMatches } from '@/lib/mockData';
 import type { ActiveTab } from '@/types';
 
@@ -28,15 +29,40 @@ const BASE_TABS: NavTab[] = [
   { id: 'my-bets', label: 'My Bets', icon: Receipt },
 ];
 
+// ─── Animation Variants ─────────────────────────────────────────────────────
+
+const iconGlowVariants = {
+  inactive: {
+    filter: 'drop-shadow(0 0 0px rgba(28,111,191,0))',
+    transition: { duration: ANIMATION_TIMING.normal / 1000, ease: 'easeOut' as const },
+  },
+  active: {
+    filter: 'drop-shadow(0 0 8px rgba(28,111,191,0.5))',
+    transition: { duration: ANIMATION_TIMING.normal / 1000, ease: 'easeOut' as const },
+  },
+};
+
+const pressVariants = {
+  idle: { scale: 1 },
+  pressing: { scale: 0.85 },
+};
+
+// ─── Bottom Nav Component ───────────────────────────────────────────────────
+
 export default function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
   const selectionCount = useBettingStore((s) => s.selections.length);
   const role = useUserStore((s) => s.role);
   const userId = useUserStore((s) => s.userId);
+  const isAuthenticated = useUserStore((s) => s.isAuthenticated);
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const prevActiveTabRef = useRef(activeTab);
   const [agentPendingCount, setAgentPendingCount] = useState(0);
+  const [pressingTab, setPressingTab] = useState<string | null>(null);
+
+  // Simulated notification count (mock: 3 unread when logged in)
+  const notificationCount = isAuthenticated ? 3 : 0;
 
   // Periodically check pending top-up requests for agents
   useEffect(() => {
@@ -90,8 +116,8 @@ export default function BottomNav() {
 
     const indicator = nav.querySelector('.bottom-nav-indicator') as HTMLElement;
     if (indicator) {
-      indicator.style.left = `${btnRect.left - navRect.left + btnRect.width / 2 - 12}px`;
-      indicator.style.width = '24px';
+      indicator.style.left = `${btnRect.left - navRect.left + btnRect.width / 2 - 16}px`;
+      indicator.style.width = '32px';
     }
   }, [activeTab]);
 
@@ -106,20 +132,23 @@ export default function BottomNav() {
       className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0F172A] border-t border-white/5"
       style={{ zIndex: Z_INDEX.fixed }}
     >
-      {/* Sliding indicator line with glow */}
+      {/* Sliding indicator line with enhanced glow */}
       <span
-        className="bottom-nav-indicator absolute top-0 h-[2px] rounded-full bg-[#1C6FBF]"
+        className="bottom-nav-indicator absolute top-0 h-[2px] rounded-full"
         style={{
           left: 0,
           width: 0,
-          transition: 'left 0.3s ease, width 0.3s ease',
-          boxShadow: '0 0 8px rgba(28, 111, 191, 0.4)',
+          background: 'linear-gradient(90deg, transparent 0%, #1C6FBF 30%, #1C6FBF 70%, transparent 100%)',
+          boxShadow: '0 0 10px rgba(28,111,191,0.5), 0 2px 20px rgba(28,111,191,0.2)',
+          transition: 'left 0.35s cubic-bezier(0.4, 0, 0.2, 1), width 0.35s cubic-bezier(0.4, 0, 0.2, 1)',
         }}
       />
 
       {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         const Icon = tab.icon;
+        const isLast = tab === tabs[tabs.length - 1];
+        const isPressing = pressingTab === tab.id;
 
         // Show bet count badge on My Bets tab if there are selections
         const showBetBadge = tab.id === 'my-bets' && selectionCount > 0;
@@ -127,13 +156,23 @@ export default function BottomNav() {
         const showAgentBadge = tab.id === 'agent' && agentPendingCount > 0;
 
         return (
-          <button
+          <motion.button
             key={tab.id}
             ref={(el) => { tabRefs.current[tab.id] = el; }}
             onClick={() => setActiveTab(tab.id)}
+            onTouchStart={() => setPressingTab(tab.id)}
+            onTouchEnd={() => setPressingTab(null)}
+            onMouseDown={() => setPressingTab(tab.id)}
+            onMouseUp={() => setPressingTab(null)}
+            onMouseLeave={() => setPressingTab(null)}
+            variants={pressVariants}
+            animate={isPressing ? 'pressing' : 'idle'}
+            transition={{
+                            ...SPRING_CONFIGS.stiff,
+            }}
             className={`
               relative flex flex-col items-center justify-center gap-0.5 w-full h-full
-              text-xs font-medium transition-colors duration-150 btn-press cursor-pointer
+              text-xs font-medium transition-colors duration-200 cursor-pointer
               rounded-lg
               ${isActive
                 ? 'text-[#1C6FBF]'
@@ -143,35 +182,82 @@ export default function BottomNav() {
             aria-label={tab.label}
             aria-current={isActive ? 'page' : undefined}
           >
+            {/* Glow dot under active icon */}
+            <AnimatePresence>
+              {isActive && (
+                <motion.span
+                  className="absolute -bottom-0.5 w-5 h-1 rounded-full"
+                  style={{ background: 'rgba(28,111,191,0.4)' }}
+                  initial={{ opacity: 0, scaleX: 0.3 }}
+                  animate={{ opacity: 1, scaleX: 1 }}
+                  exit={{ opacity: 0, scaleX: 0.3 }}
+                  transition={{
+                                        ...SPRING_CONFIGS.gentle,
+                  }}
+                />
+              )}
+            </AnimatePresence>
+
             <div className="relative">
-              <div className={bouncingTab === tab.id ? 'nav-icon-bounce' : ''}>
+              <motion.div
+                className={bouncingTab === tab.id ? 'nav-icon-bounce' : ''}
+                variants={iconGlowVariants}
+                animate={isActive ? 'active' : 'inactive'}
+              >
                 <Icon className="w-[18px] h-[18px]" />
-              </div>
+              </motion.div>
 
               {/* Live count badge (red) */}
               {tab.badge !== undefined && tab.badge > 0 && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FF4444] text-[9px] font-bold text-white leading-none">
+                <motion.span
+                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FF4444] text-[9px] font-bold text-white leading-none"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ ...SPRING_CONFIGS.bouncy }}
+                >
                   {tab.badge}
-                </span>
+                </motion.span>
               )}
 
               {/* Bet selection count badge (gold) */}
               {showBetBadge && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FFB800] text-[9px] font-bold text-black leading-none">
+                <motion.span
+                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FFB800] text-[9px] font-bold text-black leading-none"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ ...SPRING_CONFIGS.bouncy }}
+                >
                   {selectionCount}
-                </span>
+                </motion.span>
               )}
 
               {/* Agent pending top-up requests badge (red) */}
               {showAgentBadge && (
-                <span className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FF4444] text-[9px] font-bold text-white leading-none">
+                <motion.span
+                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FF4444] text-[9px] font-bold text-white leading-none"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ ...SPRING_CONFIGS.bouncy }}
+                >
                   {agentPendingCount}
-                </span>
+                </motion.span>
+              )}
+
+              {/* Notification count badge on last tab (profile area) */}
+              {isLast && notificationCount > 0 && !showBetBadge && !showAgentBadge && (
+                <motion.span
+                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#1C6FBF] text-[9px] font-bold text-white leading-none"
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ ...SPRING_CONFIGS.bouncy }}
+                >
+                  {notificationCount}
+                </motion.span>
               )}
             </div>
 
             <span>{tab.label}</span>
-          </button>
+          </motion.button>
         );
       })}
     </nav>

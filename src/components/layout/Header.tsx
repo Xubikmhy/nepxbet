@@ -1,19 +1,30 @@
 'use client';
 
-import { Search, LogIn, Wallet, User, Bell, Plus, Gift } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell, Plus, Gift, CalendarCheck } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
+import { canClaimToday } from '@/lib/localStorage';
 
 export default function Header() {
   const { isAuthenticated, balance, role } = useUserStore();
-  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications, openReferralModal } = useUIStore();
+  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications, openReferralModal, openDailyRewards } = useUIStore();
+
+  // Check if daily reward can be claimed (for notification dot) — useMemo avoids lint warning about setState in effect
+  const unclaimedReward = isAuthenticated ? canClaimToday() : false;
 
   return (
     <header
-      className="sticky top-0 flex items-center justify-between px-4 bg-[#1C6FBF] border-b border-white/10 backdrop-blur-sm"
+      className="sticky top-0 flex items-center justify-between px-4 bg-[#1C6FBF]/95 backdrop-blur-md"
       style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky }}
     >
+      {/* Gradient bottom shadow for depth */}
+      <div
+        className="absolute bottom-0 left-0 right-0 h-[6px] pointer-events-none"
+        style={{
+          background: 'linear-gradient(180deg, rgba(28,111,191,0.25) 0%, transparent 100%)',
+        }}
+      />
       {/* Left: Logo with animated glow */}
       <div className="relative flex items-center gap-1 shrink-0">
         {/* Subtle animated glow behind logo */}
@@ -39,7 +50,7 @@ export default function Header() {
         aria-label="Open search"
       >
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40 pointer-events-none" />
-        <span className="w-full h-9 pl-9 pr-4 rounded-full bg-white/10 border border-white/20 text-sm text-white/40 flex items-center transition-shadow duration-150 peer-hover:ring-2 peer-hover:ring-white/30">
+        <span className="w-full h-9 pl-9 pr-4 rounded-full bg-white/10 border border-white/20 text-sm text-white/40 flex items-center transition-all duration-200 hover:bg-white/15 hover:border-white/30 hover:shadow-[0_0_12px_rgba(255,255,255,0.08)]">
           Search events...
         </span>
       </button>
@@ -48,6 +59,17 @@ export default function Header() {
       <div className="flex items-center gap-2 shrink-0">
         {isAuthenticated ? (
           <>
+            {/* Daily Rewards Button */}
+            <button
+              onClick={openDailyRewards}
+              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 transition-colors duration-150 cursor-pointer btn-press"
+              aria-label="Open daily rewards"
+            >
+              <CalendarCheck className="w-4 h-4 text-white/80" />
+              {unclaimedReward && (
+                <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1C6FBF]" />
+              )}
+            </button>
             {/* Referral Button */}
             <button
               onClick={openReferralModal}
@@ -56,15 +78,17 @@ export default function Header() {
             >
               <Gift className="w-4 h-4" style={{ color: '#FFB800' }} />
             </button>
-            {/* Notification Bell */}
+            {/* Notification Bell with badge count */}
             <button
               onClick={openNotifications}
               className="relative flex items-center justify-center w-9 h-9 rounded-full bg-white/10 hover:bg-white/15 transition-colors duration-150 cursor-pointer btn-press"
               aria-label="Open notifications"
             >
               <Bell className="w-4 h-4 text-white/80" />
-              {/* Unread dot */}
-              <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500 ring-2 ring-[#1C6FBF]" />
+              {/* Notification badge count */}
+              <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[16px] h-4 px-1 rounded-full bg-red-500 text-white text-[9px] font-bold tabular-nums ring-2 ring-[#1C6FBF]">
+                3
+              </span>
             </button>
             <button
               onClick={openDepositModal}

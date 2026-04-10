@@ -61,7 +61,6 @@ const SPORT_EMOJIS: Record<string, string> = {
   mma: '🥊',
   boxing: '🥊',
   esports: '🎮',
-  cricket: '🏏',
   kabaddi: '🤼',
   badminton: '🏸',
   table_tennis: '🏓',

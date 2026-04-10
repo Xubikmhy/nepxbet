@@ -6,7 +6,7 @@ import { Trophy, ChevronRight, Clock } from 'lucide-react';
 import { allMatches } from '@/lib/mockData';
 import type { Match } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
-import { SPRING_CONFIGS } from '@/lib/constants';
+import { SPRING_CONFIGS, ANIMATION_TIMING } from '@/lib/constants';
 import ClientTime from '@/components/ui/ClientTime';
 
 // ─── Format time helpers (memoized for ClientTime) ───────────────────────
@@ -42,8 +42,13 @@ function PopularMatchCard({ match }: { match: Match }) {
 
   return (
     <motion.div
+      whileHover={{
+        y: -2,
+        boxShadow: '0 8px 24px -4px rgba(0,0,0,0.5), 0 0 0 1px rgba(255,255,255,0.08)',
+      }}
       whileTap={{ scale: 0.98 }}
-      className="bg-[#1E293B] rounded-xl p-3 border border-white/5 hover:border-white/10 transition-colors duration-150"
+      transition={{ ...SPRING_CONFIGS.gentle }}
+      className="bg-[#1E293B] rounded-xl p-3 border border-white/5 hover:border-white/10 transition-all duration-200"
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-2">
@@ -69,14 +74,14 @@ function PopularMatchCard({ match }: { match: Match }) {
         </span>
       </div>
 
-      {/* Time until */}
-      <div className="flex items-center gap-1 mb-2">
+      {/* Time until + Badges */}
+      <div className="flex items-center gap-1.5 mb-2">
         <span className="text-[10px] text-[#FFB800] font-semibold">
           Starts in <ClientTime iso={match.startTime} formatter={formatTime} />
         </span>
         {match.featured && (
-          <span className="text-[8px] bg-[#FFB800]/15 text-[#FFB800] px-1.5 py-0.5 rounded-full font-medium">
-            Featured
+          <span className="inline-flex items-center gap-0.5 text-[8px] bg-[#FFB800]/15 text-[#FFB800] px-1.5 py-0.5 rounded-full font-semibold">
+            <span>🔥</span> Trending
           </span>
         )}
       </div>
@@ -121,7 +126,7 @@ export default function PopularBetsSection() {
     <motion.section
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.2 }}
+      transition={{ duration: ANIMATION_TIMING.slow / 1000, delay: 0.2 }}
     >
       {/* Header */}
       <div className="flex items-center justify-between mb-3">

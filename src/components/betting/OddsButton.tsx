@@ -35,7 +35,7 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
   // ─── Dynamic Odds Flash Effect (DOM-based, no setState in effect) ──────
   const buttonRef = useRef<HTMLButtonElement>(null);
   const prevOddsRef = useRef(outcome.odds);
-  const flashTimerRef = useRef<ReturnType<typeof setTimeout>>();
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   useEffect(() => {
     const prev = prevOddsRef.current;

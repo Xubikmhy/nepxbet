@@ -14,6 +14,7 @@ import LoginModal from '@/components/auth/LoginModal';
 import RegisterModal from '@/components/auth/RegisterModal';
 import DepositModal from '@/components/wallet/DepositModal';
 import ReferralModal from '@/components/wallet/ReferralModal';
+import DailyRewardsModal from '@/components/rewards/DailyRewardsModal';
 import WithdrawModal from '@/components/wallet/WithdrawModal';
 import TopUpRequestModal from '@/components/wallet/TopUpRequestModal';
 import AccountSheet from '@/components/account/AccountSheet';
@@ -211,6 +212,7 @@ export default function Home() {
       <RegisterModal />
       <DepositModal />
       <ReferralModal />
+      <DailyRewardsModal />
       <WithdrawModal />
       <TopUpRequestModal />
       <AccountSheet />

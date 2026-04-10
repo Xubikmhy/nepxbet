@@ -34,7 +34,6 @@ const drawerVariants = {
   visible: {
     y: 0,
     transition: {
-      type: 'spring',
       ...SPRING_CONFIGS.smooth,
       damping: 30,
       stiffness: 300,
@@ -44,7 +43,7 @@ const drawerVariants = {
     y: '100%',
     transition: {
       duration: ANIMATION_TIMING.betslipClose / 1000,
-      ease: [0.32, 0.72, 0, 1],
+      ease: [0.32, 0.72, 0, 1] as const,
     },
   },
 };
@@ -57,12 +56,12 @@ const stateVariants = {
   center: {
     x: 0,
     opacity: 1,
-    transition: { duration: ANIMATION_TIMING.normal / 1000, ease: 'easeOut' },
+    transition: { duration: ANIMATION_TIMING.normal / 1000, ease: 'easeOut' as const },
   },
   exit: (direction: number) => ({
     x: direction > 0 ? -60 : 60,
     opacity: 0,
-    transition: { duration: 0.15, ease: 'easeIn' },
+    transition: { duration: 0.15, ease: 'easeIn' as const },
   }),
 };
 
@@ -71,7 +70,7 @@ const successVariants = {
   visible: {
     opacity: 1,
     scale: 1,
-    transition: { type: 'spring', ...SPRING_CONFIGS.bouncy },
+    transition: { ...SPRING_CONFIGS.bouncy },
   },
 };
 
@@ -717,7 +716,7 @@ export default function WithdrawModal() {
                     <motion.div
                       initial={{ scale: 0 }}
                       animate={{ scale: 1 }}
-                      transition={{ type: 'spring', ...SPRING_CONFIGS.bouncy, delay: 0.1 }}
+                      transition={{ ...SPRING_CONFIGS.bouncy, delay: 0.1 }}
                       className="w-20 h-20 rounded-full flex items-center justify-center mb-6"
                       style={{ background: 'rgba(34,197,94,0.15)' }}
                     >
