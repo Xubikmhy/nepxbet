@@ -21,12 +21,15 @@ import {
   Receipt,
   Trash2,
   ChevronRight,
+  Shield,
+  Info,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
 import type { Transaction } from '@/lib/localStorage';
+import { findUserById } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -111,6 +114,7 @@ export default function AccountSheet() {
   const closeAccountSheet = useUIStore((s) => s.closeAccountSheet);
   const openDepositModal = useUIStore((s) => s.openDepositModal);
   const openWithdrawModal = useUIStore((s) => s.openWithdrawModal);
+  const openTopUpRequest = useUIStore((s) => s.openTopUpRequest);
   const addToast = useUIStore((s) => s.addToast);
 
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
@@ -118,6 +122,8 @@ export default function AccountSheet() {
   const email = useUserStore((s) => s.email);
   const balance = useUserStore((s) => s.balance);
   const betStats = useUserStore((s) => s.betStats);
+  const role = useUserStore((s) => s.role);
+  const parentId = useUserStore((s) => s.parentId);
   const logout = useUserStore((s) => s.logout);
   const isSimulatingLive = useUIStore((s) => s.isSimulatingLive);
   const setSimulatingLive = useUIStore((s) => s.setSimulatingLive);
@@ -154,6 +160,22 @@ export default function AccountSheet() {
     closeAccountSheet();
     setTimeout(openWithdrawModal, 200);
   }, [closeAccountSheet, openWithdrawModal]);
+
+  const handleTopUpRequest = useCallback(() => {
+    closeAccountSheet();
+    setTimeout(() => openTopUpRequest(), 200);
+  }, [closeAccountSheet, openTopUpRequest]);
+
+  // Resolve agent name for players
+  const agentName = (() => {
+    if (!parentId) return null;
+    try {
+      const agent = findUserById(parentId);
+      return agent?.username ?? null;
+    } catch {
+      return null;
+    }
+  })();
 
   const handleLogout = useCallback(() => {
     closeAccountSheet();
@@ -225,7 +247,28 @@ export default function AccountSheet() {
                   <UserIcon className="h-7 w-7" style={{ color: '#1C6FBF' }} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="text-lg font-bold text-white truncate">{username}</h2>
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-lg font-bold text-white truncate">{username}</h2>
+                    {/* Role Badge */}
+                    {role === 'SUPERADMIN' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30">
+                        <Shield className="h-2.5 w-2.5" />
+                        SUPERADMIN
+                      </span>
+                    )}
+                    {role === 'AGENT' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#FFB800]/20 text-[#FFB800] border border-[#FFB800]/30">
+                        <Shield className="h-2.5 w-2.5" />
+                        AGENT
+                      </span>
+                    )}
+                    {role === 'PLAYER' && (
+                      <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full bg-[#1C6FBF]/20 text-[#1C6FBF] border border-[#1C6FBF]/30">
+                        <UserIcon className="h-2.5 w-2.5" />
+                        PLAYER
+                      </span>
+                    )}
+                  </div>
                   <div className="flex items-center gap-1.5 mt-0.5">
                     <Mail className="h-3 w-3 text-[#64748B]" />
                     <p className="text-xs text-[#94A3B8] truncate">{email}</p>
@@ -246,7 +289,7 @@ export default function AccountSheet() {
               </div>
 
               {/* Quick Actions */}
-              <div className="grid grid-cols-2 gap-3 mt-4">
+              <div className={`grid gap-3 mt-4 ${parentId ? 'grid-cols-3' : 'grid-cols-2'}`}>
                 <button
                   onClick={handleDeposit}
                   className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
@@ -271,7 +314,42 @@ export default function AccountSheet() {
                   <ArrowUpFromLine className="h-4 w-4" />
                   Withdraw
                 </button>
+                {parentId && (
+                  <button
+                    onClick={handleTopUpRequest}
+                    className="h-12 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
+                    style={{
+                      background: 'rgba(255,184,0,0.1)',
+                      border: '1px solid rgba(255,184,0,0.3)',
+                      color: '#FFB800',
+                    }}
+                  >
+                    <ArrowUpCircle className="h-4 w-4" />
+                    Top-Up
+                  </button>
+                )}
               </div>
+
+              {/* Agent Info (for players with assigned agent) */}
+              {parentId && (
+                <div
+                  className="mt-3 rounded-xl px-4 py-3 flex items-center gap-3"
+                  style={{ background: 'rgba(255,184,0,0.06)', border: '1px solid rgba(255,184,0,0.12)' }}
+                >
+                  <div
+                    className="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0"
+                    style={{ background: 'rgba(255,184,0,0.15)' }}
+                  >
+                    <Info className="h-4 w-4" style={{ color: '#FFB800' }} />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-[#FFB800]">Your Agent</p>
+                    <p className="text-xs text-[#94A3B8] mt-0.5 truncate">
+                      {agentName ? `Contact ${agentName} for top-ups` : 'Contact your agent for top-ups'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Bet Statistics */}
               <div className="mt-5">

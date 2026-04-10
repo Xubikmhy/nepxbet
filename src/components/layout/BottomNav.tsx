@@ -1,7 +1,8 @@
 'use client';
 
-import { useRef, useEffect, useCallback } from 'react';
-import { Trophy, Radio, Gamepad2, Gift, Receipt } from 'lucide-react';
+import { useRef, useEffect, useCallback, useMemo } from 'react';
+import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield } from 'lucide-react';
+import { useUserStore } from '@/store/useUserStore';
 import type { LucideIcon } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useBettingStore } from '@/store/useBettingStore';
@@ -18,7 +19,7 @@ interface NavTab {
   badge?: number;
 }
 
-const TABS: NavTab[] = [
+const BASE_TABS: NavTab[] = [
   { id: 'sports', label: 'Sports', icon: Trophy },
   { id: 'live', label: 'Live', icon: Radio, badge: liveMatches.length },
   { id: 'casino', label: 'Casino', icon: Gamepad2 },
@@ -29,8 +30,20 @@ const TABS: NavTab[] = [
 export default function BottomNav() {
   const { activeTab, setActiveTab } = useUIStore();
   const selectionCount = useBettingStore((s) => s.selections.length);
+  const role = useUserStore((s) => s.role);
   const navRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+
+  // Compute tabs dynamically based on user role
+  const tabs = useMemo(() => {
+    const dynamic: NavTab[] = [...BASE_TABS];
+    if (role === 'AGENT') {
+      dynamic.push({ id: 'agent' as ActiveTab, label: 'Agent', icon: Shield });
+    } else if (role === 'SUPERADMIN') {
+      dynamic.push({ id: 'admin' as ActiveTab, label: 'Admin', icon: Shield });
+    }
+    return dynamic;
+  }, [role]);
 
   // Sliding indicator: compute position from active tab
   const updateIndicator = useCallback(() => {
@@ -65,7 +78,7 @@ export default function BottomNav() {
         style={{ left: 0, width: 0 }}
       />
 
-      {TABS.map((tab) => {
+      {tabs.map((tab) => {
         const isActive = activeTab === tab.id;
         const Icon = tab.icon;
 

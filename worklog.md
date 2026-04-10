@@ -1037,3 +1037,58 @@ Built the complete Agent Dashboard component (`AgentTab.tsx`) for the Nepxbet sp
 - `npx tsc --noEmit` — 0 errors in AgentTab.tsx (pre-existing errors in other files unchanged)
 - Component renders when `activeTab === 'agent'`
 - Follows existing dark theme: #0F172A base, #1E293B surface, #1C6FBF brand blue, #FFB800 gold
+
+---
+Task ID: 1
+Agent: Layout Updater
+Task: Update BottomNav with role-based tabs
+
+Work Log:
+- Updated BottomNav.tsx to import useUserStore and read `role` from the store
+- Renamed static `TABS` array to `BASE_TABS` as the base tab set
+- Added `Shield` icon import from lucide-react
+- Added `useMemo` import from React
+- Created `tabs` via `useMemo` that appends role-specific tabs:
+  - AGENT role → appends `{ id: 'agent', label: 'Agent', icon: Shield }`
+  - SUPERADMIN role → appends `{ id: 'admin', label: 'Admin', icon: Shield }`
+  - PLAYER role (default) → no extra tabs, only the standard 5
+- Updated the render to map over `tabs` instead of `TABS`
+- All existing styling preserved: bg-[#0F172A], text-[#1C6FBF] active, text-[#64748B] inactive
+- Existing badges (live count, bet selection count) continue to work
+- Sliding indicator logic remains compatible with dynamic tab count
+
+Stage Summary:
+- BottomNav now dynamically shows role-based tabs
+- Agent and SuperAdmin users get additional navigation tab (Agent/Admin) with Shield icon
+- ActiveTab type already supported 'agent' | 'admin' — no type changes needed
+- TypeScript compiles with zero errors for BottomNav.tsx
+
+---
+Task ID: 4-5
+Agent: AccountSheet Updater
+Task: Add role badge and top-up request button to AccountSheet
+
+Work Log:
+- Added `openTopUpRequest` / `closeTopUpRequest` actions to `src/store/useUIStore.ts` (state: `isTopUpRequestOpen`)
+- Added role badge display (SUPERADMIN/AGENT/PLAYER) with color-coded pills next to username
+  - SUPERADMIN: red bg/border/text with Shield icon
+  - AGENT: gold (#FFB800) bg/border/text with Shield icon
+  - PLAYER: blue (#1C6FBF) bg/border/text with User icon
+  - All badges use text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full
+- Added "Request Top-Up" button in Quick Actions grid for players with assigned agent (parentId)
+  - Grid switches from grid-cols-2 to grid-cols-3 when parentId exists
+  - Gold-themed button: bg-[#FFB800]/10 border border-[#FFB800]/30 text-[#FFB800] with ArrowUpCircle icon
+  - onClick: closes AccountSheet, then opens TopUpRequest modal after 200ms delay
+- Added agent info section below Quick Actions when parentId exists
+  - Shows "Your Agent" label with Info icon
+  - Resolves agent username via `findUserById(parentId)` from localStorage
+  - Falls back to generic "Contact your agent for top-ups" if agent not found
+- Imported Shield, Info from lucide-react; findUserById from localStorage
+- Read role and parentId from useUserStore
+
+Stage Summary:
+- AccountSheet now shows user role with visual badges (SUPERADMIN/AGENT/PLAYER)
+- Players with assigned agents can request top-ups directly from AccountSheet
+- Agent info section provides context about the player's agent
+- All existing functionality preserved (balance card, deposit/withdraw, bet stats, settings, transactions, simulate live toggle, logout, clear data)
+- ESLint passes with zero errors; no new TypeScript errors introduced
