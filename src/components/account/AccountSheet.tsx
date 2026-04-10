@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -14,13 +14,19 @@ import {
   TrendingDown,
   User as UserIcon,
   Mail,
-  Calendar,
   Radio,
+  Clock,
+  ArrowDownCircle,
+  ArrowUpCircle,
+  Receipt,
+  Trash2,
+  ChevronRight,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
+import type { Transaction } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -56,6 +62,48 @@ function formatCurrency(value: number): string {
   return `₹${value.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
+function formatTimeAgo(timestamp: string): string {
+  const now = Date.now();
+  const then = new Date(timestamp).getTime();
+  const diffMs = now - then;
+  const diffSec = Math.floor(diffMs / 1000);
+  const diffMin = Math.floor(diffSec / 60);
+  const diffHr = Math.floor(diffMin / 60);
+  const diffDay = Math.floor(diffHr / 24);
+
+  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffMin < 60) return `${diffMin}m ago`;
+  if (diffHr < 24) return `${diffHr}h ago`;
+  return `${diffDay}d ago`;
+}
+
+function getTransactionIcon(type: Transaction['type']) {
+  switch (type) {
+    case 'deposit':
+      return <ArrowDownCircle className="h-4 w-4 text-green-400 flex-shrink-0" />;
+    case 'withdraw':
+      return <ArrowUpCircle className="h-4 w-4 text-red-400 flex-shrink-0" />;
+    case 'win':
+      return <ArrowDownCircle className="h-4 w-4 text-green-400 flex-shrink-0" />;
+    case 'bet':
+    default:
+      return <Receipt className="h-4 w-4 text-[#1C6FBF] flex-shrink-0" />;
+  }
+}
+
+function getTransactionAmount(type: Transaction['type'], amount: number) {
+  switch (type) {
+    case 'deposit':
+    case 'win':
+      return <span className="text-sm font-semibold text-green-400 tabular-nums">+{formatCurrency(amount)}</span>;
+    case 'withdraw':
+      return <span className="text-sm font-semibold text-red-400 tabular-nums">-{formatCurrency(amount)}</span>;
+    case 'bet':
+    default:
+      return <span className="text-sm font-semibold text-[#1C6FBF] tabular-nums">{formatCurrency(amount)}</span>;
+  }
+}
+
 // ─── AccountSheet Component ─────────────────────────────────────────────────
 
 export default function AccountSheet() {
@@ -71,10 +119,12 @@ export default function AccountSheet() {
   const balance = useUserStore((s) => s.balance);
   const betStats = useUserStore((s) => s.betStats);
   const logout = useUserStore((s) => s.logout);
-  const withdraw = useUserStore((s) => s.withdraw);
-
   const isSimulatingLive = useUIStore((s) => s.isSimulatingLive);
   const setSimulatingLive = useUIStore((s) => s.setSimulatingLive);
+
+  const recentTransactions = useUserStore((s) => s.recentTransactions);
+
+  const [activeTab, setActiveTab] = useState<'transactions' | 'settings'>('transactions');
 
   // Lock body scroll when open
   useEffect(() => {
@@ -105,16 +155,16 @@ export default function AccountSheet() {
     setTimeout(openWithdrawModal, 200);
   }, [closeAccountSheet, openWithdrawModal]);
 
-  const handleSettings = useCallback(() => {
-    closeAccountSheet();
-    addToast({ type: 'info', title: 'Settings', message: 'Settings page coming soon!' });
-  }, [closeAccountSheet, addToast]);
-
   const handleLogout = useCallback(() => {
     closeAccountSheet();
     logout();
     addToast({ type: 'success', title: 'Logged Out', message: 'You have been signed out' });
   }, [closeAccountSheet, logout, addToast]);
+
+  const handleClearData = useCallback(() => {
+    localStorage.clear();
+    window.location.reload();
+  }, []);
 
   const winRate = betStats.totalBets > 0
     ? ((betStats.won / betStats.totalBets) * 100).toFixed(1)
@@ -328,29 +378,119 @@ export default function AccountSheet() {
                 </div>
               </div>
 
-              {/* Account Actions */}
-              <div className="mt-5 space-y-2">
-                <button
-                  onClick={handleSettings}
-                  className="w-full h-11 rounded-xl flex items-center gap-3 px-4 text-sm font-medium text-[#94A3B8] hover:text-white hover:bg-white/5 transition-all"
-                  style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
-                >
-                  <Settings className="h-4 w-4" />
-                  Settings
-                </button>
+              {/* Tabbed Section: Transactions & Settings */}
+              <div className="mt-5">
+                <div className="border-t border-white/10 pt-5">
+                  {/* Tab Bar */}
+                  <div className="flex gap-2 p-1 rounded-lg bg-[#0D1117]/50">
+                    <button
+                      onClick={() => setActiveTab('transactions')}
+                      className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium transition-all ${
+                        activeTab === 'transactions'
+                          ? 'bg-[#1C6FBF] text-white'
+                          : 'bg-transparent text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      <Clock className="h-3.5 w-3.5" />
+                      Transactions
+                    </button>
+                    <button
+                      onClick={() => setActiveTab('settings')}
+                      className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium transition-all ${
+                        activeTab === 'settings'
+                          ? 'bg-[#1C6FBF] text-white'
+                          : 'bg-transparent text-[#94A3B8] hover:text-white'
+                      }`}
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                      Settings
+                    </button>
+                  </div>
 
-                <button
-                  onClick={handleLogout}
-                  className="w-full h-11 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold transition-all active:scale-[0.97]"
-                  style={{
-                    background: 'transparent',
-                    border: '1px solid #EF4444',
-                    color: '#EF4444',
-                  }}
-                >
-                  <LogOut className="h-4 w-4" />
-                  Logout
-                </button>
+                  {/* Tab Content */}
+                  <div className="mt-4">
+                    <AnimatePresence mode="wait">
+                      {activeTab === 'transactions' && (
+                        <motion.div
+                          key="transactions"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{ duration: ANIMATION_TIMING.fast / 1000 }}
+                        >
+                          {recentTransactions.length === 0 ? (
+                            <div className="flex flex-col items-center justify-center py-8 gap-2">
+                              <Clock className="h-8 w-8 text-[#64748B]" />
+                              <p className="text-sm text-[#64748B]">No transactions yet</p>
+                            </div>
+                          ) : (
+                            <>
+                              <div className="max-h-[300px] overflow-y-auto space-y-1.5 no-scrollbar">
+                                {recentTransactions.map((tx) => (
+                                  <div
+                                    key={tx.id}
+                                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-[#0D1117]/50 border border-white/5"
+                                  >
+                                    {getTransactionIcon(tx.type)}
+                                    <span className="text-sm text-white truncate flex-1">{tx.description}</span>
+                                    {getTransactionAmount(tx.type, tx.amount)}
+                                    <span className="text-[10px] text-[#64748B] tabular-nums flex-shrink-0">{formatTimeAgo(tx.timestamp)}</span>
+                                  </div>
+                                ))}
+                              </div>
+                              <button
+                                className="w-full mt-3 flex items-center justify-center gap-1 text-xs text-[#94A3B8] hover:text-white transition-colors py-2"
+                              >
+                                View All
+                                <ChevronRight className="h-3 w-3" />
+                              </button>
+                            </>
+                          )}
+                        </motion.div>
+                      )}
+
+                      {activeTab === 'settings' && (
+                        <motion.div
+                          key="settings"
+                          initial={{ opacity: 0, y: 8 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -8 }}
+                          transition={{ duration: ANIMATION_TIMING.fast / 1000 }}
+                          className="space-y-3"
+                        >
+                          {/* Clear All Data */}
+                          <button
+                            onClick={handleClearData}
+                            className="w-full h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all active:scale-[0.97]"
+                            style={{
+                              background: 'transparent',
+                              border: '1px solid #EF4444',
+                              color: '#EF4444',
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                            Clear All Data
+                          </button>
+
+                          {/* App Version */}
+                          <div className="text-center py-2">
+                            <p className="text-xs text-[#64748B]">Nepxbet v1.0.0</p>
+                          </div>
+
+                          {/* Log Out */}
+                          <button
+                            onClick={handleLogout}
+                            className="w-full h-11 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold text-white transition-all active:scale-[0.97]"
+                            style={{ background: '#F85149' }}
+                          >
+                            <LogOut className="h-4 w-4" />
+                            Log Out
+                          </button>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </div>
               </div>
             </div>
           </motion.div>

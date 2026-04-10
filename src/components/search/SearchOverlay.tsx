@@ -494,6 +494,30 @@ function SearchPanel() {
   // Show results when typing, otherwise show default content
   const isTyping = query.trim().length > 0;
 
+  // Autocomplete suggestions: extract unique team names and league names matching query
+  const autocompleteSuggestions = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    if (!q || q.length < 2) return { teams: [], leagues: [] };
+
+    const teamSet = new Set<string>();
+    const leagueSet = new Set<string>();
+
+    for (const match of allMatches) {
+      if (match.homeTeam.name.toLowerCase().includes(q)) teamSet.add(match.homeTeam.name);
+      if (match.awayTeam.name.toLowerCase().includes(q)) teamSet.add(match.awayTeam.name);
+      if (match.homeTeam.shortName.toLowerCase().includes(q) && match.homeTeam.shortName.length > 2) teamSet.add(match.homeTeam.shortName);
+      if (match.awayTeam.shortName.toLowerCase().includes(q) && match.awayTeam.shortName.length > 2) teamSet.add(match.awayTeam.shortName);
+      if (match.leagueName.toLowerCase().includes(q)) leagueSet.add(match.leagueName);
+    }
+
+    return {
+      teams: Array.from(teamSet).slice(0, 5),
+      leagues: Array.from(leagueSet).slice(0, 3),
+    };
+  }, [query, allMatches]);
+
+  const hasSuggestions = autocompleteSuggestions.teams.length > 0 || autocompleteSuggestions.leagues.length > 0;
+
   return (
     <motion.div
       key="search-panel"
@@ -566,6 +590,50 @@ function SearchPanel() {
       <div className="flex-1 overflow-y-auto overscroll-contain px-4 py-4">
         {isTyping ? (
           <>
+            {/* Autocomplete Suggestion Chips */}
+            {hasSuggestions && (
+              <div className="mb-4 space-y-2">
+                {autocompleteSuggestions.teams.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 px-1">Teams</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {autocompleteSuggestions.teams.map((team) => (
+                        <button
+                          key={team}
+                          onClick={() => { setQuery(team); addRecentSearch(team); inputRef.current?.focus(); }}
+                          className="px-3 py-1.5 rounded-full text-xs font-medium
+                                     bg-[#1E293B] text-[#94A3B8] border border-white/5
+                                     hover:bg-[#1C6FBF]/20 hover:text-white hover:border-[#1C6FBF]/30
+                                     active:scale-[0.95] transition-all cursor-pointer btn-press"
+                        >
+                          <span className="text-[#1C6FBF] mr-1">⚽</span>{team}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+                {autocompleteSuggestions.leagues.length > 0 && (
+                  <div>
+                    <p className="text-[10px] font-semibold uppercase tracking-wider text-[#64748B] mb-1.5 px-1">Leagues</p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {autocompleteSuggestions.leagues.map((league) => (
+                        <button
+                          key={league}
+                          onClick={() => { setQuery(league); addRecentSearch(league); inputRef.current?.focus(); }}
+                          className="px-3 py-1.5 rounded-full text-xs font-medium
+                                     bg-[#FFB800]/10 text-[#FFB800] border border-[#FFB800]/20
+                                     hover:bg-[#FFB800]/20 hover:border-[#FFB800]/30
+                                     active:scale-[0.95] transition-all cursor-pointer btn-press"
+                        >
+                          <span className="mr-1">🏆</span>{league}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
             {/* Search Results */}
             {searchResults.length > 0 ? (
               <div>

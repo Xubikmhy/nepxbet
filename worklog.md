@@ -882,3 +882,79 @@ Nepxbet 已完成核心体育博彩功能，包括:
 5. 🟢 添加更多赌场游戏分类 (电子扑克/宾果/刮刮乐)
 6. 🟢 完善暗色/亮色主题切换
 7. 🟢 PWA 离线支持配置
+
+---
+Task ID: 4
+Agent: fullstack-developer
+Task: Build transaction history tabs in AccountSheet
+
+### Summary
+Added a tabbed section to the AccountSheet component with "Transactions" and "Settings" tabs. The Transactions tab displays a scrollable list of recent deposit/withdraw/bet/win transactions with type-specific icons, color-coded amounts, and relative timestamps. The Settings tab provides destructive actions (Clear All Data, Log Out) and app version info. Replaced the previous static "Account Actions" section with the new interactive tabbed interface. All existing AccountSheet functionality (profile, balance, quick actions, bet statistics, simulate live toggle) remains intact.
+
+### Files Modified
+
+1. **`src/components/account/AccountSheet.tsx`** — Added transaction history tabs (~500 lines)
+   - **New imports**: `useState` from React; `Clock`, `ArrowDownCircle`, `ArrowUpCircle`, `Receipt`, `Trash2`, `ChevronRight` from lucide-react; `Transaction` type from `@/lib/localStorage`
+   - **Removed imports**: `Calendar`, `AlertTriangle` (unused); `withdraw` store selector (unused)
+   - **New helpers**:
+     - `formatTimeAgo(timestamp)` — Converts ISO timestamp to relative time strings ("5m ago", "2h ago", "3d ago")
+     - `getTransactionIcon(type)` — Returns JSX icon per transaction type: green ArrowDownCircle (deposit/win), red ArrowUpCircle (withdraw), blue Receipt (bet)
+     - `getTransactionAmount(type, amount)` — Returns color-coded amount: green "+₹X" (deposit/win), red "-₹X" (withdraw), blue "₹X" (bet)
+   - **New state**: `activeTab` (useState) — toggles between 'transactions' and 'settings'
+   - **New handler**: `handleClearData` — calls `localStorage.clear()` then `window.location.reload()`
+   - **Removed**: `handleSettings` callback and old "Account Actions" section (Settings + Logout buttons)
+   - **Tab Bar**: Two buttons in a `bg-[#0D1117]/50 rounded-lg p-1` container with Clock and Settings icons. Active: `bg-[#1C6FBF] text-white rounded-lg`. Inactive: `text-[#94A3B8] hover:text-white`
+   - **Transactions Tab**: AnimatePresence with fade+slide transitions (ANIMATION_TIMING.fast). Scrollable list (`max-h-[300px] overflow-y-auto no-scrollbar`) of transaction rows (`bg-[#0D1117]/50 border border-white/5 rounded-lg`). Each row: icon + description (truncate) + color-coded amount + time ago. Empty state: Clock icon + "No transactions yet". "View All" link at bottom with ChevronRight
+   - **Settings Tab**: "Clear All Data" button (red outline, `border #EF4444`, Trash2 icon), "Nepxbet v1.0.0" version text, "Log Out" button (solid `bg-[#F85149]`, LogOut icon)
+   - Data sourced from `useUserStore((s) => s.recentTransactions)` (already populated by deposit/withdraw/bet actions)
+
+### Notes
+- ESLint passes with 0 errors for AccountSheet.tsx (1 pre-existing error in ExpressOfDay.tsx unrelated to this task)
+- All existing AccountSheet functionality preserved: profile section, balance card, deposit/withdraw quick actions, bet statistics, simulate live toggle
+- Follows Nepxbet dark design system colors exactly
+- AnimatePresence with `mode="wait"` for smooth tab transitions
+
+---
+Task ID: 3-a
+Agent: fullstack-developer
+Task: Build ResultsSection & ExpressOfDay home page components
+
+### Summary
+Rewrote ResultsSection.tsx and ExpressOfDay.tsx to match updated design specifications. Both components were already present but needed visual and structural overhauls. Reordered their placement in SportsTab.tsx so ResultsSection appears after PromoSection (before SportHighlightSection) and ExpressOfDay appears before the full match list section.
+
+### Files Modified
+
+1. **`src/components/home/ResultsSection.tsx`** — Complete rewrite
+   - Section header: ClipboardCheck icon (blue #1C6FBF) + "RESULTS" + blue count badge + "See All" link with ChevronRight
+   - Reads finished matches from `useMatchStore` (selects `matches` directly, filters `status === 'finished'` in useMemo)
+   - Card dimensions: `min-w-[260px] sm:min-w-[300px]` with `snap-start`
+   - Card layout: league name (text-xs text-[#94A3B8]) + FT badge (bg-[#1E293B] text-[#64748B] text-[10px] rounded px-1.5 py-0.5) at top; home team / centered score (bg-[#0D1117] px-2 rounded) / away team in middle row
+   - AnimatePresence with staggered slide-in from left (delay: `i * 0.05`)
+   - Framer Motion `whileTap={{ scale: 0.98 }}` on each card
+   - Empty state: ClipboardCheck icon + "No recent results" text
+   - Removed old half-time score generator, winner highlighting, emerald color scheme, and CheckCircle2 icon
+
+2. **`src/components/home/ExpressOfDay.tsx`** — Complete rewrite
+   - Section header: Zap icon (gold #FFB800) + "EXPRESS OF THE DAY" + Trophy icon (gold)
+   - Featured card: gradient `from-blue-950/40 to-purple-950/20` with rounded-xl border
+   - "🎯 Today's Best Acca" heading (text-sm font-bold text-white)
+   - 3 match summaries from real mock data (LIV vs CHE, CSK vs MI, LAL vs GSW) with team names and gold odds
+   - Predicted odds chain: "1.70 × 1.65 × 1.90" (text-xs text-white/60 tabular-nums)
+   - Combined odds: gradient text "Total Odds: X.XX" using bg-gradient-to-r from-[#FFB800] to-[#FF8C00] with bg-clip-text text-transparent
+   - Potential win: "₹500 → ₹2,725" (text-xs text-[#4ADE80])
+   - "ADD TO BETSLIP" button: full-width bg-[#1C6FBF] with active:scale-[0.97], calls `useBettingStore.addSelection` for all 3 picks
+   - Framer Motion fade-in animation on mount (opacity 0→1, duration 0.5s)
+   - Removed old purple theme, Zap/ChevronRight button layout, and useCallback (replaced with plain function for React Compiler compatibility)
+
+3. **`src/components/tabs/SportsTab.tsx`** — Reordered component placement
+   - ResultsSection moved: after PromoSection, before SportHighlightSection
+   - ExpressOfDay moved: after SportHighlightSection, before full match list section
+   - Previous order: ...LiveMatches → ExpressOfDay → PopularBets → Results → Promo → SportHighlight...
+   - New order: ...LiveMatches → PopularBets → Promo → Results → SportHighlight → ExpressOfDay...
+
+### Notes
+- `bun run lint` — 0 errors, 0 warnings
+- Fixed React Compiler `react-hooks/preserve-manual-memoization` error by replacing `useCallback` with plain function in ExpressOfDay
+- All components use `'use client'` directive
+- Data sourced from `useMatchStore` (ResultsSection) and `allMatches` from mockData (ExpressOfDay)
+- Both components follow the Nepxbet dark design system with exact hex colors from spec

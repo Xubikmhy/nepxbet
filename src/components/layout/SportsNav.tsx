@@ -76,7 +76,7 @@ export default function SportsNav() {
               className={`
                 relative flex items-center gap-1.5 h-[34px] px-3 rounded-md
                 text-sm font-medium whitespace-nowrap shrink-0
-                transition-colors duration-150
+                transition-colors duration-150 btn-press cursor-pointer
                 ${isActive
                   ? 'text-[#1C6FBF]'
                   : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'

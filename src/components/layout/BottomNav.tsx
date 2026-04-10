@@ -47,7 +47,7 @@ export default function BottomNav() {
             onClick={() => setActiveTab(tab.id)}
             className={`
               relative flex flex-col items-center justify-center gap-0.5 w-full h-full
-              text-xs font-medium transition-colors duration-150
+              text-xs font-medium transition-colors duration-150 btn-press cursor-pointer
               ${isActive
                 ? 'text-[#1C6FBF]'
                 : 'text-[#64748B] hover:text-[#94A3B8]'

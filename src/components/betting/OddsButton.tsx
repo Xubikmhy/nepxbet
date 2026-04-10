@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import type { Outcome, BetSelection } from '@/types';
 import { useBettingStore } from '@/store/useBettingStore';
@@ -31,6 +31,49 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
   // Check if this outcome is already selected in the betslip
   const selectionId = `${matchId}-${marketName}-${outcome.id}`;
   const isSelected = selections.some((s: BetSelection) => s.id === selectionId);
+
+  // ─── Dynamic Odds Flash Effect (DOM-based, no setState in effect) ──────
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const prevOddsRef = useRef(outcome.odds);
+  const flashTimerRef = useRef<ReturnType<typeof setTimeout>>();
+
+  useEffect(() => {
+    const prev = prevOddsRef.current;
+    const current = outcome.odds;
+
+    if (prev !== current && buttonRef.current) {
+      // Clear any existing flash timer
+      if (flashTimerRef.current) {
+        clearTimeout(flashTimerRef.current);
+      }
+
+      // Determine flash class based on selected state
+      const prefix = isSelected ? '' : '';
+      const flashClass = current > prev
+        ? `${prefix}odds-flash-up`
+        : `${prefix}odds-flash-down`;
+
+      // Remove previous flash classes
+      buttonRef.current.classList.remove('odds-flash-up', 'odds-flash-down');
+      // Force reflow to restart animation
+      void buttonRef.current.offsetWidth;
+      // Add new flash class
+      buttonRef.current.classList.add(flashClass);
+
+      // Clear flash after animation completes
+      flashTimerRef.current = setTimeout(() => {
+        buttonRef.current?.classList.remove('odds-flash-up', 'odds-flash-down');
+      }, 650);
+
+      prevOddsRef.current = current;
+    }
+
+    return () => {
+      if (flashTimerRef.current) {
+        clearTimeout(flashTimerRef.current);
+      }
+    };
+  }, [outcome.odds, isSelected]);
 
   const handleClick = useCallback(() => {
     if (outcome.suspended) return;
@@ -78,8 +121,9 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
 
   return (
     <motion.button
+      ref={buttonRef}
       onClick={handleClick}
-      whileTap={{ scale: 0.97 }}
+      whileTap={{ scale: 0.95 }}
       transition={SPRING_CONFIGS.default}
       className={cn(
         'odds-btn',

@@ -46,11 +46,11 @@ export default function SportsTab() {
       <HeroBannerSlider banners={promoBanners} />
       <QuickAccessGrid />
       <LiveMatchesSection />
-      <ExpressOfDay />
       <PopularBetsSection />
-      <ResultsSection />
       <PromoSection />
+      <ResultsSection />
       <SportHighlightSection />
+      <ExpressOfDay />
 
       {/* Full Match List for Active Sport */}
       {sportMatches.length > 0 && (

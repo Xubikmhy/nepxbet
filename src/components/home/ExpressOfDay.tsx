@@ -1,8 +1,8 @@
 'use client';
 
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Zap, Trophy, ChevronRight } from 'lucide-react';
+import { Zap, Trophy } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { allMatches } from '@/lib/mockData';
 import type { BetSelection } from '@/types';
@@ -18,23 +18,22 @@ interface ExpressPick {
   outcomeShortLabel: string;
   odds: number;
   marketName: string;
-  sportIcon: string;
 }
 
-// ─── Default Stake ───────────────────────────────────────────────────────────
+// ─── Constants ───────────────────────────────────────────────────────────────
 
-const DEFAULT_STAKE = 100;
+const EXAMPLE_STAKE = 500;
 
 // ─── Express of the Day Component ────────────────────────────────────────────
 
 export default function ExpressOfDay() {
   const addSelection = useBettingStore((s) => s.addSelection);
 
-  // Pick 3 real matches from allMatches (mix of football/cricket/basketball)
+  // Pick 3 real matches from allMatches
   const expressPicks = useMemo<ExpressPick[]>(() => {
     const picks: ExpressPick[] = [];
 
-    // 1. Football: Liverpool vs Chelsea (homeTeam.id === "liv")
+    // 1. Football: Liverpool vs Chelsea
     const footballMatch = allMatches.find(
       (m) => m.homeTeam.id === 'liv' && m.awayTeam.id === 'che',
     );
@@ -51,12 +50,11 @@ export default function ExpressOfDay() {
           outcomeShortLabel: firstOutcome.shortLabel,
           odds: firstOutcome.odds,
           marketName: firstMarket.displayName,
-          sportIcon: '⚽',
         });
       }
     }
 
-    // 2. Cricket: CSK vs MI (homeTeam.id === "csk")
+    // 2. Cricket: CSK vs MI
     const cricketMatch = allMatches.find(
       (m) => m.homeTeam.id === 'csk' && m.awayTeam.id === 'mi',
     );
@@ -73,12 +71,11 @@ export default function ExpressOfDay() {
           outcomeShortLabel: firstOutcome.shortLabel,
           odds: firstOutcome.odds,
           marketName: firstMarket.displayName,
-          sportIcon: '🏏',
         });
       }
     }
 
-    // 3. Basketball: Lakers vs Warriors (homeTeam.id === "lal")
+    // 3. Basketball: Lakers vs Warriors
     const basketballMatch = allMatches.find(
       (m) => m.homeTeam.id === 'lal' && m.awayTeam.id === 'gsw',
     );
@@ -95,7 +92,6 @@ export default function ExpressOfDay() {
           outcomeShortLabel: firstOutcome.shortLabel,
           odds: firstOutcome.odds,
           marketName: firstMarket.displayName,
-          sportIcon: '🏀',
         });
       }
     }
@@ -108,11 +104,16 @@ export default function ExpressOfDay() {
     return expressPicks.reduce((acc, pick) => acc * pick.odds, 1);
   }, [expressPicks]);
 
-  // Estimated win
-  const estimatedWin = combinedOdds * DEFAULT_STAKE;
+  // Estimated win from example stake
+  const estimatedWin = Math.round(combinedOdds * EXAMPLE_STAKE);
+
+  // Predicted odds string for display
+  const predictedOddsString = useMemo(() => {
+    return expressPicks.map((p) => p.odds.toFixed(2)).join(' × ');
+  }, [expressPicks]);
 
   // Add all selections to bet slip
-  const handleAddToSlip = useCallback(() => {
+  function handleAddToSlip() {
     for (const pick of expressPicks) {
       const selection: BetSelection = {
         id: `${pick.matchId}-${pick.outcomeId}`,
@@ -128,104 +129,73 @@ export default function ExpressOfDay() {
       };
       addSelection(selection);
     }
-  }, [expressPicks, addSelection]);
+  }
 
   if (expressPicks.length < 2) return null;
 
   return (
     <motion.section
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.1 }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
     >
-      <div className="bg-gradient-to-br from-purple-900/60 to-[#1E293B] border border-purple-500/20 rounded-xl overflow-hidden">
-        {/* ── Header: Icon + Title + Total Odds ── */}
-        <div className="flex items-center justify-between px-4 pt-4 pb-3">
-          <div className="flex items-center gap-3">
-            <div className="flex items-center justify-center w-10 h-10 rounded-full bg-purple-500/20">
-              <Zap className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <h2 className="text-sm font-bold text-white tracking-wide uppercase">
-                Express of the Day
-              </h2>
-              <p className="text-[10px] text-[#94A3B8] mt-0.5">
-                Expert picks • {expressPicks.length} selections
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col items-end">
-            <div className="flex items-center gap-1.5 bg-purple-500/20 border border-purple-500/30 rounded-lg px-3 py-1.5">
-              <Trophy className="w-3.5 h-3.5 text-[#FFB800]" />
-              <span className="text-sm font-bold text-[#FFB800] tabular-nums">
-                {combinedOdds.toFixed(2)}
-              </span>
-            </div>
-            <span className="text-[10px] text-[#64748B] mt-1">Total Odds</span>
-          </div>
+      {/* Section Header */}
+      <div className="flex items-center justify-between mb-3">
+        <div className="flex items-center gap-2">
+          <Zap className="w-4 h-4 text-[#FFB800]" />
+          <h2 className="text-sm font-bold text-white uppercase tracking-wide">
+            EXPRESS OF THE DAY
+          </h2>
         </div>
+        <Trophy className="w-4 h-4 text-[#FFB800]" />
+      </div>
 
-        {/* ── Divider ── */}
-        <div className="mx-4 border-t border-purple-500/10" />
+      {/* Featured Card */}
+      <div className="bg-gradient-to-br from-blue-950/40 to-purple-950/20 rounded-xl border border-white/5 overflow-hidden">
+        <div className="p-4">
+          {/* Heading */}
+          <p className="text-sm font-bold text-white mb-3">
+            🎯 Today&apos;s Best Acca
+          </p>
 
-        {/* ── Match Picks ── */}
-        <div className="px-4 py-3 flex flex-col gap-2">
-          {expressPicks.map((pick, index) => (
-            <motion.div
-              key={pick.matchId}
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.3, delay: 0.15 + index * 0.08 }}
-              className="flex items-center justify-between bg-black/20 rounded-lg px-3 py-2.5"
-            >
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <span className="text-base shrink-0" role="img" aria-label={pick.leagueName}>
-                  {pick.sportIcon}
+          {/* Match Summaries */}
+          <div className="flex flex-col gap-2 mb-3">
+            {expressPicks.map((pick) => (
+              <div
+                key={pick.matchId}
+                className="flex items-center justify-between bg-black/20 rounded-lg px-3 py-2"
+              >
+                <span className="text-xs text-[#94A3B8] truncate">
+                  {pick.matchName}
                 </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-semibold text-white truncate">
-                    {pick.matchName}
-                  </p>
-                  <p className="text-[10px] text-[#64748B] truncate">
-                    {pick.leagueName}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2 shrink-0 ml-2">
-                <span className="text-xs font-medium text-[#94A3B8]">
-                  {pick.outcomeShortLabel}
-                </span>
-                <span className="text-sm font-bold text-white bg-purple-500/20 px-2 py-0.5 rounded-md tabular-nums min-w-[44px] text-center">
+                <span className="text-xs font-semibold text-[#FFB800] tabular-nums ml-2 shrink-0">
                   {pick.odds.toFixed(2)}
                 </span>
               </div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* ── Bottom: Estimated Win + Add to Slip ── */}
-        <div className="flex items-center justify-between px-4 py-3 bg-black/10">
-          <div>
-            <p className="text-[10px] text-[#64748B] uppercase tracking-wide">
-              Estimated Win
-            </p>
-            <p className="text-base font-bold text-[#FFB800] tabular-nums mt-0.5">
-              ₹{estimatedWin.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </p>
-            <p className="text-[10px] text-[#64748B]">
-              for ₹{DEFAULT_STAKE} stake
-            </p>
+            ))}
           </div>
 
+          {/* Predicted Odds Chain */}
+          <p className="text-xs text-white/60 tabular-nums mb-3">
+            {predictedOddsString}
+          </p>
+
+          {/* Combined Odds */}
+          <p className="text-lg font-bold tabular-nums bg-gradient-to-r from-[#FFB800] to-[#FF8C00] bg-clip-text text-transparent mb-1">
+            Total Odds: {combinedOdds.toFixed(2)}
+          </p>
+
+          {/* Potential Win */}
+          <p className="text-xs text-[#4ADE80] mb-4">
+            ₹{EXAMPLE_STAKE.toLocaleString('en-IN')} → ₹{estimatedWin.toLocaleString('en-IN')}
+          </p>
+
+          {/* Add to Betslip Button */}
           <button
             onClick={handleAddToSlip}
-            className="flex items-center gap-2 bg-purple-600 hover:bg-purple-500 active:bg-purple-700 text-white font-semibold text-sm px-5 py-3 rounded-lg transition-colors duration-150 min-h-[44px] cursor-pointer"
+            className="w-full bg-[#1C6FBF] hover:bg-[#165AA7] active:scale-[0.97] text-white text-sm font-semibold rounded-lg py-3 transition-all duration-150 min-h-[44px] cursor-pointer"
           >
-            <Zap className="w-4 h-4" />
-            <span>Add to Slip</span>
-            <ChevronRight className="w-4 h-4" />
+            ADD TO BETSLIP
           </button>
         </div>
       </div>
