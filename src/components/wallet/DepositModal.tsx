@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Wallet,
-  CreditCard,
   Building2,
   Smartphone,
   Loader2,
@@ -16,7 +15,6 @@ import {
   Upload,
   CheckCircle2,
   Image as ImageIcon,
-  Bitcoin,
   Zap,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
@@ -78,7 +76,7 @@ const successVariants = {
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
-type PaymentMethod = 'upi' | 'bank' | 'card' | 'crypto';
+type PaymentMethod = 'esewa' | 'khalti' | 'imepay' | 'bank_transfer';
 type Step = 1 | 2 | 3;
 
 const QUICK_AMOUNTS = [
@@ -90,24 +88,48 @@ const QUICK_AMOUNTS = [
   { value: 25000, label: '₹25K' },
 ];
 
-const PAYMENT_METHODS: { id: PaymentMethod; label: string; description: string; icon: typeof Smartphone }[] = [
-  { id: 'upi', label: 'UPI', description: 'Instant via GPay, PhonePe', icon: Smartphone },
-  { id: 'bank', label: 'Bank Transfer', description: 'NEFT / IMPS / RTGS', icon: Building2 },
-  { id: 'card', label: 'Card', description: 'Visa, Mastercard, RuPay', icon: CreditCard },
-  { id: 'crypto', label: 'Crypto', description: 'USDT, Bitcoin, ETH', icon: Bitcoin },
+const PAYMENT_METHODS: { id: PaymentMethod; label: string; description: string; icon: typeof Smartphone; color: string }[] = [
+  { id: 'esewa', label: 'eSewa', description: 'Instant via eSewa wallet', icon: Smartphone, color: '#60BB46' },
+  { id: 'khalti', label: 'Khalti', description: 'Digital wallet payment', icon: Smartphone, color: '#5C2D91' },
+  { id: 'imepay', label: 'IME Pay', description: 'Mobile banking & wallet', icon: Smartphone, color: '#00A650' },
+  { id: 'bank_transfer', label: 'Bank Transfer', description: 'Nabil, NIC Asia, SBI Nepal', icon: Building2, color: '#1C6FBF' },
 ];
 
-const MOCK_BANK = {
-  bankName: 'HDFC Bank',
-  accountName: 'Nepxbet Gaming Pvt Ltd',
-  accountNumber: '50100123456789',
-  ifscCode: 'HDFC0001234',
-  upiId: 'nepxbet@hdfcbank',
-};
-
-const MOCK_CRYPTO = {
-  network: 'TRC-20',
-  walletAddress: 'TXrZ1b8K9eF7bLm4pNQw3jRtYuI6oAaVsD',
+const PAYMENT_DETAILS: Record<PaymentMethod, { qrLabel: string; fields: { label: string; value: string }[]; info?: string }> = {
+  esewa: {
+    qrLabel: 'Scan eSewa QR',
+    fields: [
+      { label: 'eSewa ID', value: '9801234567' },
+      { label: 'Name', value: 'Nepxbet Gaming' },
+    ],
+    info: 'Open eSewa app and scan the QR code above to pay.',
+  },
+  khalti: {
+    qrLabel: 'Scan Khalti QR',
+    fields: [
+      { label: 'Khalti ID', value: '9801234567' },
+      { label: 'Name', value: 'Nepxbet Gaming' },
+    ],
+    info: 'Open Khalti app and scan the QR code above to pay.',
+  },
+  imepay: {
+    qrLabel: 'Scan IME Pay QR',
+    fields: [
+      { label: 'IME Pay ID', value: '9801234567' },
+      { label: 'Name', value: 'Nepxbet Gaming' },
+    ],
+    info: 'Open IME Pay app and scan the QR code above to pay.',
+  },
+  bank_transfer: {
+    qrLabel: 'Bank Transfer',
+    fields: [
+      { label: 'Bank Name', value: 'Nabil Bank' },
+      { label: 'Account Name', value: 'Nepxbet Gaming Pvt Ltd' },
+      { label: 'Account Number', value: '0123456789012' },
+      { label: 'Branch', value: 'Kathmandu, Durbar Marg' },
+    ],
+    info: 'Transfer the exact amount to the above account using your registered name as payment reference.',
+  },
 };
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
@@ -164,6 +186,41 @@ function CopyField({ label, value }: { label: string; value: string }) {
   );
 }
 
+// ─── QR Placeholder Sub-component ─────────────────────────────────────────────
+
+function QRPlaceholder({ methodId, label, color }: { methodId: PaymentMethod; label: string; color: string }) {
+  return (
+    <div
+      className="w-full rounded-xl p-6 flex flex-col items-center justify-center gap-4"
+      style={{
+        background: '#1E293B',
+        border: '2px dashed rgba(255,255,255,0.12)',
+      }}
+    >
+      {methodId !== 'bank_transfer' ? (
+        <div
+          className="w-36 h-36 rounded-xl flex flex-col items-center justify-center gap-2"
+          style={{ background: color }}
+        >
+          <QrCode className="h-16 w-16 text-white/90" />
+          <span className="text-xs font-bold text-white tracking-wide">{label}</span>
+        </div>
+      ) : (
+        <div
+          className="w-36 h-36 rounded-xl flex flex-col items-center justify-center gap-2"
+          style={{ background: color }}
+        >
+          <Building2 className="h-14 w-14 text-white/90" />
+          <span className="text-[10px] font-bold text-white tracking-wide">BANK</span>
+        </div>
+      )}
+      <p className="text-[11px] text-[#94A3B8] text-center leading-relaxed">
+        {PAYMENT_DETAILS[methodId].info}
+      </p>
+    </div>
+  );
+}
+
 // ─── DepositModal Component ─────────────────────────────────────────────────
 
 export default function DepositModal() {
@@ -171,7 +228,6 @@ export default function DepositModal() {
   const closeDepositModal = useUIStore((s) => s.closeDepositModal);
   const addToast = useUIStore((s) => s.addToast);
   const balance = useUserStore((s) => s.balance);
-  const deposit = useUserStore((s) => s.deposit);
 
   // ─── Step & Form State ───────────────────────────────────────────────────
   const [step, setStep] = useState<Step>(1);
@@ -184,11 +240,6 @@ export default function DepositModal() {
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
 
-  // Card fields (visual only)
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-
   const activeAmount = selectedAmount ?? (customAmount ? parseFloat(customAmount) : 0);
   const canContinueStep1 = activeAmount > 0 && paymentMethod !== null;
 
@@ -197,7 +248,7 @@ export default function DepositModal() {
   // ─── Reset on open ───────────────────────────────────────────────────────
   useEffect(() => {
     if (isDepositModalOpen && !prevOpenRef.current) {
-      setStep(1); // eslint-disable-line react-hooks/set-state-in-effect
+      setStep(1);
       setSelectedAmount(null);
       setCustomAmount('');
       setPaymentMethod(null);
@@ -205,9 +256,6 @@ export default function DepositModal() {
       setPreview(null);
       setIsSubmitted(false);
       setIsLoading(false);
-      setCardNumber('');
-      setCardExpiry('');
-      setCardCvv('');
     }
     prevOpenRef.current = isDepositModalOpen;
   }, [isDepositModalOpen]);
@@ -272,20 +320,52 @@ export default function DepositModal() {
   }, [preview]);
 
   const handleConfirmPayment = useCallback(async () => {
-    if (!receipt) return;
+    if (!receipt || !paymentMethod) return;
     setIsLoading(true);
-    // Simulate upload delay
-    await new Promise((r) => setTimeout(r, 1500));
-    setIsLoading(false);
-    setIsSubmitted(true);
-    // Credit the deposit
-    deposit(activeAmount);
-    addToast({
-      type: 'success',
-      title: 'Deposit Submitted!',
-      message: `${formatCurrency(activeAmount)} will be credited after verification`,
-    });
-  }, [receipt, activeAmount, deposit, addToast]);
+    try {
+      // Step 1: Upload screenshot via API
+      const formData = new FormData();
+      formData.append('file', receipt);
+      const uploadRes = await fetch('/api/upload/screenshot', {
+        method: 'POST',
+        body: formData,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok) {
+        throw new Error(uploadData.error || 'Upload failed');
+      }
+
+      // Step 2: Create topup request via API
+      const topupRes = await fetch('/api/topup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          amount: activeAmount,
+          method: paymentMethod,
+          proofDataUrl: uploadData.url,
+        }),
+      });
+      const topupData = await topupRes.json();
+      if (!topupRes.ok) {
+        throw new Error(topupData.error || 'Failed to create deposit request');
+      }
+
+      setIsSubmitted(true);
+      addToast({
+        type: 'success',
+        title: 'Deposit Submitted!',
+        message: `${formatCurrency(activeAmount)} will be credited after verification`,
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Submission Failed',
+        message: err instanceof Error ? err.message : 'Something went wrong. Please try again.',
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [receipt, paymentMethod, activeAmount, addToast]);
 
   const handleClose = useCallback(() => {
     closeDepositModal();
@@ -301,25 +381,6 @@ export default function DepositModal() {
     },
     [handleClose]
   );
-
-  const handleCardNumberChange = useCallback((v: string) => {
-    const digits = v.replace(/\D/g, '').slice(0, 16);
-    const formatted = digits.replace(/(.{4})/g, '$1 ').trim();
-    setCardNumber(formatted);
-  }, []);
-
-  const handleExpiryChange = useCallback((v: string) => {
-    const digits = v.replace(/\D/g, '').slice(0, 4);
-    if (digits.length >= 3) {
-      setCardExpiry(digits.slice(0, 2) + '/' + digits.slice(2));
-    } else {
-      setCardExpiry(digits);
-    }
-  }, []);
-
-  const handleCvvChange = useCallback((v: string) => {
-    setCardCvv(v.replace(/\D/g, '').slice(0, 3));
-  }, []);
 
   // ─── Step Labels for Progress Indicator ──────────────────────────────────
   const stepLabels: Record<Step, string> = {
@@ -468,10 +529,15 @@ export default function DepositModal() {
                               }}
                             >
                               <div className="flex items-center gap-2">
-                                <Icon
-                                  className="h-4 w-4"
-                                  style={{ color: isActive ? '#1C6FBF' : '#64748B' }}
-                                />
+                                <div
+                                  className="w-6 h-6 rounded flex items-center justify-center"
+                                  style={{ background: `${method.color}20` }}
+                                >
+                                  <Icon
+                                    className="h-3.5 w-3.5"
+                                    style={{ color: method.color }}
+                                  />
+                                </div>
                                 <span
                                   className="text-sm font-semibold"
                                   style={{ color: isActive ? '#FFFFFF' : '#94A3B8' }}
@@ -575,7 +641,7 @@ export default function DepositModal() {
                 )}
 
                 {/* ─── STATE 2: Payment ──────────────────────────────────── */}
-                {step === 2 && !isSubmitted && (
+                {step === 2 && !isSubmitted && paymentMethod && (
                   <motion.div
                     key="step2"
                     custom={direction}
@@ -601,170 +667,37 @@ export default function DepositModal() {
                       </div>
                     </div>
 
-                    {/* ─── UPI Payment Details ────────────────────────────── */}
-                    {paymentMethod === 'upi' && (
-                      <div className="mt-5">
-                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Scan QR Code to Pay</p>
-                        <div
-                          className="w-full rounded-xl p-6 flex flex-col items-center justify-center gap-4"
-                          style={{
-                            background: '#1E293B',
-                            border: '2px dashed rgba(28,111,191,0.3)',
-                          }}
-                        >
-                          {/* QR Code placeholder */}
-                          <div
-                            className="w-36 h-36 rounded-xl flex flex-col items-center justify-center gap-2"
-                            style={{ background: '#FFFFFF' }}
-                          >
-                            <QrCode className="h-20 w-20 text-[#1E293B]" />
-                            <span className="text-[10px] font-medium text-[#64748B]">Scan to Pay</span>
-                          </div>
-                          <p className="text-[11px] text-[#94A3B8] text-center leading-relaxed">
-                            Scan with any UPI app to pay {formatCurrency(activeAmount)}
-                            <br />
-                            <span className="text-[#64748B]">
-                              Google Pay &middot; PhonePe &middot; Paytm &middot; BHIM
-                            </span>
-                          </p>
-                        </div>
+                    {/* ─── Payment Details (per method) ──────────────────── */}
+                    <div className="mt-5">
+                      {/* QR Code / Bank placeholder */}
+                      <QRPlaceholder
+                        methodId={paymentMethod}
+                        label={PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label || ''}
+                        color={PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.color || '#1C6FBF'}
+                      />
 
-                        {/* UPI ID */}
-                        <div className="mt-4">
-                          <CopyField label="UPI ID" value={MOCK_BANK.upiId} />
-                        </div>
+                      {/* Copy Fields */}
+                      <div className="mt-4 space-y-2">
+                        {PAYMENT_DETAILS[paymentMethod].fields.map((field) => (
+                          <CopyField key={field.label} label={field.label} value={field.value} />
+                        ))}
                       </div>
-                    )}
 
-                    {/* ─── Bank Transfer Details ─────────────────────────── */}
-                    {paymentMethod === 'bank' && (
-                      <div className="mt-5">
-                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Bank Account Details</p>
-                        <div className="space-y-2">
-                          <CopyField label="Bank Name" value={MOCK_BANK.bankName} />
-                          <CopyField label="Account Holder" value={MOCK_BANK.accountName} />
-                          <CopyField label="Account Number" value={MOCK_BANK.accountNumber} />
-                          <CopyField label="IFSC Code" value={MOCK_BANK.ifscCode} />
-                        </div>
+                      {/* Info box */}
+                      {PAYMENT_DETAILS[paymentMethod].info && (
                         <div
                           className="mt-3 p-3 rounded-lg"
                           style={{ background: 'rgba(59,158,255,0.08)', border: '1px solid rgba(59,158,255,0.15)' }}
                         >
                           <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                            <span className="font-semibold text-[#3B9EFF]">Important:</span> Transfer{' '}
-                            <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> to the
-                            above account. Use your registered UPI/Name as payment reference.
+                            <span className="font-semibold text-[#3B9EFF]">Important:</span> Send{' '}
+                            <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> via{' '}
+                            <span className="font-semibold text-white">{PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label}</span>.
+                            {' '}{PAYMENT_DETAILS[paymentMethod].info}
                           </p>
                         </div>
-                      </div>
-                    )}
-
-                    {/* ─── Card Payment Details (Visual Only) ─────────────── */}
-                    {paymentMethod === 'card' && (
-                      <div className="mt-5">
-                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Card Details</p>
-                        <div className="space-y-3">
-                          {/* Card Number */}
-                          <div>
-                            <label className="text-[11px] text-[#64748B] mb-1 block">Card Number</label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              value={cardNumber}
-                              onChange={(e) => handleCardNumberChange(e.target.value)}
-                              placeholder="1234 5678 9012 3456"
-                              maxLength={19}
-                              className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none tabular-nums"
-                              style={{
-                                background: '#1E293B',
-                                border: '1px solid rgba(255,255,255,0.1)',
-                              }}
-                              onFocus={(e) => {
-                                e.target.style.borderColor = '#1C6FBF';
-                                e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
-                              }}
-                              onBlur={(e) => {
-                                e.target.style.borderColor = 'rgba(255,255,255,0.1)';
-                                e.target.style.boxShadow = 'none';
-                              }}
-                            />
-                          </div>
-
-                          {/* Expiry + CVV */}
-                          <div className="flex gap-3">
-                            <div className="flex-1">
-                              <label className="text-[11px] text-[#64748B] mb-1 block">Expiry</label>
-                              <input
-                                type="text"
-                                inputMode="numeric"
-                                value={cardExpiry}
-                                onChange={(e) => handleExpiryChange(e.target.value)}
-                                placeholder="MM/YY"
-                                maxLength={5}
-                                className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none tabular-nums"
-                                style={{
-                                  background: '#1E293B',
-                                  border: '1px solid rgba(255,255,255,0.1)',
-                                }}
-                                onFocus={(e) => {
-                                  e.target.style.borderColor = '#1C6FBF';
-                                  e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
-                                }}
-                                onBlur={(e) => {
-                                  e.target.style.borderColor = 'rgba(255,255,255,0.1)';
-                                  e.target.style.boxShadow = 'none';
-                                }}
-                              />
-                            </div>
-                            <div className="flex-1">
-                              <label className="text-[11px] text-[#64748B] mb-1 block">CVV</label>
-                              <input
-                                type="password"
-                                inputMode="numeric"
-                                value={cardCvv}
-                                onChange={(e) => handleCvvChange(e.target.value)}
-                                placeholder="•••"
-                                maxLength={3}
-                                className="w-full h-11 px-3 rounded-lg text-sm text-white placeholder-[#64748B] transition-all outline-none tabular-nums"
-                                style={{
-                                  background: '#1E293B',
-                                  border: '1px solid rgba(255,255,255,0.1)',
-                                }}
-                                onFocus={(e) => {
-                                  e.target.style.borderColor = '#1C6FBF';
-                                  e.target.style.boxShadow = '0 0 0 3px rgba(28,111,191,0.3)';
-                                }}
-                                onBlur={(e) => {
-                                  e.target.style.borderColor = 'rgba(255,255,255,0.1)';
-                                  e.target.style.boxShadow = 'none';
-                                }}
-                              />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    )}
-
-                    {/* ─── Crypto Payment Details ─────────────────────────── */}
-                    {paymentMethod === 'crypto' && (
-                      <div className="mt-5">
-                        <p className="text-xs font-medium text-[#94A3B8] mb-2.5">Send USDT to this Address</p>
-                        <div className="space-y-2">
-                          <CopyField label="Network" value={MOCK_CRYPTO.network} />
-                          <CopyField label="Wallet Address" value={MOCK_CRYPTO.walletAddress} />
-                        </div>
-                        <div
-                          className="mt-3 p-3 rounded-lg"
-                          style={{ background: 'rgba(59,158,255,0.08)', border: '1px solid rgba(59,158,255,0.15)' }}
-                        >
-                          <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                            <span className="font-semibold text-[#3B9EFF]">Important:</span> Send exactly{' '}
-                            <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> worth of
-                            USDT on the TRC-20 network. Other networks may result in loss of funds.
-                          </p>
-                        </div>
-                      </div>
-                    )}
+                      )}
+                    </div>
 
                     {/* Action Buttons */}
                     <div className="flex gap-3 mt-6">
@@ -887,7 +820,7 @@ export default function DepositModal() {
                       {isLoading ? (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Uploading...
+                          Submitting...
                         </>
                       ) : (
                         <>

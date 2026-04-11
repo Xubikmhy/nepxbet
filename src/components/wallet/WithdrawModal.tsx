@@ -17,9 +17,8 @@ import {
   Copy,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
-import { useUserStore } from '@/store/useUserStore';
+import { useUserStore, type Transaction } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
-import type { Transaction } from '@/lib/localStorage';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -234,9 +233,9 @@ export default function WithdrawModal() {
     // Simulate processing delay
     await new Promise((r) => setTimeout(r, 1500));
 
-    const success = withdraw(activeAmount);
+    const result = await withdraw(activeAmount);
 
-    if (success) {
+    if (result.success) {
       setStep('success');
       addToast({
         type: 'success',

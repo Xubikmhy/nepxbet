@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Users,
@@ -22,17 +22,7 @@ import {
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import FormattedDate from '@/components/ui/FormattedDate';
-import {
-  getPlayersByAgent,
-  createPlayer,
-  topUpPlayerByAgent,
-  getTopUpRequests,
-  approveTopUpRequest,
-  rejectTopUpRequest,
-  getTransactions,
-  getCasinoHistory,
-} from '@/lib/localStorage';
-import type { StoredUser, TopUpRequest, Transaction, CasinoGameResult } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -54,6 +44,45 @@ interface SubTabOption {
   label: string;
   icon: React.ReactNode;
   badge?: number;
+}
+
+// ─── API Types (mirrors backend response shapes) ────────────────────────────
+
+interface ApiTopUpRequest {
+  id: string;
+  playerId: string;
+  agentId: string;
+  playerName: string;
+  amount: number;
+  method: string;
+  proofUrl: string | null;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  rejectReason?: string | null;
+  player?: { id: string; username: string };
+}
+
+interface ApiPlayer {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  balance: number;
+  agentId: string;
+  createdAt: string;
+}
+
+interface ApiTransaction {
+  id: string;
+  userId: string;
+  agentId?: string;
+  amount: number;
+  type: string;
+  status: string;
+  method?: string;
+  description: string;
+  proofUrl?: string | null;
+  createdAt: string;
 }
 
 // ─── Screenshot Modal ────────────────────────────────────────────────────────
@@ -100,6 +129,26 @@ function ScreenshotModal({
   );
 }
 
+// ─── Loading Skeleton ────────────────────────────────────────────────────────
+
+function SkeletonRow() {
+  return (
+    <div className="bg-[#1E293B] rounded-xl border border-white/5 p-4 animate-pulse">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full bg-white/5" />
+        <div className="flex-1">
+          <div className="h-4 w-32 bg-white/5 rounded mb-1.5" />
+          <div className="h-3 w-24 bg-white/5 rounded" />
+        </div>
+        <div className="text-right">
+          <div className="h-5 w-20 bg-white/5 rounded mb-1" />
+          <div className="h-3 w-16 bg-white/5 rounded" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
 function formatCurrency(amount: number): string {
@@ -113,22 +162,19 @@ export default function AgentTab() {
   const role = useUserStore((s) => s.role);
   const balance = useUserStore((s) => s.balance);
   const updateBalance = useUserStore((s) => s.updateBalance);
-  const refreshTopUpRequests = useUserStore((s) => s.refreshTopUpRequests);
   const addToast = useUIStore((s) => s.addToast);
 
   // Sub-tab state
   const [activeSubTab, setActiveSubTab] = useState<AgentSubTab>('verification');
 
+  // Data state
+  const [players, setPlayers] = useState<ApiPlayer[]>([]);
+  const [pendingRequests, setPendingRequests] = useState<ApiTopUpRequest[]>([]);
+  const [allRequests, setAllRequests] = useState<ApiTopUpRequest[]>([]);
+  const [agentTransactions, setAgentTransactions] = useState<ApiTransaction[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
   // Local UI state
-  const [players, setPlayers] = useState<StoredUser[]>(() =>
-    userId ? getPlayersByAgent(userId) : []
-  );
-  const [pendingRequests, setPendingRequests] = useState<TopUpRequest[]>(() =>
-    userId ? getTopUpRequests(userId).filter((r) => r.status === 'PENDING') : []
-  );
-  const [allRequests, setAllRequests] = useState<TopUpRequest[]>(() =>
-    userId ? getTopUpRequests(userId) : []
-  );
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [topUpTargetId, setTopUpTargetId] = useState<string | null>(null);
   const [topUpAmount, setTopUpAmount] = useState('');
@@ -136,15 +182,7 @@ export default function AgentTab() {
   const [screenshotModalUrl, setScreenshotModalUrl] = useState<string | null>(null);
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
-  const [agentTransactions, setAgentTransactions] = useState<Transaction[]>(() =>
-    userId ? getTransactions(userId).slice(0, 20) : []
-  );
-  const [playerCasinoActivity, setPlayerCasinoActivity] = useState<CasinoGameResult[]>(() =>
-    userId ? getCasinoHistory().filter((g) => {
-      const playerIds = getPlayersByAgent(userId).map((p) => p.id);
-      return playerIds.includes(g.userId);
-    }).slice(0, 10) : []
-  );
+  const [creatingPlayer, setCreatingPlayer] = useState(false);
 
   // Create player form
   const [newUsername, setNewUsername] = useState('');
@@ -173,24 +211,38 @@ export default function AgentTab() {
     [],
   );
 
-  // Reload data helper
-  const loadData = useCallback(() => {
-    if (userId) {
-      const p = getPlayersByAgent(userId);
-      const r = getTopUpRequests(userId).filter((req) => req.status === 'PENDING');
-      const allR = getTopUpRequests(userId);
-      setPlayers(p);
-      setPendingRequests(r);
-      setAllRequests(allR);
-      setAgentTransactions(getTransactions(userId).slice(0, 20));
-      const playerIds = p.map((pl) => pl.id);
-      setPlayerCasinoActivity(
-        getCasinoHistory().filter((g) => playerIds.includes(g.userId)).slice(0, 10)
-      );
-    }
-  }, [userId]);
+  // Reload data from API
+  const loadData = useCallback(async () => {
+    if (!userId) return;
+    setIsLoading(true);
+    try {
+      const [topupRes, playersRes, txRes] = await Promise.all([
+        apiFetch<ApiTopUpRequest[]>('/api/topup'),
+        apiFetch<ApiPlayer[]>('/api/users/players'),
+        apiFetch<{ transactions: ApiTransaction[] }>('/api/transactions'),
+      ]);
 
-  useMemo(() => { loadData(); }, [loadData]);
+      if (topupRes.data) {
+        const all = topupRes.data;
+        setAllRequests(all);
+        setPendingRequests(all.filter((r) => r.status === 'PENDING'));
+      }
+      if (playersRes.data) {
+        setPlayers(playersRes.data);
+      }
+      if (txRes.data) {
+        setAgentTransactions(txRes.data.transactions.slice(0, 20));
+      }
+    } catch {
+      addToast({ type: 'error', title: 'Error', message: 'Failed to load data' });
+    } finally {
+      setIsLoading(false);
+    }
+  }, [userId, addToast]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
 
   const pendingCount = pendingRequests.length;
 
@@ -198,23 +250,21 @@ export default function AgentTab() {
 
   const handleApprove = useCallback(
     async (requestId: string) => {
-      // Prevent double-click: set processing state immediately
       if (processingId) return;
       setProcessingId(requestId);
       try {
-        // Simulate brief processing delay for security feedback
-        await new Promise((r) => setTimeout(r, 800));
-        const result = approveTopUpRequest(requestId);
-        if (result.success) {
-          addToast({ type: 'success', title: 'Approved', message: result.message });
+        const res = await apiFetch<{ success: boolean; message: string }>(`/api/topup/${requestId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ action: 'approve' }),
+        });
+        if (res.data && res.data.success) {
+          addToast({ type: 'success', title: 'Approved', message: res.data.message });
           loadData();
-          refreshTopUpRequests();
-          // Refresh agent balance from localStorage after approval
-          const users = JSON.parse(localStorage.getItem('nepxbet_users') || '[]');
-          const me = users.find((u: StoredUser) => u.id === userId);
-          if (me) updateBalance(me.balance);
+          // Refresh agent balance
+          const meRes = await apiFetch<{ balance: number }>('/api/users/me');
+          if (meRes.data) updateBalance(meRes.data.balance);
         } else {
-          addToast({ type: 'error', title: 'Error', message: result.message });
+          addToast({ type: 'error', title: 'Error', message: res.error || 'Approval failed' });
         }
       } catch {
         addToast({ type: 'error', title: 'Error', message: 'Approval failed. Please try again.' });
@@ -222,30 +272,29 @@ export default function AgentTab() {
         setProcessingId(null);
       }
     },
-    [addToast, loadData, refreshTopUpRequests, userId, updateBalance, processingId],
+    [addToast, loadData, updateBalance, processingId],
   );
 
   const handleReject = useCallback(
     async (requestId: string) => {
-      // Prevent double-click: set rejecting state immediately
       if (rejectingId) return;
       setRejectingId(requestId);
       try {
-        // Simulate brief processing delay for security feedback
-        await new Promise((r) => setTimeout(r, 800));
         const reason = rejectReasons[requestId] || '';
-        const result = rejectTopUpRequest(requestId, reason);
-        if (result.success) {
-          addToast({ type: 'info', title: 'Rejected', message: result.message });
+        const res = await apiFetch<{ success: boolean; message: string }>(`/api/topup/${requestId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ action: 'reject', reason }),
+        });
+        if (res.data && res.data.success) {
+          addToast({ type: 'info', title: 'Rejected', message: res.data.message });
           setRejectReasons((prev) => {
             const next = { ...prev };
             delete next[requestId];
             return next;
           });
           loadData();
-          refreshTopUpRequests();
         } else {
-          addToast({ type: 'error', title: 'Error', message: result.message });
+          addToast({ type: 'error', title: 'Error', message: res.error || 'Rejection failed' });
         }
       } catch {
         addToast({ type: 'error', title: 'Error', message: 'Rejection failed. Please try again.' });
@@ -253,34 +302,40 @@ export default function AgentTab() {
         setRejectingId(null);
       }
     },
-    [addToast, rejectReasons, loadData, refreshTopUpRequests, rejectingId],
+    [addToast, rejectReasons, loadData, rejectingId],
   );
 
   const handleTopUp = useCallback(
-    (playerId: string) => {
+    async (playerId: string) => {
       const amount = parseFloat(topUpAmount);
       if (isNaN(amount) || amount <= 0) {
         addToast({ type: 'error', title: 'Invalid amount', message: 'Enter a valid amount' });
         return;
       }
-      const result = topUpPlayerByAgent(userId, playerId, amount);
-      if (result.success) {
-        addToast({ type: 'success', title: 'Top-up successful', message: result.message });
-        setTopUpTargetId(null);
-        setTopUpAmount('');
-        loadData();
-        // Refresh agent balance
-        const users = JSON.parse(localStorage.getItem('nepxbet_users') || '[]');
-        const me = users.find((u: StoredUser) => u.id === userId);
-        if (me) updateBalance(me.balance);
-      } else {
-        addToast({ type: 'error', title: 'Top-up failed', message: result.message });
+      setProcessingId(`quick-${playerId}`);
+      try {
+        const res = await apiFetch<ApiTopUpRequest>('/api/topup', {
+          method: 'POST',
+          body: JSON.stringify({ amount, method: 'Agent_TopUp', playerId }),
+        });
+        if (res.data) {
+          addToast({ type: 'success', title: 'Deposit request submitted', message: `₹${amount.toLocaleString('en-IN')} — approve it from Verification Hub` });
+          setTopUpTargetId(null);
+          setTopUpAmount('');
+          loadData();
+        } else {
+          addToast({ type: 'error', title: 'Top-up failed', message: res.error || 'Could not create request' });
+        }
+      } catch {
+        addToast({ type: 'error', title: 'Top-up failed', message: 'Could not create request' });
+      } finally {
+        setProcessingId(null);
       }
     },
-    [userId, topUpAmount, addToast, loadData, updateBalance],
+    [topUpAmount, addToast, loadData],
   );
 
-  const handleCreatePlayer = useCallback(() => {
+  const handleCreatePlayer = useCallback(async () => {
     const errors: Record<string, string> = {};
     if (!newUsername.trim() || newUsername.trim().length < 3) errors.username = 'Username must be at least 3 characters';
     if (!newEmail.trim() || !newEmail.trim().includes('@')) errors.email = 'Valid email is required';
@@ -288,19 +343,30 @@ export default function AgentTab() {
 
     if (Object.keys(errors).length > 0) { setFormErrors(errors); return; }
 
+    setCreatingPlayer(true);
     try {
-      createPlayer(
-        { username: newUsername.trim(), email: newEmail.trim(), password: newPassword },
-        userId,
-      );
-      addToast({ type: 'success', title: 'Player created', message: `${newUsername.trim()} has been added` });
-      setNewUsername(''); setNewEmail(''); setNewPassword(''); setFormErrors({});
-      setShowCreateForm(false);
-      loadData();
+      const res = await apiFetch<ApiPlayer>('/api/users/players', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: newUsername.trim(),
+          email: newEmail.trim(),
+          password: newPassword,
+        }),
+      });
+      if (res.data) {
+        addToast({ type: 'success', title: 'Player created', message: `${newUsername.trim()} has been added` });
+        setNewUsername(''); setNewEmail(''); setNewPassword(''); setFormErrors({});
+        setShowCreateForm(false);
+        loadData();
+      } else {
+        addToast({ type: 'error', title: 'Creation failed', message: res.error || 'Could not create player' });
+      }
     } catch {
       addToast({ type: 'error', title: 'Creation failed', message: 'Could not create player' });
+    } finally {
+      setCreatingPlayer(false);
     }
-  }, [newUsername, newEmail, newPassword, userId, addToast, loadData]);
+  }, [newUsername, newEmail, newPassword, addToast, loadData]);
 
   // ── Not an agent guard ──
   if (role !== 'AGENT') {
@@ -390,8 +456,8 @@ export default function AgentTab() {
                 <h2 className="text-sm font-bold text-white">Verification Hub</h2>
                 <span className="text-[10px] text-[#64748B]">— Back-office deposit management</span>
               </div>
-              <button onClick={loadData} className="text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer">
-                Refresh
+              <button onClick={loadData} disabled={isLoading} className="text-xs text-[#94A3B8] hover:text-white transition-colors cursor-pointer disabled:opacity-50">
+                {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Refresh'}
               </button>
             </div>
 
@@ -412,8 +478,14 @@ export default function AgentTab() {
               </motion.div>
             )}
 
-            {/* Pending Requests */}
-            {pendingRequests.length === 0 ? (
+            {/* Loading State */}
+            {isLoading ? (
+              <div className="flex flex-col gap-3">
+                <SkeletonRow />
+                <SkeletonRow />
+                <SkeletonRow />
+              </div>
+            ) : pendingRequests.length === 0 ? (
               <div className="bg-[#1E293B] rounded-xl border border-white/5 p-8 flex flex-col items-center text-center">
                 <div className="w-12 h-12 rounded-full bg-emerald-500/10 flex items-center justify-center mb-3">
                   <Check className="w-6 h-6 text-emerald-400" />
@@ -452,14 +524,14 @@ export default function AgentTab() {
                     </div>
 
                     {/* Screenshot - Click to Expand */}
-                    {req.screenshotDataUrl && (
+                    {req.proofUrl && (
                       <div className="px-4 pb-3">
                         <button
-                          onClick={() => setScreenshotModalUrl(req.screenshotDataUrl)}
+                          onClick={() => setScreenshotModalUrl(req.proofUrl!)}
                           className="relative w-full h-28 rounded-lg overflow-hidden border border-white/10 bg-[#0F172A] flex items-center justify-center cursor-pointer group"
                         >
                           <img
-                            src={req.screenshotDataUrl}
+                            src={req.proofUrl}
                             alt="Payment screenshot"
                             className="w-full h-full object-cover"
                           />
@@ -542,7 +614,7 @@ export default function AgentTab() {
                               )}
                             </motion.button>
                             <button
-                              onClick={() => setRejectReasons((prev) => { const next = { ...prev }; delete next[req.id]; return next; } )}
+                              onClick={() => { setRejectReasons((prev) => { const next = { ...prev }; delete next[req.id]; return next; }); }}
                               className="w-10 h-10 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
                               aria-label="Cancel reject"
                             >
@@ -567,7 +639,7 @@ export default function AgentTab() {
             )}
 
             {/* Recent Approved/Rejected */}
-            {allRequests.filter((r) => r.status !== 'PENDING').length > 0 && (
+            {!isLoading && allRequests.filter((r) => r.status !== 'PENDING').length > 0 && (
               <div className="flex flex-col gap-2 mt-2">
                 <div className="flex items-center gap-2 px-1">
                   <ArrowRightLeft className="w-3.5 h-3.5 text-[#64748B]" />
@@ -659,9 +731,10 @@ export default function AgentTab() {
                       {formErrors.password && <p className="text-[10px] text-red-400 mt-1">{formErrors.password}</p>}
                     </div>
                     <div className="flex items-center gap-2">
-                      <motion.button whileTap={{ scale: 0.96 }} onClick={handleCreatePlayer}
-                        className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5">
-                        <Plus className="w-4 h-4" /> Create
+                      <motion.button whileTap={{ scale: 0.96 }} onClick={handleCreatePlayer} disabled={creatingPlayer}
+                        className="flex-1 h-10 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-sm font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                        {creatingPlayer ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                        {creatingPlayer ? 'Creating...' : 'Create'}
                       </motion.button>
                       <motion.button whileTap={{ scale: 0.96 }} onClick={() => { setShowCreateForm(false); setFormErrors({}); }}
                         className="h-10 px-4 bg-white/5 hover:bg-white/10 text-[#94A3B8] text-sm font-semibold rounded-lg btn-press transition-colors cursor-pointer">
@@ -674,7 +747,12 @@ export default function AgentTab() {
             </AnimatePresence>
 
             {/* Players Grid */}
-            {players.length === 0 && !showCreateForm ? (
+            {isLoading ? (
+              <div className="flex flex-col gap-3">
+                <SkeletonRow />
+                <SkeletonRow />
+              </div>
+            ) : players.length === 0 && !showCreateForm ? (
               <div className="bg-[#1E293B] rounded-xl border border-white/5 p-8 flex flex-col items-center text-center">
                 <Users className="w-8 h-8 text-[#64748B] mb-2" />
                 <p className="text-xs text-[#64748B]">No players yet</p>
@@ -706,8 +784,9 @@ export default function AgentTab() {
                                 className="w-full h-9 bg-[#0F172A] border border-white/10 rounded-lg pl-6 pr-3 text-sm text-white placeholder-[#64748B] focus:outline-none focus:border-[#1C6FBF]/50 tabular-nums"
                                 autoFocus onKeyDown={(e) => { if (e.key === 'Enter') handleTopUp(player.id); }} />
                             </div>
-                            <motion.button whileTap={{ scale: 0.96 }} onClick={() => handleTopUp(player.id)} className="h-9 px-3 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer">
-                              <Check className="w-4 h-4" />
+                            <motion.button whileTap={{ scale: 0.96 }} onClick={() => handleTopUp(player.id)} disabled={processingId !== null}
+                              className="h-9 px-3 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer">
+                              {processingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                             </motion.button>
                             <button onClick={() => { setTopUpTargetId(null); setTopUpAmount(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer" aria-label="Cancel top-up">
                               <X className="w-4 h-4" />
@@ -745,7 +824,13 @@ export default function AgentTab() {
                 <h2 className="text-sm font-bold text-white">Transaction History</h2>
               </div>
               <div className="flex flex-col gap-2 max-h-[300px] overflow-y-auto no-scrollbar">
-                {agentTransactions.length === 0 ? (
+                {isLoading ? (
+                  <div className="flex flex-col gap-2">
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                  </div>
+                ) : agentTransactions.length === 0 ? (
                   <div className="bg-[#1E293B] rounded-xl border border-white/5 p-6 flex flex-col items-center text-center">
                     <Receipt className="w-8 h-8 text-[#64748B] mb-2" />
                     <p className="text-xs text-[#64748B]">No transactions yet</p>
@@ -755,57 +840,24 @@ export default function AgentTab() {
                     <div key={tx.id} className="bg-[#1E293B] rounded-xl border border-white/5 px-4 py-3 flex items-center gap-3">
                       <div className="flex-1 min-w-0">
                         <p className="text-xs font-medium text-white truncate">{tx.description}</p>
-                        <p className="text-[10px] text-[#64748B]"><FormattedDate iso={tx.timestamp} formatter={fmtDateTime} /></p>
+                        <p className="text-[10px] text-[#64748B]"><FormattedDate iso={tx.createdAt} formatter={fmtDateTime} /></p>
                       </div>
-                      <span className={`text-sm font-bold tabular-nums ${tx.type === 'withdraw' ? 'text-red-400' : 'text-green-400'}`}>
-                        {tx.type === 'withdraw' ? '-' : '+'}{formatCurrency(tx.amount)}
+                      <span className={`text-sm font-bold tabular-nums ${tx.type === 'WITHDRAW' ? 'text-red-400' : 'text-green-400'}`}>
+                        {tx.type === 'WITHDRAW' ? '-' : '+'}{formatCurrency(tx.amount)}
                       </span>
                     </div>
                   ))
                 )}
               </div>
             </motion.section>
-
-            {/* Player Casino Activity */}
-            {playerCasinoActivity.length > 0 && (
-              <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
-                <div className="flex items-center gap-2 px-1">
-                  <Gamepad2 className="w-4 h-4 text-[#3B9EFF]" />
-                  <h2 className="text-sm font-bold text-white">Player Casino Activity</h2>
-                  <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
-                    {playerCasinoActivity.length}
-                  </span>
-                </div>
-                <div className="flex flex-col gap-2 max-h-[250px] overflow-y-auto no-scrollbar">
-                  {playerCasinoActivity.map((g) => (
-                    <div key={g.id} className={`bg-[#1E293B] rounded-xl border border-white/5 px-4 py-3 flex items-center gap-3 ${g.won ? 'border-[#22C55E]/10' : 'border-red-500/10'}`}>
-                      <div className="w-8 h-8 rounded-full bg-[#1C6FBF]/20 flex items-center justify-center text-sm font-bold text-[#1C6FBF]">
-                        {g.username.charAt(0).toUpperCase()}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="text-xs font-medium text-white truncate">{g.username} — {g.game === 'crash' ? 'Crash' : g.game === 'dice' ? 'Dice' : g.game === 'mines' ? 'Mines' : 'Plinko'}</p>
-                        <p className="text-[10px] text-[#64748B]">
-                          Bet {formatCurrency(g.bet)} {g.game === 'crash' ? `@ ${g.crashPoint?.toFixed(2)}x` : ''}
-                        </p>
-                      </div>
-                      <span className={`text-xs font-bold tabular-nums ${g.won ? 'text-[#22C55E]' : 'text-red-400'}`}>
-                        {g.won ? `+${formatCurrency(g.payout)}` : `-${formatCurrency(g.bet)}`}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </motion.section>
-            )}
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* ── Screenshot Modal ─────────────────────────────────────────────── */}
-      <AnimatePresence>
-        {screenshotModalUrl && (
-          <ScreenshotModal dataUrl={screenshotModalUrl} onClose={() => setScreenshotModalUrl(null)} />
-        )}
-      </AnimatePresence>
+      {/* Screenshot Modal */}
+      {screenshotModalUrl && (
+        <ScreenshotModal dataUrl={screenshotModalUrl} onClose={() => setScreenshotModalUrl(null)} />
+      )}
     </div>
   );
 }

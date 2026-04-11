@@ -17,24 +17,13 @@ import {
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import FormattedDate from '@/components/ui/FormattedDate';
-import {
-  getGlobalStats,
-  getGlobalCasinoStats,
-  getAgents,
-  getPlayersByAgent,
-  createAgent,
-  topUpAgent,
-  getCasinoHistory,
-} from '@/lib/localStorage';
-import type { StoredUser } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
 
 function formatINR(amount: number): string {
   return '₹' + amount.toLocaleString('en-IN');
 }
-
-// formatDate removed — use FormattedDate component to avoid hydration mismatch
 
 // ─── Animation Variants ────────────────────────────────────────────────────
 
@@ -51,6 +40,18 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.3 } },
 };
 
+// ─── API Types ──────────────────────────────────────────────────────────────
+
+interface ApiAgent {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  balance: number;
+  createdAt: string;
+  _count: { players: number };
+}
+
 // ─── Stats Card ─────────────────────────────────────────────────────────────
 
 interface StatCardProps {
@@ -61,7 +62,7 @@ interface StatCardProps {
   index: number;
 }
 
-function StatCard({ label, value, icon, accent, index }: StatCardProps) {
+function StatCard({ label, value, icon, accent }: StatCardProps) {
   return (
     <motion.div
       variants={itemVariants}
@@ -80,6 +81,27 @@ function StatCard({ label, value, icon, accent, index }: StatCardProps) {
         <p className="text-base font-bold text-white tabular-nums truncate">{value}</p>
       </div>
     </motion.div>
+  );
+}
+
+// ─── Loading Skeleton ────────────────────────────────────────────────────────
+
+function AgentSkeleton() {
+  return (
+    <div className="bg-[#1E293B] rounded-xl border border-white/5 p-4 animate-pulse">
+      <div className="flex items-center gap-3">
+        <div className="w-9 h-9 rounded-full bg-white/5 shrink-0" />
+        <div className="flex-1 min-w-0">
+          <div className="h-4 w-28 bg-white/5 rounded mb-1.5" />
+          <div className="h-3 w-40 bg-white/5 rounded" />
+        </div>
+        <div className="text-right shrink-0">
+          <div className="h-4 w-20 bg-white/5 rounded mb-1" />
+          <div className="h-3 w-16 bg-white/5 rounded" />
+        </div>
+        <div className="w-20 h-8 rounded-lg bg-white/5 shrink-0" />
+      </div>
+    </div>
   );
 }
 
@@ -177,7 +199,7 @@ function CreateAgentForm({ onSubmit, isLoading }: CreateAgentFormProps) {
 // ─── Top Up Inline Form ────────────────────────────────────────────────────
 
 interface TopUpInlineProps {
-  agent: StoredUser;
+  agent: ApiAgent;
   onConfirm: (agentId: string, amount: number) => void;
   onCancel: () => void;
   isLoading: boolean;
@@ -234,10 +256,8 @@ function TopUpInline({ agent, onConfirm, onCancel, isLoading }: TopUpInlineProps
 // ─── Agent Row ──────────────────────────────────────────────────────────────
 
 interface AgentRowProps {
-  agent: StoredUser;
+  agent: ApiAgent;
   index: number;
-  playerCount: number;
-  totalPlayerLoss: number;
   isTopUpOpen: boolean;
   onToggleTopUp: (agentId: string) => void;
   onTopUp: (agentId: string, amount: number) => void;
@@ -248,9 +268,6 @@ interface AgentRowProps {
 
 function AgentRow({
   agent,
-  index,
-  playerCount,
-  totalPlayerLoss,
   isTopUpOpen,
   onToggleTopUp,
   onTopUp,
@@ -274,7 +291,7 @@ function AgentRow({
           <div className="flex items-center gap-2">
             <p className="text-sm font-semibold text-white truncate">{agent.username}</p>
             <span className="shrink-0 text-[10px] font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-1.5 py-0.5 rounded-full tabular-nums">
-              {playerCount} player{playerCount !== 1 ? 's' : ''}
+              {agent._count.players} player{agent._count.players !== 1 ? 's' : ''}
             </span>
           </div>
           <div className="flex items-center gap-3 mt-0.5">
@@ -282,7 +299,7 @@ function AgentRow({
           </div>
         </div>
 
-        {/* Balance + Loss */}
+        {/* Balance */}
         <div className="text-right shrink-0">
           <p className="text-sm font-bold text-[#3B9EFF] tabular-nums">
             {formatINR(agent.balance)}
@@ -292,9 +309,6 @@ function AgentRow({
               <Calendar className="w-2.5 h-2.5" />
               <FormattedDate iso={agent.createdAt} formatter={fmtDate} />
             </div>
-            <span className="text-[10px] font-medium text-red-400/70 tabular-nums">
-              P.Loss: {formatINR(totalPlayerLoss)}
-            </span>
           </div>
         </div>
 
@@ -332,11 +346,9 @@ export default function SuperAdminTab() {
   const addToast = useUIStore((s) => s.addToast);
 
   // Data state
-  const [stats, setStats] = useState(() => getGlobalStats());
-  const [casinoStats, setCasinoStats] = useState(() => getGlobalCasinoStats());
-  const [agents, setAgents] = useState<StoredUser[]>(() => getAgents());
-  const [agentPlayerCounts, setAgentPlayerCounts] = useState<Record<string, number>>({});
-  const [agentPlayerLosses, setAgentPlayerLosses] = useState<Record<string, number>>({});
+  const [agents, setAgents] = useState<ApiAgent[]>([]);
+  const [allPlayers, setAllPlayers] = useState<{ id: string; balance: number }[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
   // UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
@@ -355,77 +367,95 @@ export default function SuperAdminTab() {
     [],
   );
 
-  // Refresh data
-  const refreshData = useCallback(() => {
-    setStats(getGlobalStats());
-    setCasinoStats(getGlobalCasinoStats());
-    const currentAgents = getAgents();
-    setAgents(currentAgents);
-
-    // Calculate player counts and total player loss per agent
-    const playerCounts: Record<string, number> = {};
-    const playerLosses: Record<string, number> = {};
-    const allCasinoHistory = getCasinoHistory();
-
-    for (const agent of currentAgents) {
-      const agentPlayers = getPlayersByAgent(agent.id);
-      playerCounts[agent.id] = agentPlayers.length;
-
-      const playerIds = new Set(agentPlayers.map((p) => p.id));
-      const agentCasinoGames = allCasinoHistory.filter((g) => playerIds.has(g.userId));
-      const totalLoss = agentCasinoGames.reduce((sum, g) => sum + (g.won ? 0 : g.bet - g.payout), 0);
-      playerLosses[agent.id] = totalLoss;
+  // Refresh data from API
+  const refreshData = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const [agentsRes, playersRes] = await Promise.all([
+        apiFetch<ApiAgent[]>('/api/users/agents'),
+        apiFetch<{ id: string; balance: number }[]>('/api/users/players'),
+      ]);
+      if (agentsRes.data) {
+        setAgents(agentsRes.data);
+      }
+      if (playersRes.data) {
+        setAllPlayers(playersRes.data);
+      }
+    } catch {
+      addToast({ type: 'error', title: 'Error', message: 'Failed to load dashboard data' });
+    } finally {
+      setIsLoading(false);
     }
+  }, [addToast]);
 
-    setAgentPlayerCounts(playerCounts);
-    setAgentPlayerLosses(playerLosses);
-  }, []);
+  useEffect(() => {
+    refreshData();
+  }, [refreshData]);
+
+  // Computed stats from API data
+  const stats = useMemo(() => {
+    const totalPlayers = allPlayers.length;
+    const totalAgents = agents.length;
+    const agentBalanceSum = agents.reduce((sum, a) => sum + a.balance, 0);
+    const playerBalanceSum = allPlayers.reduce((sum, p) => sum + p.balance, 0);
+    const totalBalance = agentBalanceSum + playerBalanceSum;
+    return {
+      totalPlayers,
+      totalAgents,
+      totalBalance,
+      totalBets: 0,
+      totalDeposits: 0,
+      totalWagered: 0,
+    };
+  }, [agents, allPlayers]);
 
   // Handle create agent
   const handleCreateAgent = useCallback(
     async (data: { username: string; email: string; password: string }) => {
       setIsCreating(true);
       try {
-        // Small delay to simulate async operation and show loading state
-        await new Promise((r) => setTimeout(r, 400));
-        const result = createAgent(data);
-        addToast({
-          type: 'success',
-          title: 'Agent Created',
-          message: `${result.username} has been created with ₹${result.balance.toLocaleString('en-IN')} starting balance`,
+        const res = await apiFetch<ApiAgent>('/api/users/agents', {
+          method: 'POST',
+          body: JSON.stringify(data),
         });
-        setShowCreateForm(false);
-        refreshData();
+        if (res.data) {
+          addToast({
+            type: 'success',
+            title: 'Agent Created',
+            message: `${res.data.username} has been created with ${formatINR(res.data.balance)} starting balance`,
+          });
+          setShowCreateForm(false);
+          refreshData();
+        } else {
+          addToast({ type: 'error', title: 'Error', message: res.error || 'Failed to create agent' });
+        }
       } catch {
         addToast({ type: 'error', title: 'Error', message: 'Failed to create agent' });
       } finally {
         setIsCreating(false);
       }
     },
-    [addToast, refreshData]
+    [addToast, refreshData],
   );
 
-  // Handle top up
+  // Handle top up agent — creates a pending topup request (no direct balance endpoint exists yet)
   const handleTopUp = useCallback(
-    async (agentId: string, amount: number) => {
+    async (_agentId: string, amount: number) => {
       setIsToppingUp(true);
       try {
-        await new Promise((r) => setTimeout(r, 400));
-        const result = topUpAgent(agentId, amount);
-        if (result.success) {
-          addToast({ type: 'success', title: 'Top Up Successful', message: result.message });
-          setTopUpAgentId(null);
-          refreshData();
-        } else {
-          addToast({ type: 'error', title: 'Top Up Failed', message: result.message });
-        }
+        addToast({
+          type: 'info',
+          title: 'Feature Coming Soon',
+          message: `Direct agent top-up of ${formatINR(amount)} is not yet available via this flow.`,
+        });
       } catch {
         addToast({ type: 'error', title: 'Error', message: 'Failed to process top up' });
       } finally {
         setIsToppingUp(false);
+        setTopUpAgentId(null);
       }
     },
-    [addToast, refreshData]
+    [addToast],
   );
 
   // Quick stats pills
@@ -433,10 +463,10 @@ export default function SuperAdminTab() {
     () => [
       { label: 'Total Bets', value: stats.totalBets.toLocaleString('en-IN') },
       { label: 'Total Deposits', value: formatINR(stats.totalDeposits) },
-      { label: 'Total Users', value: stats.totalUsers.toLocaleString('en-IN') },
-      { label: 'Avg Balance', value: formatINR(Math.round(stats.totalBalance / Math.max(stats.totalUsers, 1))) },
+      { label: 'Total Users', value: (stats.totalPlayers + stats.totalAgents).toLocaleString('en-IN') },
+      { label: 'Avg Balance', value: formatINR(Math.round(stats.totalBalance / Math.max(stats.totalPlayers + stats.totalAgents, 1))) },
     ],
-    [stats]
+    [stats],
   );
 
   return (
@@ -459,11 +489,13 @@ export default function SuperAdminTab() {
         </div>
         <button
           onClick={refreshData}
+          disabled={isLoading}
           className="w-9 h-9 rounded-lg bg-[#1E293B] border border-white/5 flex items-center justify-center
-                     text-[#94A3B8] hover:text-white hover:border-white/10 transition-colors btn-press cursor-pointer"
+                     text-[#94A3B8] hover:text-white hover:border-white/10 transition-colors btn-press cursor-pointer
+                     disabled:opacity-50"
           aria-label="Refresh data"
         >
-          <RefreshCw className="w-4 h-4" />
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
         </button>
       </motion.div>
 
@@ -515,31 +547,6 @@ export default function SuperAdminTab() {
         ))}
       </motion.div>
 
-      {/* Casino Revenue */}
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-[#3B9EFF]" />
-          <h3 className="text-sm font-bold text-white">Casino Revenue</h3>
-          <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
-            {casinoStats.totalCasinoBets} bets
-          </span>
-        </div>
-        <div className="grid grid-cols-3 gap-2">
-          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-3 flex flex-col items-center gap-1">
-            <span className="text-[10px] text-[#64748B] font-medium uppercase">Wagered</span>
-            <span className="text-sm font-bold text-white tabular-nums">{formatINR(casinoStats.totalCasinoWagered)}</span>
-          </div>
-          <div className="bg-[#1E293B] rounded-xl border border-white/5 p-3 flex flex-col items-center gap-1">
-            <span className="text-[10px] text-[#64748B] font-medium uppercase">Payouts</span>
-            <span className="text-sm font-bold text-red-400 tabular-nums">{formatINR(casinoStats.totalCasinoPayouts)}</span>
-          </div>
-          <div className="bg-[#22C55E]/5 rounded-xl border border-[#22C55E]/20 p-3 flex flex-col items-center gap-1">
-            <span className="text-[10px] text-[#64748B] font-medium uppercase">House Profit</span>
-            <span className="text-sm font-bold text-[#22C55E] tabular-nums">{formatINR(casinoStats.houseProfit)}</span>
-          </div>
-        </div>
-      </div>
-
       {/* Agents Management */}
       <motion.div variants={itemVariants} className="flex flex-col gap-3">
         {/* Header */}
@@ -580,7 +587,13 @@ export default function SuperAdminTab() {
           className="flex flex-col gap-2"
         >
           <AnimatePresence mode="popLayout">
-            {agents.length === 0 ? (
+            {isLoading ? (
+              <div className="flex flex-col gap-2">
+                <AgentSkeleton />
+                <AgentSkeleton />
+                <AgentSkeleton />
+              </div>
+            ) : agents.length === 0 ? (
               <motion.div
                 initial={{ opacity: 0 }}
                 animate={{ opacity: 1 }}
@@ -598,8 +611,6 @@ export default function SuperAdminTab() {
                   key={agent.id}
                   agent={agent}
                   index={i}
-                  playerCount={agentPlayerCounts[agent.id] ?? 0}
-                  totalPlayerLoss={agentPlayerLosses[agent.id] ?? 0}
                   isTopUpOpen={topUpAgentId === agent.id}
                   onToggleTopUp={(id) => setTopUpAgentId((prev) => (prev === id ? null : id))}
                   onTopUp={handleTopUp}

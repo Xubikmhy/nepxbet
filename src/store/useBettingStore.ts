@@ -1,13 +1,84 @@
 import { create } from 'zustand';
+import { apiFetch } from '@/lib/api';
 import type { BetSelection, BetType } from '@/types';
-import {
-  addBet as addStoredBet,
-  addTransaction,
-  getBets,
-  updateBet as updateStoredBet,
-} from '@/lib/localStorage';
-import type { StoredBet } from '@/lib/localStorage';
 import { useUserStore } from './useUserStore';
+
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+/**
+ * Frontend-compatible StoredBet — same shape that existing components expect.
+ * Re-exports the same type previously imported from @/lib/localStorage.
+ */
+export interface StoredBet {
+  id: string;
+  userId: string;
+  betType: 'single' | 'accumulator';
+  selections: Array<{
+    matchId: string;
+    matchName: string;
+    marketName: string;
+    outcomeName: string;
+    odds: number;
+  }>;
+  stakes: Record<string, number>;
+  globalStake: number;
+  totalStake: number;
+  totalOdds: number;
+  potentialWin: number;
+  status: 'pending' | 'won' | 'lost' | 'cash_out';
+  createdAt: string;
+}
+
+/** Shape returned by the /api/bets Prisma endpoint */
+interface ApiBet {
+  id: string;
+  userId: string;
+  betType: string;
+  selectionData: string; // JSON string
+  totalStake: number;
+  totalOdds: number;
+  potentialPayout: number;
+  status: string;
+  createdAt: string;
+}
+
+// ─── Mappers ──────────────────────────────────────────────────────────────────
+
+const STATUS_MAP: Record<string, StoredBet['status']> = {
+  OPEN: 'pending',
+  WON: 'won',
+  LOST: 'lost',
+  CASHED_OUT: 'cash_out',
+};
+
+const BET_TYPE_MAP: Record<string, StoredBet['betType']> = {
+  SINGLE: 'single',
+  ACCUMULATOR: 'accumulator',
+};
+
+function mapApiBet(apiBet: ApiBet): StoredBet {
+  let selections: StoredBet['selections'] = [];
+  try {
+    const parsed = JSON.parse(apiBet.selectionData);
+    if (Array.isArray(parsed)) selections = parsed;
+  } catch {
+    // malformed JSON — leave empty
+  }
+
+  return {
+    id: apiBet.id,
+    userId: apiBet.userId,
+    betType: BET_TYPE_MAP[apiBet.betType] || 'single',
+    selections,
+    stakes: {},
+    globalStake: apiBet.totalStake,
+    totalStake: apiBet.totalStake,
+    totalOdds: apiBet.totalOdds,
+    potentialWin: apiBet.potentialPayout,
+    status: STATUS_MAP[apiBet.status] || 'pending',
+    createdAt: apiBet.createdAt,
+  };
+}
 
 // ─── Betting Store State ──────────────────────────────────────────────────────
 
@@ -18,7 +89,6 @@ interface BettingState {
   globalStake: number;
   isPlacingBet: boolean;
   lastBetResult: { success: boolean; message: string } | null;
-  /** User's bet history loaded from localStorage */
   betHistory: StoredBet[];
 }
 
@@ -35,8 +105,8 @@ interface BettingActions {
   updateSelectionOdds: (selectionId: string, newOdds: number) => void;
   suspendSelection: (selectionId: string) => void;
   clearBetResult: () => void;
-  /** Load bet history from localStorage */
-  loadBets: () => void;
+  /** Load bet history from the server */
+  loadBets: () => Promise<void>;
 }
 
 // ─── Betting Store Getters ────────────────────────────────────────────────────
@@ -140,7 +210,7 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
         return;
       }
 
-      // Check authentication and balance
+      // Check authentication
       const userState = useUserStore.getState();
       if (!userState.isAuthenticated) {
         set({
@@ -160,10 +230,7 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
       set({ isPlacingBet: true });
 
       try {
-        // Simulate a small network delay for realistic UX
-        await new Promise((resolve) => setTimeout(resolve, 300));
-
-        // Calculate total odds
+        // Calculate total odds and potential payout
         const totalOdds = betType === 'accumulator'
           ? selections.reduce((acc, sel) => acc * sel.currentOdds, 1)
           : Math.max(...selections.map((s) => s.currentOdds));
@@ -172,7 +239,7 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
           ? totalOdds * state.globalStake
           : selections.reduce((acc, sel) => acc + sel.currentOdds * (state.stakes[sel.id] ?? 0), 0);
 
-        // Build bet selections for storage
+        // Build bet selections payload
         const betSelections = selections.map((sel) => ({
           matchId: sel.matchId,
           matchName: sel.matchName,
@@ -181,40 +248,50 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
           odds: sel.currentOdds,
         }));
 
-        // Store the bet in localStorage
-        const newBet = addStoredBet({
-          userId: userState.userId,
-          betType: betType as 'single' | 'accumulator',
-          selections: betSelections,
-          stakes: { ...state.stakes },
-          globalStake: state.globalStake,
-          totalStake: stakeAmount,
-          totalOdds: Math.round(totalOdds * 100) / 100,
-          potentialWin: Math.round(potentialWin * 100) / 100,
-          status: 'pending',
+        // POST to server — server handles balance deduction atomically
+        const { data, error } = await apiFetch<{
+          success: boolean;
+          bet: ApiBet;
+          newBalance: number;
+        }>('/api/bets', {
+          method: 'POST',
+          body: JSON.stringify({
+            betType: betType === 'accumulator' ? 'ACCUMULATOR' : 'SINGLE',
+            selections: betSelections,
+            totalStake: stakeAmount,
+            totalOdds: Math.round(totalOdds * 100) / 100,
+            potentialPayout: Math.round(potentialWin * 100) / 100,
+          }),
         });
 
-        // Deduct balance
-        const newBalance = userState.balance - stakeAmount;
-        useUserStore.getState().updateBalance(newBalance);
+        if (error || !data?.success) {
+          set({
+            lastBetResult: {
+              success: false,
+              message: error || 'Failed to place bet. Please try again.',
+            },
+          });
+          return;
+        }
 
-        // Create transaction
-        addTransaction({
-          userId: userState.userId,
-          type: 'bet',
-          amount: stakeAmount,
-          balanceAfter: newBalance,
-          description: `Bet placed: ${selections.length} selection${selections.length > 1 ? 's' : ''} — ₹${stakeAmount.toLocaleString('en-IN')}`,
-        });
+        // Update user balance from server response (server is source of truth)
+        useUserStore.getState().updateBalance(data.newBalance);
 
-        // Add to local bet history
+        // Add the new bet to local history
+        const newBet = mapApiBet(data.bet);
         set((s) => ({
           betHistory: [newBet, ...s.betHistory],
-          lastBetResult: { success: true, message: `Bet placed! ₹${stakeAmount.toLocaleString('en-IN')} on ${selections.length} selection${selections.length > 1 ? 's' : ''}` },
+          lastBetResult: {
+            success: true,
+            message: `Bet placed! ₹${stakeAmount.toLocaleString('en-IN')} on ${selections.length} selection${selections.length > 1 ? 's' : ''}`,
+          },
           selections: [],
           stakes: {},
           globalStake: 0,
         }));
+
+        // Refresh user transactions in the background
+        useUserStore.getState().refreshTransactions();
       } catch {
         set({
           lastBetResult: { success: false, message: 'Failed to place bet. Please try again.' },
@@ -251,17 +328,19 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
 
     clearBetResult: () => set({ lastBetResult: null }),
 
-    /** Load bet history from localStorage for the current user */
-    loadBets: () => {
+    /** Load bet history from the API for the current user */
+    loadBets: async () => {
       const userState = useUserStore.getState();
       if (!userState.isAuthenticated) {
         set({ betHistory: [] });
         return;
       }
-      const bets = getBets(userState.userId);
-      // Sort by date descending (most recent first)
-      bets.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      set({ betHistory: bets });
+
+      const { data } = await apiFetch<ApiBet[]>('/api/bets');
+      if (Array.isArray(data)) {
+        const bets = data.map(mapApiBet);
+        set({ betHistory: bets });
+      }
     },
 
     // Getters
@@ -326,5 +405,5 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
 
       return selections.reduce((acc, sel) => acc + (state.stakes[sel.id] ?? 0), 0);
     },
-  })
+  }),
 );

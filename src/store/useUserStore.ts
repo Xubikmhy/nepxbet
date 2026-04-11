@@ -1,24 +1,30 @@
 import { create } from 'zustand';
-import type { Currency } from '@/types';
-import type { UserRole } from '@/lib/localStorage';
-import {
-  findUser,
-  createUser,
-  setCurrentSession,
-  getCurrentSession,
-  clearCurrentSession,
-  updateUserBalance,
-  addTransaction,
-  getTransactions,
-  getBetStats,
-  getTopUpRequests,
-  type StoredUser,
-  type Transaction,
-  type BetStats,
-  type TopUpRequest,
-} from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
+import type { Currency, TopUpRequest as FrontendTopUpRequest } from '@/types';
 
 // ─── User Store State ─────────────────────────────────────────────────────────
+
+export interface BetStats {
+  totalBets: number;
+  won: number;
+  lost: number;
+  totalStaked: number;
+  totalWon: number;
+}
+
+export interface Transaction {
+  id: string;
+  userId: string;
+  agentId: string | null;
+  amount: number;
+  type: string;
+  status: string;
+  description: string;
+  createdAt: string;
+  /** Alias for createdAt — kept for backward compat with WithdrawModal */
+  timestamp: string;
+  balanceAfter?: number;
+}
 
 interface UserState {
   isAuthenticated: boolean;
@@ -27,11 +33,14 @@ interface UserState {
   balance: number;
   currency: Currency;
   userId: string;
-  role: UserRole;
-  parentId?: string;
+  role: 'PLAYER' | 'AGENT' | 'SUPERADMIN';
+  parentId: string | null;       // alias for agentId (backward compat with components)
+  agentId: string | null;
+  isHydrated: boolean;
+  isRefreshing: boolean;
   betStats: BetStats;
   recentTransactions: Transaction[];
-  pendingTopUpRequests: TopUpRequest[];
+  pendingTopUpRequests: FrontendTopUpRequest[];
 }
 
 // ─── User Store Actions ───────────────────────────────────────────────────────
@@ -39,209 +48,221 @@ interface UserState {
 interface UserActions {
   login: (usernameOrEmail: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (username: string, email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  logout: () => void;
+  logout: () => Promise<void>;
   updateBalance: (newBalance: number) => void;
-  deposit: (amount: number) => void;
-  withdraw: (amount: number) => boolean;
-  hydrateFromStorage: () => void;
-  refreshTransactions: () => void;
-  refreshBetStats: () => void;
-  refreshTopUpRequests: () => void;
+  deposit: (amount: number) => Promise<{ success: boolean; message: string }>;
+  withdraw: (amount: number) => Promise<{ success: boolean; message: string }>;
+  hydrateFromStorage: () => Promise<void>;
+  refreshBalance: () => Promise<void>;
+  refreshTransactions: () => Promise<void>;
+  refreshBetStats: () => Promise<void>;
+  refreshTopUpRequests: () => Promise<void>;
 }
+
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+
+interface ApiUser {
+  id: string;
+  username: string;
+  email: string;
+  role: string;
+  balance: number;
+  agentId: string | null;
+}
+
+function mapApiUser(apiUser: ApiUser) {
+  return {
+    isAuthenticated: true,
+    username: apiUser.username,
+    email: apiUser.email,
+    balance: apiUser.balance,
+    userId: apiUser.id,
+    role: apiUser.role as UserState['role'],
+    parentId: apiUser.agentId,
+    agentId: apiUser.agentId,
+  };
+}
+
+/** Map a TopUpRequest from the API (Prisma) to the frontend TopUpRequest type */
+function mapApiTopUp(req: Record<string, unknown>): FrontendTopUpRequest {
+  return {
+    id: req.id as string,
+    playerId: (req.playerId as string) ?? '',
+    playerName: (req.playerName as string) ?? '',
+    agentId: (req.agentId as string) ?? '',
+    amount: (req.amount as number) ?? 0,
+    method: (req.method as string) ?? '',
+    screenshotDataUrl: (req.proofUrl as string) ?? '',
+    status: (req.status as FrontendTopUpRequest['status']) ?? 'PENDING',
+    createdAt: (req.createdAt as string) ?? '',
+    processedAt: ((req.updatedAt as string) !== (req.createdAt as string))
+      ? (req.updatedAt as string) ?? undefined
+      : undefined,
+    note: (req.rejectReason as string) ?? undefined,
+  };
+}
+
+const DEFAULT_STATE = {
+  isAuthenticated: false,
+  username: '',
+  email: '',
+  balance: 0,
+  currency: 'INR' as Currency,
+  userId: '',
+  role: 'PLAYER' as const,
+  parentId: null,
+  agentId: null,
+  isHydrated: false,
+  isRefreshing: false,
+  betStats: { totalBets: 0, won: 0, lost: 0, totalStaked: 0, totalWon: 0 },
+  recentTransactions: [],
+  pendingTopUpRequests: [],
+};
 
 // ─── Store ────────────────────────────────────────────────────────────────────
 
 export const useUserStore = create<UserState & UserActions>()((set, get) => ({
   // State
-  isAuthenticated: false,
-  username: '',
-  email: '',
-  balance: 5000,
-  currency: 'INR',
-  userId: '',
-  role: 'PLAYER',
-  parentId: undefined,
-  betStats: { totalBets: 0, won: 0, lost: 0, totalStaked: 0, totalWon: 0 },
-  recentTransactions: [],
-  pendingTopUpRequests: [],
+  ...DEFAULT_STATE,
 
   // Actions
   login: async (usernameOrEmail, password) => {
-    // Simulate network delay
-    await new Promise((r) => setTimeout(r, 800));
+    const { data, error } = await apiFetch<{ success: boolean; message?: string; user: ApiUser }>(
+      '/api/auth/login',
+      {
+        method: 'POST',
+        body: JSON.stringify({ username: usernameOrEmail, password }),
+      },
+    );
 
-    const user = findUser(usernameOrEmail);
-    if (!user) {
-      return { success: false, error: 'No account found with this username or email' };
+    if (error || !data?.success || !data.user) {
+      return { success: false, error: error || 'Login failed' };
     }
-    if (user.password !== password) {
-      return { success: false, error: 'Incorrect password' };
-    }
 
-    setCurrentSession(user);
-    set({
-      isAuthenticated: true,
-      username: user.username,
-      email: user.email,
-      userId: user.id,
-      balance: user.balance,
-      currency: user.currency as Currency,
-      role: user.role,
-      parentId: user.parentId,
-      betStats: getBetStats(user.id),
-      recentTransactions: getTransactions(user.id).slice(0, 10),
-      pendingTopUpRequests: user.role === 'AGENT'
-        ? getTopUpRequests(user.id).filter((r) => r.status === 'PENDING')
-        : [],
-    });
-
+    set({ ...DEFAULT_STATE, ...mapApiUser(data.user), isHydrated: true });
     return { success: true };
   },
 
   register: async (username, email, password) => {
-    // Simulate network delay
-    await new Promise((r) => setTimeout(r, 800));
+    const { data, error } = await apiFetch<{ success: boolean; message?: string; user: ApiUser }>(
+      '/api/auth/register',
+      {
+        method: 'POST',
+        body: JSON.stringify({ username, email, password }),
+      },
+    );
 
-    // Check if username or email already exists
-    const existing = findUser(username);
-    if (existing) {
-      if (existing.username.toLowerCase() === username.toLowerCase()) {
-        return { success: false, error: 'Username is already taken' };
-      }
-      return { success: false, error: 'Email is already registered' };
+    if (error || !data?.success || !data.user) {
+      return { success: false, error: error || 'Registration failed' };
     }
 
-    const emailExists = findUser(email);
-    if (emailExists) {
-      return { success: false, error: 'Email is already registered' };
-    }
-
-    const newUser = createUser({ username, email, password, currency: 'INR', role: 'PLAYER' });
-    setCurrentSession(newUser);
-
-    set({
-      isAuthenticated: true,
-      username: newUser.username,
-      email: newUser.email,
-      userId: newUser.id,
-      balance: newUser.balance,
-      currency: newUser.currency as Currency,
-      role: newUser.role,
-      parentId: newUser.parentId,
-      betStats: getBetStats(newUser.id),
-      recentTransactions: [],
-      pendingTopUpRequests: [],
-    });
-
+    set({ ...DEFAULT_STATE, ...mapApiUser(data.user), isHydrated: true });
     return { success: true };
   },
 
-  logout: () => {
-    clearCurrentSession();
-    set({
-      isAuthenticated: false,
-      username: '',
-      email: '',
-      userId: '',
-      balance: 5000,
-      role: 'PLAYER',
-      parentId: undefined,
-      betStats: { totalBets: 0, won: 0, lost: 0, totalStaked: 0, totalWon: 0 },
-      recentTransactions: [],
-      pendingTopUpRequests: [],
-    });
+  logout: async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      // Even if the API call fails, clear local state
+    }
+    set({ ...DEFAULT_STATE, isHydrated: true });
   },
 
   updateBalance: (newBalance) => {
-    const state = get();
-    const clamped = Math.max(0, newBalance);
-    set({ balance: clamped });
-    if (state.userId) {
-      updateUserBalance(state.userId, clamped);
+    set({ balance: Math.max(0, newBalance) });
+  },
+
+  /**
+   * Quick deposit stub. For MVP, deposits go through the top-up request flow.
+   * This action is kept for backward compatibility with AccountSheet.
+   */
+  deposit: async (amount) => {
+    if (amount <= 0) {
+      return { success: false, message: 'Amount must be positive' };
+    }
+    // Refresh balance from server (source of truth)
+    await get().refreshBalance();
+    return {
+      success: false,
+      message: 'Please use the deposit request flow to add funds',
+    };
+  },
+
+  /**
+   * Quick withdraw stub. Kept for backward compatibility.
+   */
+  withdraw: async (amount) => {
+    if (amount <= 0) {
+      return { success: false, message: 'Amount must be positive' };
+    }
+    return {
+      success: false,
+      message: 'Withdrawals are not available through quick action. Use the withdraw flow.',
+    };
+  },
+
+  /**
+   * Hydrate user state from the session cookie by calling /api/auth/me.
+   * Sets `isHydrated = true` when complete (success or failure).
+   */
+  hydrateFromStorage: async () => {
+    const { data } = await apiFetch<{ success: boolean; user: ApiUser }>('/api/auth/me');
+
+    if (data?.success && data.user) {
+      set({ ...DEFAULT_STATE, ...mapApiUser(data.user), isHydrated: true });
+    } else {
+      set({ ...DEFAULT_STATE, isHydrated: true });
     }
   },
 
-  deposit: (amount) => {
-    if (amount <= 0) return;
-    const state = get();
-    if (!state.userId) return;
-
-    const newBalance = state.balance + amount;
-    set({ balance: newBalance });
-    updateUserBalance(state.userId, newBalance);
-
-    addTransaction({
-      userId: state.userId,
-      type: 'deposit',
-      amount,
-      balanceAfter: newBalance,
-      description: 'Deposit via UPI',
-    });
-
-    set({ recentTransactions: getTransactions(state.userId).slice(0, 10) });
+  /** Fetch fresh balance from server and update only the balance field */
+  refreshBalance: async () => {
+    set({ isRefreshing: true });
+    const { data } = await apiFetch<{ success: boolean; user: ApiUser }>('/api/auth/me');
+    if (data?.success && data.user) {
+      set({ balance: data.user.balance });
+    }
+    set({ isRefreshing: false });
   },
 
-  withdraw: (amount) => {
-    const state = get();
-    if (amount <= 0 || amount > state.balance || !state.userId) return false;
-
-    const newBalance = state.balance - amount;
-    set({ balance: newBalance });
-    updateUserBalance(state.userId, newBalance);
-
-    addTransaction({
-      userId: state.userId,
-      type: 'withdraw',
-      amount,
-      balanceAfter: newBalance,
-      description: 'Withdrawal to Bank',
-    });
-
-    set({ recentTransactions: getTransactions(state.userId).slice(0, 10) });
-    return true;
-  },
-
-  hydrateFromStorage: () => {
-    const session = getCurrentSession();
-    if (session) {
-      set({
-        isAuthenticated: true,
-        username: session.username,
-        email: session.email,
-        userId: session.id,
-        balance: session.balance,
-        currency: session.currency as Currency,
-        role: (session.role as UserRole) || 'PLAYER',
-        parentId: session.parentId,
-        betStats: getBetStats(session.id),
-        recentTransactions: getTransactions(session.id).slice(0, 10),
-        pendingTopUpRequests: (session.role === 'AGENT')
-          ? getTopUpRequests(session.id).filter((r) => r.status === 'PENDING')
-          : [],
-      });
+  /** Fetch recent transactions from /api/transactions */
+  refreshTransactions: async () => {
+    const { data } = await apiFetch<{ transactions: Record<string, unknown>[] }>('/api/transactions?limit=10');
+    if (data?.transactions && Array.isArray(data.transactions)) {
+      const mapped: Transaction[] = data.transactions.map((tx) => ({
+        id: tx.id as string,
+        userId: tx.userId as string,
+        agentId: (tx.agentId as string) ?? null,
+        amount: (tx.amount as number) ?? 0,
+        type: (tx.type as string) ?? '',
+        status: (tx.status as string) ?? '',
+        description: (tx.description as string) ?? '',
+        createdAt: (tx.createdAt as string) ?? '',
+        timestamp: (tx.createdAt as string) ?? '',
+      }));
+      set({ recentTransactions: mapped });
     }
   },
 
-  refreshTransactions: () => {
-    const state = get();
-    if (state.userId) {
-      set({ recentTransactions: getTransactions(state.userId).slice(0, 10) });
-    }
+  /** Fetch bet stats — for now keep as client-side computed. Stub for future API. */
+  refreshBetStats: async () => {
+    // The bet stats could be computed from betHistory or a dedicated endpoint.
+    // For now, just refresh transactions which components may also depend on.
+    await get().refreshTransactions();
   },
 
-  refreshBetStats: () => {
+  /** Fetch pending top-up requests (AGENT role only) */
+  refreshTopUpRequests: async () => {
     const state = get();
-    if (state.userId) {
-      set({ betStats: getBetStats(state.userId) });
-    }
-  },
+    if (state.role !== 'AGENT') return;
 
-  refreshTopUpRequests: () => {
-    const state = get();
-    if (state.userId && state.role === 'AGENT') {
-      set({
-        pendingTopUpRequests: getTopUpRequests(state.userId).filter((r) => r.status === 'PENDING'),
-      });
+    const { data } = await apiFetch<Record<string, unknown>[]>('/api/topup');
+    if (Array.isArray(data)) {
+      const pending = (data as Record<string, unknown>[])
+        .map(mapApiTopUp)
+        .filter((r) => r.status === 'PENDING');
+      set({ pendingTopUpRequests: pending });
     }
   },
 }));

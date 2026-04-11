@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
   provider = "prisma-client-js"
 }
@@ -13,20 +7,140 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// ─── Users Table ──────────────────────────────────────────────────────────────
+
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  name      String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id           String   @id @default(cuid())
+  username     String   @unique
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         String   @default("PLAYER") // SUPERADMIN | AGENT | PLAYER
+  balance      Float    @default(0.00)
+  agentId      String?  @map("agent_id")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  agent           User?          @relation("AgentToPlayer", fields: [agentId], references: [id])
+  players         User[]         @relation("AgentToPlayer")
+  transactions    Transaction[]  @relation("UserTransactions")
+  approvedTopUps  TopUpRequest[] @relation("AgentTopUp")
+  playerTopUps    TopUpRequest[] @relation("PlayerTopUp")
+  bets            Bet[]
+  casinoGames     CasinoGame[]
+  sessions        Session[]
+
+  @@index([agentId])
+  @@index([role])
+  @@index([username])
+  @@map("users")
 }
 
-model Post {
+// ─── Transactions Table ──────────────────────────────────────────────────────
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  agentId     String?  @map("agent_id")
+  amount      Float
+  type        String   @default("DEPOSIT") // DEPOSIT | WITHDRAW | TRANSFER | BET | WIN
+  status      String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  description String?
+  proofUrl    String?  @map("proof_url")
+  method      String?  // eSewa | Khalti | IME_Pay | Bank_Transfer | Agent_TopUp
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  user  User  @relation("UserTransactions", fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([agentId])
+  @@index([status])
+  @@index([type])
+  @@map("transactions")
+}
+
+// ─── Bets Table ──────────────────────────────────────────────────────────────
+
+model Bet {
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  betType         String   @default("SINGLE") @map("bet_type") // SINGLE | ACCUMULATOR
+  selectionData   String   @map("selection_data") // JSON string of selections
+  totalStake      Float    @map("total_stake")
+  totalOdds       Float    @map("total_odds")
+  potentialPayout Float    @map("potential_payout")
+  status          String   @default("OPEN") // OPEN | WON | LOST | CASHED_OUT
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([status])
+  @@map("bets")
+}
+
+// ─── Casino Games Table ──────────────────────────────────────────────────────
+
+model CasinoGame {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  gameType    String   @map("game_type") // crash | dice | mines | plinko
+  betAmount   Float    @map("bet_amount")
+  multiplier  Float?
+  payout      Float
+  crashPoint  Float?   @map("crash_point")
+  won         Boolean  @default(false)
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([gameType])
+  @@map("casino_games")
+}
+
+// ─── TopUp Requests (Deposit Verification) ──────────────────────────────────
+
+model TopUpRequest {
+  id              String   @id @default(cuid())
+  playerId        String   @map("player_id")
+  agentId         String   @map("agent_id")
+  playerName      String   @map("player_name")
+  amount          Float
+  method          String   @default("Bank_Transfer") // eSewa | Khalti | IME_Pay | Bank_Transfer
+  status          String   @default("PENDING") // PENDING | APPROVED | REJECTED
+  proofUrl        String?  @map("proof_url") // uploaded screenshot URL
+  rejectReason    String?  @map("reject_reason")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  // Relations
+  player User @relation("PlayerTopUp", fields: [playerId], references: [id])
+  agent  User @relation("AgentTopUp", fields: [agentId], references: [id])
+
+  @@index([playerId])
+  @@index([agentId])
+  @@index([status])
+  @@map("topup_requests")
+}
+
+// ─── Sessions Table ──────────────────────────────────────────────────────────
+
+model Session {
   id        String   @id @default(cuid())
-  title     String
-  content   String?
-  published Boolean  @default(false)
-  authorId  String
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  userId    String   @map("user_id")
+  token     String   @unique
+  expiresAt DateTime @map("expires_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  // Relations
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@index([token])
+  @@map("sessions")
 }
