@@ -10,6 +10,7 @@ import { useUIStore } from '@/store/useUIStore';
 
 // ─── Badge text for each promo card ──────────────────────────────────────────
 const PROMO_BADGES = ['100%', '10%', '60%', '₹500', '₹500'];
+const PROMO_HOT_BADGES: (string | null)[] = ['HOT', null, null, null, null];
 
 // ─── Countdown Timer Hook ────────────────────────────────────────────────────
 function useCountdown(totalSeconds: number) {
@@ -48,6 +49,7 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
 
   const timeLeft = useCountdown(totalSeconds);
   const badge = PROMO_BADGES[index] ?? 'NEW';
+  const hotBadge = PROMO_HOT_BADGES[index] ?? null;
 
   const handleClaim = () => {
     addToast({
@@ -64,10 +66,12 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
     >
       <div
         className={`
+          card-hover-lift
           bg-gradient-to-br ${banner.gradient} rounded-xl h-[130px] flex flex-col justify-between
           overflow-hidden relative promo-shimmer
           ${isFeatured ? 'promo-featured-glow' : ''}
           backdrop-blur-sm border border-white/10
+          shadow-lg shadow-black/20
         `}
       >
         {/* Decorative glassmorphism circles */}
@@ -83,8 +87,19 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
           </div>
         )}
 
+        {/* HOT / NEW badge on first card */}
+        {hotBadge && (
+          <div className="absolute top-8 left-3 bg-[#FF4444] text-white text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md badge-pulse flex items-center gap-0.5 shadow-md shadow-[#FF4444]/30">
+            <Zap className="w-2 h-2" />
+            {hotBadge}
+          </div>
+        )}
+
         {/* Promo badge overlay */}
-        <div className="absolute top-3 left-3 bg-white/20 backdrop-blur-md border border-white/20 text-white text-xs font-extrabold rounded-lg px-2 py-0.5 shadow-lg">
+        <div className={`
+          ${hotBadge ? 'top-[52px]' : 'top-3'} absolute left-3 bg-white/20 backdrop-blur-md border border-white/20
+          text-white text-xs font-extrabold rounded-lg px-2 py-0.5 shadow-lg
+        `}>
           {badge}
         </div>
 
@@ -98,11 +113,11 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
           </p>
         </div>
 
-        {/* Bottom row: Claim button + Timer */}
+        {/* Bottom row: Claim button with shimmer + Timer */}
         <div className="relative z-10 flex items-center justify-between px-4 pb-3">
           <button
             onClick={handleClaim}
-            className="bg-white/20 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold rounded-full px-3 py-1.5 hover:bg-white/30 transition-all duration-200 active:scale-[0.95] flex items-center gap-1 shadow-sm"
+            className="cta-shimmer bg-white/20 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold rounded-full px-3 py-1.5 hover:bg-white/30 transition-all duration-200 active:scale-[0.95] flex items-center gap-1 shadow-sm"
           >
             <Zap className="w-2.5 h-2.5 text-[#3B9EFF]" />
             Claim Bonus

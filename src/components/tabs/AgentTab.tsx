@@ -17,6 +17,7 @@ import {
   Shield,
   ArrowRightLeft,
   Gamepad2,
+  Loader2,
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
@@ -133,6 +134,8 @@ export default function AgentTab() {
   const [topUpAmount, setTopUpAmount] = useState('');
   const [rejectReasons, setRejectReasons] = useState<Record<string, string>>({});
   const [screenshotModalUrl, setScreenshotModalUrl] = useState<string | null>(null);
+  const [processingId, setProcessingId] = useState<string | null>(null);
+  const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [agentTransactions, setAgentTransactions] = useState<Transaction[]>(() =>
     userId ? getTransactions(userId).slice(0, 20) : []
   );
@@ -194,41 +197,63 @@ export default function AgentTab() {
   // ── Handlers ──
 
   const handleApprove = useCallback(
-    (requestId: string) => {
-      const result = approveTopUpRequest(requestId);
-      if (result.success) {
-        addToast({ type: 'success', title: 'Approved', message: result.message });
-        loadData();
-        refreshTopUpRequests();
-        // Refresh agent balance from localStorage after approval
-        const users = JSON.parse(localStorage.getItem('nepxbet_users') || '[]');
-        const me = users.find((u: StoredUser) => u.id === userId);
-        if (me) updateBalance(me.balance);
-      } else {
-        addToast({ type: 'error', title: 'Error', message: result.message });
+    async (requestId: string) => {
+      // Prevent double-click: set processing state immediately
+      if (processingId) return;
+      setProcessingId(requestId);
+      try {
+        // Simulate brief processing delay for security feedback
+        await new Promise((r) => setTimeout(r, 800));
+        const result = approveTopUpRequest(requestId);
+        if (result.success) {
+          addToast({ type: 'success', title: 'Approved', message: result.message });
+          loadData();
+          refreshTopUpRequests();
+          // Refresh agent balance from localStorage after approval
+          const users = JSON.parse(localStorage.getItem('nepxbet_users') || '[]');
+          const me = users.find((u: StoredUser) => u.id === userId);
+          if (me) updateBalance(me.balance);
+        } else {
+          addToast({ type: 'error', title: 'Error', message: result.message });
+        }
+      } catch {
+        addToast({ type: 'error', title: 'Error', message: 'Approval failed. Please try again.' });
+      } finally {
+        setProcessingId(null);
       }
     },
-    [addToast, loadData, refreshTopUpRequests, userId, updateBalance],
+    [addToast, loadData, refreshTopUpRequests, userId, updateBalance, processingId],
   );
 
   const handleReject = useCallback(
-    (requestId: string) => {
-      const reason = rejectReasons[requestId] || '';
-      const result = rejectTopUpRequest(requestId, reason);
-      if (result.success) {
-        addToast({ type: 'info', title: 'Rejected', message: result.message });
-        setRejectReasons((prev) => {
-          const next = { ...prev };
-          delete next[requestId];
-          return next;
-        });
-        loadData();
-        refreshTopUpRequests();
-      } else {
-        addToast({ type: 'error', title: 'Error', message: result.message });
+    async (requestId: string) => {
+      // Prevent double-click: set rejecting state immediately
+      if (rejectingId) return;
+      setRejectingId(requestId);
+      try {
+        // Simulate brief processing delay for security feedback
+        await new Promise((r) => setTimeout(r, 800));
+        const reason = rejectReasons[requestId] || '';
+        const result = rejectTopUpRequest(requestId, reason);
+        if (result.success) {
+          addToast({ type: 'info', title: 'Rejected', message: result.message });
+          setRejectReasons((prev) => {
+            const next = { ...prev };
+            delete next[requestId];
+            return next;
+          });
+          loadData();
+          refreshTopUpRequests();
+        } else {
+          addToast({ type: 'error', title: 'Error', message: result.message });
+        }
+      } catch {
+        addToast({ type: 'error', title: 'Error', message: 'Rejection failed. Please try again.' });
+      } finally {
+        setRejectingId(null);
       }
     },
-    [addToast, rejectReasons, loadData, refreshTopUpRequests],
+    [addToast, rejectReasons, loadData, refreshTopUpRequests, rejectingId],
   );
 
   const handleTopUp = useCallback(
@@ -465,11 +490,20 @@ export default function AgentTab() {
                       <motion.button
                         whileTap={{ scale: 0.96 }}
                         onClick={() => handleApprove(req.id)}
-                        disabled={balance < req.amount}
+                        disabled={balance < req.amount || processingId !== null}
                         className="flex-1 flex items-center justify-center gap-1.5 h-10 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/30 disabled:text-emerald-400/50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer"
                       >
-                        <Check className="w-3.5 h-3.5" />
-                        Approve
+                        {processingId === req.id ? (
+                          <>
+                            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                            Processing...
+                          </>
+                        ) : (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            Approve
+                          </>
+                        )}
                       </motion.button>
 
                       <AnimatePresence>
@@ -492,10 +526,20 @@ export default function AgentTab() {
                             <motion.button
                               whileTap={{ scale: 0.96 }}
                               onClick={() => handleReject(req.id)}
-                              className="h-10 px-3 bg-red-600 hover:bg-red-500 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center gap-1"
+                              disabled={!!rejectingId}
+                              className="h-10 px-3 bg-red-600 hover:bg-red-500 disabled:bg-red-600/30 disabled:text-red-400/50 disabled:cursor-not-allowed text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center gap-1"
                             >
-                              <X className="w-3.5 h-3.5" />
-                              Confirm
+                              {rejectingId === req.id ? (
+                                <>
+                                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                  Rejecting...
+                                </>
+                              ) : (
+                                <>
+                                  <X className="w-3.5 h-3.5" />
+                                  Confirm
+                                </>
+                              )}
                             </motion.button>
                             <button
                               onClick={() => setRejectReasons((prev) => { const next = { ...prev }; delete next[req.id]; return next; } )}

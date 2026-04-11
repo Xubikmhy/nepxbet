@@ -123,8 +123,8 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
     <motion.button
       ref={buttonRef}
       onClick={handleClick}
-      whileHover={{ scale: 1.02 }}
-      whileTap={{ scale: 0.97 }}
+      whileHover={{ scale: 1.03 }}
+      whileTap={{ scale: 0.94, transition: { duration: 0.08 } }}
       transition={SPRING_CONFIGS.default}
       className={cn(
         'odds-btn',
@@ -134,19 +134,24 @@ const OddsButton = React.memo<OddsButtonProps>(function OddsButton({
       aria-label={`Select ${outcome.label} at ${formatOdds(outcome.odds)}`}
       aria-pressed={isSelected}
     >
-      <div className="flex flex-col items-center justify-center leading-tight gap-0.5">
+      <div className="flex flex-col items-center justify-center leading-tight gap-0.5 relative z-10">
         {!compact && (
           <span className="text-[10px] font-medium text-[#94A3B8] truncate max-w-[60px]">
             {outcome.shortLabel}
           </span>
         )}
-        <span className={cn(
-          'font-semibold tabular-nums',
-          compact ? 'text-xs' : 'text-sm',
-          isSelected ? 'text-white' : 'text-white',
-        )}>
+        <motion.span
+          key={outcome.odds.toFixed(2)}
+          initial={isSelected ? { color: '#5CB8FF' } : {}}
+          animate={{ color: isSelected ? '#FFFFFF' : '#FFFFFF' }}
+          transition={{ duration: 0.4, ease: 'easeOut' as const }}
+          className={cn(
+            'font-semibold tabular-nums',
+            compact ? 'text-xs' : 'text-sm',
+          )}
+        >
           {formatOdds(outcome.odds)}
-        </span>
+        </motion.span>
       </div>
     </motion.button>
   );

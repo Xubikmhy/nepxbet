@@ -26,6 +26,7 @@ import CasinoGameOverlay from '@/components/casino/CasinoGameOverlay';
 import LiveActivityFeed from '@/components/live/LiveActivityFeed';
 import SportsTab from '@/components/tabs/SportsTab';
 import LiveTab from '@/components/tabs/LiveTab';
+import FavoritesTab from '@/components/tabs/FavoritesTab';
 import CasinoTab from '@/components/tabs/CasinoTab';
 import PromotionsTab from '@/components/tabs/PromotionsTab';
 import MyBetsTab from '@/components/tabs/MyBetsTab';
@@ -111,6 +112,8 @@ function TabContent({ activeTab }: { activeTab: ActiveTab }) {
       return <SportsTab />;
     case 'live':
       return <LiveTab />;
+    case 'favorites':
+      return <FavoritesTab />;
     case 'casino':
       return <CasinoTab />;
     case 'promotions':
@@ -193,7 +196,7 @@ export default function Home() {
 
       <AppShell>
         <RoleRedirectGuard>
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="sync">
             <motion.div
               key={activeTab}
               initial={{ opacity: 0, y: 8 }}

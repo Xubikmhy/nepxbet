@@ -334,6 +334,18 @@
   pointer-events: none;
 }
 
+/* ─── Premium Live Indicator Pulse (1xBet feel) ─────────────────────────── */
+
+@keyframes live-pulse {
+  0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 158, 255, 0.7); }
+  70% { transform: scale(1); box-shadow: 0 0 0 6px rgba(59, 158, 255, 0); }
+  100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(59, 158, 255, 0); }
+}
+
+.live-indicator {
+  animation: live-pulse 2s infinite;
+}
+
 /* ─── Glass Effect ───────────────────────────────────────────────────────── */
 
 .glass {
@@ -781,6 +793,109 @@ a:active,
   100% { transform: scale(1); }
 }
 
+/* ─── Header Gradient Overlay ────────────────────────────── */
+.header-gradient {
+  background: linear-gradient(135deg, #1C6FBF 0%, #165AA7 60%, #0F4C8A 100%);
+}
+
+/* ─── Balance Glow Pulse ────────────────────────────────── */
+@keyframes balance-glow {
+  0%, 100% {
+    box-shadow: 0 0 4px rgba(59, 158, 255, 0.3), 0 0 8px rgba(59, 158, 255, 0.1);
+  }
+  50% {
+    box-shadow: 0 0 8px rgba(59, 158, 255, 0.5), 0 0 16px rgba(59, 158, 255, 0.2);
+  }
+}
+
+.balance-glow-pulse {
+  animation: balance-glow 2.5s ease-in-out infinite;
+}
+
+/* ─── Live Match Gradient Left Border ───────────────────── */
+.live-gradient-border {
+  position: relative;
+}
+
+.live-gradient-border::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: linear-gradient(180deg, #3FB950 0%, rgba(63, 185, 80, 0.4) 50%, transparent 100%);
+  border-radius: 3px 0 0 3px;
+  box-shadow: 0 0 8px rgba(63, 185, 80, 0.3);
+}
+
+/* ─── Heart Fill Animation ──────────────────────────────── */
+@keyframes heart-pop {
+  0% { transform: scale(1); }
+  25% { transform: scale(0.85); }
+  50% { transform: scale(1.25); }
+  75% { transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+
+.heart-pop {
+  animation: heart-pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* ─── Pulsing Live Minute Pill ──────────────────────────── */
+@keyframes live-minute-pulse {
+  0%, 100% {
+    background-color: rgba(255, 68, 68, 0.15);
+    box-shadow: 0 0 4px rgba(255, 68, 68, 0.2);
+  }
+  50% {
+    background-color: rgba(255, 68, 68, 0.25);
+    box-shadow: 0 0 10px rgba(255, 68, 68, 0.35);
+  }
+}
+
+.live-minute-pill {
+  animation: live-minute-pulse 1.5s ease-in-out infinite;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+/* ─── Bottom Nav Glassmorphism ──────────────────────────── */
+.bottom-nav-glass {
+  background: rgba(15, 23, 42, 0.82);
+  backdrop-filter: blur(16px) saturate(180%);
+  -webkit-backdrop-filter: blur(16px) saturate(180%);
+}
+
+/* ─── Enhanced Odds Selected Glow ───────────────────────── */
+@keyframes odds-selected-glow {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(28, 111, 191, 0.4), 0 2px 8px rgba(28, 111, 191, 0.2), inset 0 1px 0 rgba(255,255,255,0.1), inset 0 0 6px rgba(59, 158, 255, 0.15);
+  }
+  50% {
+    box-shadow: 0 0 14px rgba(28, 111, 191, 0.6), 0 2px 12px rgba(28, 111, 191, 0.3), inset 0 1px 0 rgba(255,255,255,0.15), inset 0 0 10px rgba(59, 158, 255, 0.25);
+  }
+}
+
+.odds-btn.selected {
+  animation: odds-selected-pulse 0.3s ease, odds-selected-glow 2s ease-in-out 0.3s infinite;
+}
+
+/* ─── Swipe Hint Animation ──────────────────────────────── */
+@keyframes swipe-hint {
+  0% { transform: translateX(0); opacity: 0.7; }
+  50% { transform: translateX(12px); opacity: 0.3; }
+  100% { transform: translateX(0); opacity: 0.7; }
+}
+
+.swipe-hint {
+  animation: swipe-hint 2s ease-in-out infinite;
+}
+
+.swipe-hint-arrow {
+  animation: swipe-hint 2s ease-in-out infinite;
+}
+
 /* ─── Global Focus Ring for Interactive Elements ───────────── */
 button:focus-visible,
 [role='button']:focus-visible,
@@ -798,4 +913,41 @@ button:focus:not(:focus-visible),
 [role='button']:focus:not(:focus-visible),
 a:focus:not(:focus-visible) {
   outline: none;
+}
+
+/* ─── CTA Button Shimmer Hover ────────────────────────────── */
+.cta-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.cta-shimmer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.2),
+    transparent
+  );
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+
+.cta-shimmer:hover::before {
+  left: 150%;
+}
+
+/* ─── Quick Access Button Hover Gradient ─────────────────── */
+.quick-access-btn {
+  transition: all 0.2s ease;
+}
+
+.quick-access-btn:hover {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(30, 41, 59, 0.9);
 }

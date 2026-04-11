@@ -45,13 +45,14 @@ function CompactMatchCard({ match }: { match: Match }) {
           aria-hidden="true"
         />
 
-        {/* Header: League + Sport Emoji + Live badge */}
+        {/* Header: League + Sport Emoji + Live minute badge */}
         <div className="flex items-center justify-between mb-2">
           <span className="text-[10px] text-[#64748B] truncate max-w-[70%] flex items-center gap-1">
             <span>{sportEmoji}</span>
             {match.leagueName}
           </span>
-          <div className="flex items-center gap-1">
+          {/* Prominent pulsing live minute badge */}
+          <div className="live-minute-pill flex items-center gap-1">
             <span className="live-dot" />
             <span className="text-[10px] font-bold text-[#FF4444] tabular-nums">
               {match.liveData?.minute}&apos;
@@ -59,11 +60,12 @@ function CompactMatchCard({ match }: { match: Match }) {
           </div>
         </div>
 
-        {/* Teams + Score */}
-        <div className="flex items-center justify-between gap-2 mb-2">
+        {/* Teams + Score with green gradient background */}
+        <div className="flex items-center justify-between gap-2 mb-3 rounded-lg bg-gradient-to-br from-[#3FB950]/10 via-[#22C55E]/5 to-transparent p-2 -mx-1">
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between gap-1 mb-1">
-              <span className="text-xs font-medium text-white truncate">
+              {/* Better team name typography — larger, bolder */}
+              <span className="text-[13px] font-bold text-white truncate">
                 {match.homeTeam.shortName}
               </span>
               <div className="relative">
@@ -73,7 +75,7 @@ function CompactMatchCard({ match }: { match: Match }) {
                   initial={{ scale: 1.3 }}
                   animate={{ scale: 1 }}
                   transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
-                  className="text-sm font-extrabold text-white tabular-nums inline-block"
+                  className="text-base font-extrabold text-white tabular-nums inline-block min-w-[20px] text-center"
                 >
                   {match.score.home}
                 </motion.span>
@@ -89,7 +91,7 @@ function CompactMatchCard({ match }: { match: Match }) {
               </div>
             </div>
             <div className="flex items-center justify-between gap-1">
-              <span className="text-xs font-medium text-white truncate">
+              <span className="text-[13px] font-bold text-white truncate">
                 {match.awayTeam.shortName}
               </span>
               <div className="relative">
@@ -98,7 +100,7 @@ function CompactMatchCard({ match }: { match: Match }) {
                   initial={{ scale: 1.3 }}
                   animate={{ scale: 1 }}
                   transition={{ duration: ANIMATION_TIMING.scorePop / 1000, ease: 'easeOut' as const }}
-                  className="text-sm font-extrabold text-white tabular-nums inline-block"
+                  className="text-base font-extrabold text-white tabular-nums inline-block min-w-[20px] text-center"
                 >
                   {match.score.away}
                 </motion.span>
@@ -123,8 +125,8 @@ function CompactMatchCard({ match }: { match: Match }) {
           </p>
         )}
 
-        {/* Odds row */}
-        <div className="flex gap-1">
+        {/* Odds row with better spacing */}
+        <div className="flex gap-1.5">
           {outcomes.map((outcome) => (
             <div key={outcome.id} className="flex-1">
               <OddsButton
@@ -153,17 +155,31 @@ export default function LiveMatchesSection() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANIMATION_TIMING.slow / 1000, delay: ANIMATION_TIMING.normal / 1000 }}
+      className="relative"
     >
+      {/* Subtle red glow/shimmer at the top when live matches exist */}
+      {liveMatches.length > 0 && (
+        <div
+          className="absolute -top-3 left-0 right-0 h-6 pointer-events-none"
+          aria-hidden="true"
+          style={{
+            background: 'linear-gradient(180deg, rgba(255,68,68,0.12) 0%, rgba(255,68,68,0.04) 40%, transparent 100%)',
+            borderRadius: '0 0 50% 50%',
+          }}
+        />
+      )}
+
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-1.5">
-            <span className="live-dot" />
+            <span className="live-dot live-indicator" />
             <h2 className="text-sm font-bold text-white uppercase tracking-wide">
               LIVE NOW
             </h2>
           </div>
-          <span className="flex items-center justify-center min-w-[20px] h-[20px] rounded-full bg-[#FF4444] text-[10px] font-bold text-white leading-none px-1">
+          {/* LIVE count badge */}
+          <span className="flex items-center justify-center min-w-[22px] h-[22px] rounded-full bg-[#FF4444] text-[10px] font-bold text-white leading-none px-1.5 live-glow">
             {liveMatches.length}
           </span>
         </div>

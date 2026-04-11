@@ -39,6 +39,7 @@ import {
   Zap,
   Dice1,
   Crown,
+  Loader2,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import ClientTime from '@/components/ui/ClientTime';
@@ -558,6 +559,7 @@ export default function AccountSheet() {
   const role = useUserStore((s) => s.role);
   const logout = useUserStore((s) => s.logout);
   const userId = useUserStore((s) => s.userId);
+  const deposit = useUserStore((s) => s.deposit);
 
   const oddsFormat = usePreferencesStore((s) => s.oddsFormat);
   const setOddsFormat = usePreferencesStore((s) => s.setOddsFormat);
@@ -590,6 +592,28 @@ export default function AccountSheet() {
     setLanguage(lang);
     try { localStorage.setItem('nepxbet_language', lang); } catch { /* noop */ }
   }, []);
+
+  // Quick deposit state
+  const [quickDepositLoading, setQuickDepositLoading] = useState<string | null>(null);
+  const QUICK_DEPOSIT_AMOUNTS = [500, 1000, 2000, 5000];
+
+  const handleQuickDeposit = useCallback(
+    (amount: number) => {
+      if (quickDepositLoading) return;
+      setQuickDepositLoading(`₹${amount.toLocaleString('en-IN')}`);
+      // Simulate brief processing for UX feedback
+      setTimeout(() => {
+        deposit(amount);
+        addToast({
+          type: 'success',
+          title: 'Deposit Successful',
+          message: `₹${amount.toLocaleString('en-IN')} has been added to your wallet`,
+        });
+        setQuickDepositLoading(null);
+      }, 600);
+    },
+    [quickDepositLoading, deposit, addToast],
+  );
 
   // Member since from session (synchronous localStorage read, no effect needed)
   const createdAt = useMemo(() => {
@@ -825,6 +849,43 @@ export default function AccountSheet() {
                       </p>
                     </div>
                   )}
+                </div>
+              </motion.section>
+
+              {/* ─── Quick Deposit Shortcut ──────────────────────────────── */}
+              <motion.section variants={staggerItem}>
+                <div className="flex items-center gap-2 mb-2.5">
+                  <Zap className="h-4 w-4 text-[#3B9EFF]" />
+                  <p className="text-sm font-semibold text-white">Quick Deposit</p>
+                </div>
+                <div className="flex gap-2">
+                  {QUICK_DEPOSIT_AMOUNTS.map((amount) => {
+                    const label = `₹${amount.toLocaleString('en-IN')}`;
+                    const isLoading = quickDepositLoading === label;
+                    return (
+                      <motion.button
+                        key={amount}
+                        whileTap={{ scale: 0.95 }}
+                        onClick={() => handleQuickDeposit(amount)}
+                        disabled={!!quickDepositLoading}
+                        className="flex-1 h-10 rounded-full text-xs font-bold tabular-nums transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                        style={{
+                          background: isLoading
+                            ? 'rgba(28,111,191,0.3)'
+                            : 'linear-gradient(135deg, #1C6FBF 0%, #3B9EFF 100%)',
+                          color: '#FFFFFF',
+                          border: '1px solid rgba(59,158,255,0.2)',
+                        }}
+                      >
+                        {isLoading ? (
+                          <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                        ) : (
+                          <Wallet className="w-3 h-3" />
+                        )}
+                        {label}
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </motion.section>
 

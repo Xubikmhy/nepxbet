@@ -27,7 +27,7 @@ export default function AppShell({ children }: AppShellProps) {
       <main
         className="flex-1 pt-[env(safe-area-inset-top)]"
         style={{
-          paddingBottom: `${BOTTOM_OFFSET}px`,
+          paddingBottom: `calc(${BOTTOM_OFFSET}px + env(safe-area-inset-bottom, 0px))`,
         }}
       >
         {children}

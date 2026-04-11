@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, useRef } from 'react';
 import useEmblaCarousel from 'embla-carousel-react';
 import Autoplay from 'embla-carousel-autoplay';
 import { motion } from 'framer-motion';
@@ -80,6 +80,43 @@ function BannerParticles() {
 
 export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+  const parallaxRef = useRef<HTMLDivElement>(null);
+  const dotContainerRef = useRef<HTMLDivElement>(null);
+  const dotRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const [showSwipeHint, setShowSwipeHint] = useState(true);
+
+  // Parallax effect on scroll (direct DOM manipulation, no setState)
+  useEffect(() => {
+    let ticking = false;
+    const handleScroll = () => {
+      if (!ticking) {
+        requestAnimationFrame(() => {
+          if (sectionRef.current && parallaxRef.current) {
+            const rect = sectionRef.current.getBoundingClientRect();
+            const offset = rect.top * 0.12;
+            parallaxRef.current.style.transform = `translateY(${offset}px)`;
+          }
+          ticking = false;
+        });
+        ticking = true;
+      }
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  // Hide swipe hint after first user interaction
+  useEffect(() => {
+    if (!showSwipeHint) return;
+    const dismiss = () => setShowSwipeHint(false);
+    window.addEventListener('touchstart', dismiss, { once: true, passive: true });
+    window.addEventListener('mousedown', dismiss, { once: true, passive: true });
+    return () => {
+      window.removeEventListener('touchstart', dismiss);
+      window.removeEventListener('mousedown', dismiss);
+    };
+  }, [showSwipeHint]);
 
   const [emblaRef, emblaApi] = useEmblaCarousel({ loop: true }, [
     Autoplay({ delay: 4000, stopOnInteraction: true }),
@@ -107,6 +144,23 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
     [emblaApi],
   );
 
+  // Update sliding dot indicator position
+  const updateDotIndicator = useCallback(() => {
+    const container = dotContainerRef.current;
+    const dot = dotRefs.current[selectedIndex];
+    const indicator = container?.querySelector('.dot-indicator-slider') as HTMLElement;
+    if (!container || !dot || !indicator) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const dotRect = dot.getBoundingClientRect();
+    indicator.style.left = `${dotRect.left - containerRect.left + dotRect.width / 2 - 14}px`;
+    indicator.style.width = '28px';
+  }, [selectedIndex]);
+
+  useEffect(() => {
+    requestAnimationFrame(updateDotIndicator);
+  }, [updateDotIndicator]);
+
   if (banners.length === 0) return null;
 
   return (
@@ -115,9 +169,10 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: ANIMATION_TIMING.slow / 1000, ease: 'easeOut' as const }}
       className="relative"
+      ref={sectionRef}
     >
       <div ref={emblaRef} className="overflow-hidden">
-        <div className="flex">
+        <div ref={parallaxRef} className="flex will-change-transform">
           {banners.map((banner) => (
             <div key={banner.id} className="flex-[0_0_100%] min-w-0">
               <div
@@ -168,18 +223,48 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
         </div>
       </div>
 
-      {/* Dot indicators (overlaid at bottom of banner) */}
+      {/* Swipe hint animation */}
+      {showSwipeHint && banners.length > 1 && (
+        <motion.div
+          className="absolute right-4 top-1/2 -translate-y-1/2 z-20 flex items-center gap-1 pointer-events-none"
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: [0.5, 0.8, 0.5], x: [-4, 4, -4] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' as const }}
+          exit={{ opacity: 0 }}
+        >
+          <div className="flex flex-col gap-0.5">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.6)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,0.3)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </div>
+        </motion.div>
+      )}
+
+      {/* Dot indicators with sliding active indicator */}
       {banners.length > 1 && (
-        <div className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-1.5 z-20">
+        <div ref={dotContainerRef} className="absolute bottom-4 left-0 right-0 flex items-center justify-center gap-[6px] z-20">
+          {/* Sliding active pill indicator */}
+          <span
+            className="dot-indicator-slider absolute h-[6px] rounded-full bg-[#1C6FBF] shadow-[0_0_10px_rgba(28,111,191,0.6)] pointer-events-none"
+            style={{
+              left: 0,
+              width: 0,
+              transition: 'left 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.35s cubic-bezier(0.34, 1.56, 0.64, 1)',
+            }}
+          />
           {banners.map((_, index) => (
             <button
               key={index}
+              ref={(el) => { dotRefs.current[index] = el; }}
               onClick={() => scrollTo(index)}
               aria-label={`Go to slide ${index + 1}`}
-              className={`transition-all duration-300 rounded-full ${
+              className={`transition-all duration-300 rounded-full w-[6px] h-[6px] ${
                 index === selectedIndex
-                  ? 'w-5 h-1.5 bg-[#1C6FBF] shadow-[0_0_6px_rgba(28,111,191,0.5)]'
-                  : 'w-1.5 h-1.5 bg-white/40 hover:bg-white/70'
+                  ? 'bg-[#1C6FBF]'
+                  : 'bg-white/40 hover:bg-white/70'
               }`}
             />
           ))}

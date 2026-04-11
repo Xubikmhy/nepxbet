@@ -17,6 +17,7 @@ import PromoSection from '@/components/home/PromoSection';
 import ResultsSection from '@/components/home/ResultsSection';
 import SportHighlightSection from '@/components/home/SportHighlightSection';
 import VirtualSportsSection from '@/components/home/VirtualSportsSection';
+import BetStatsSection from '@/components/home/BetStatsSection';
 import CashOutSection from '@/components/home/CashOutSection';
 import { promoBanners } from '@/lib/mockData';
 import { useUserStore } from '@/store/useUserStore';
@@ -87,6 +88,7 @@ export default function SportsTab() {
       <div className="px-4">
         <SportHighlightSection />
         <VirtualSportsSection />
+        <BetStatsSection />
         <CashOutSection />
         <ExpressOfDay />
         <ExpressBetBuilder />

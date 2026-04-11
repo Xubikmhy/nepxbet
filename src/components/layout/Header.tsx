@@ -1,6 +1,7 @@
 'use client';
 
-import { Search, LogIn, Wallet, User, Bell, Plus, Gift, CalendarCheck } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell, Plus, Gift, CalendarCheck, Zap } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
@@ -15,8 +16,8 @@ export default function Header() {
 
   return (
     <header
-      className="sticky top-0 flex items-center justify-between px-4 bg-[#1C6FBF]/95 backdrop-blur-md"
-      style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky }}
+      className="header-gradient sticky top-0 flex items-center justify-between px-4 backdrop-blur-md"
+      style={{ height: `${HEADER_HEIGHT}px`, zIndex: Z_INDEX.sticky, paddingTop: 'env(safe-area-inset-top)' }}
     >
       {/* Gradient bottom shadow for depth */}
       <div
@@ -25,8 +26,8 @@ export default function Header() {
           background: 'linear-gradient(180deg, rgba(28,111,191,0.25) 0%, transparent 100%)',
         }}
       />
-      {/* Left: Logo with animated glow */}
-      <div className="relative flex items-center gap-1 shrink-0">
+      {/* Left: Logo with animated glow + animated icon */}
+      <div className="relative flex items-center gap-1.5 shrink-0">
         {/* Subtle animated glow behind logo */}
         <span
           className="absolute -inset-x-2 -inset-y-1 rounded-xl opacity-40 blur-md pointer-events-none"
@@ -35,6 +36,14 @@ export default function Header() {
             animation: 'logoGlow 3s ease-in-out infinite',
           }}
         />
+        {/* Animated logo icon */}
+        <motion.div
+          animate={{ rotate: [0, 360] }}
+          transition={{ duration: 12, repeat: Infinity, ease: 'linear' as const }}
+          className="relative w-6 h-6 flex items-center justify-center"
+        >
+          <Zap className="w-5 h-5 text-[#3B9EFF] drop-shadow-[0_0_6px_rgba(59,158,255,0.6)]" />
+        </motion.div>
         <span className="relative text-lg font-extrabold tracking-tight text-white">
           NEPX
         </span>
@@ -92,7 +101,7 @@ export default function Header() {
             </button>
             <button
               onClick={openDepositModal}
-              className="flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/25 shadow-[0_0_6px_rgba(255,255,255,0.08)] transition-colors duration-150 btn-press"
+              className="balance-glow-pulse flex items-center gap-1.5 h-8 px-3 rounded-full bg-white/10 hover:bg-white/15 border border-white/25 shadow-[0_0_6px_rgba(255,255,255,0.08)] transition-colors duration-150 btn-press"
               aria-label="Deposit"
             >
               <Wallet className="w-3.5 h-3.5 text-white/80" />

@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useEffect, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import {
   CircleDot,
   Zap,
@@ -49,7 +50,7 @@ export default function SportsNav() {
   const scrollRef = useRef<HTMLDivElement>(null);
   const tabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
 
-  // Auto-scroll to active sport on mount / change
+  // Auto-scroll to active sport on mount / change with momentum
   useEffect(() => {
     const idx = SPORTS_CATEGORIES.findIndex((s) => s.slug === activeSport);
     if (idx >= 0 && scrollRef.current) {
@@ -57,6 +58,15 @@ export default function SportsNav() {
       tab?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
   }, [activeSport]);
+
+  // Enable momentum scrolling
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) {
+      el.style.webkitOverflowScrolling = 'touch';
+      el.style.scrollSnapType = 'x mandatory';
+    }
+  }, []);
 
   // Sliding indicator position
   const updateIndicator = useCallback(() => {
@@ -85,13 +95,13 @@ export default function SportsNav() {
       className="sticky top-[48px] flex items-center h-[40px] bg-[#0F172A] no-scrollbar overflow-x-auto relative"
       style={{ zIndex: Z_INDEX.sticky }}
     >
-      {/* Sliding bottom indicator — wider & more prominent */}
+      {/* Sliding bottom indicator — wider & more prominent with animated glow */}
       <span
-        className="sports-nav-indicator absolute bottom-0 h-[2.5px] rounded-full bg-[#1C6FBF]"
+        className="sports-nav-indicator absolute bottom-0 h-[3px] rounded-full bg-[#1C6FBF]"
         style={{
           left: 0,
           width: 0,
-          boxShadow: '0 0 8px rgba(28,111,191,0.6), 0 0 16px rgba(28,111,191,0.3)',
+          boxShadow: '0 0 10px rgba(28,111,191,0.7), 0 0 20px rgba(28,111,191,0.4), 0 2px 6px rgba(28,111,191,0.3)',
         }}
       />
       {/* Gradient separator between nav and content */}
@@ -103,22 +113,25 @@ export default function SportsNav() {
       />
 
       <div ref={scrollRef} className="relative flex items-center gap-1 px-2 min-w-max">
-        {visibleSports.map((sport) => {
+        {visibleSports.map((sport, index) => {
           const isActive = activeSport === sport.slug;
           const Icon = getSportIcon(sport.icon);
 
           return (
-            <button
+            <motion.button
               key={sport.id}
               ref={(el) => { tabRefs.current[sport.slug] = el; }}
               onClick={() => setActiveSport(sport.slug)}
+              whileHover={{ scale: 1.04 }}
+              whileTap={{ scale: 0.96 }}
+              transition={{ type: 'spring' as const, stiffness: 400, damping: 25 }}
               className={`
                 relative flex items-center gap-1.5 h-[34px] px-3 rounded-md
                 text-sm font-medium whitespace-nowrap shrink-0
-                transition-all duration-200 btn-press cursor-pointer
+                transition-all duration-250 cursor-pointer
                 ${isActive
-                  ? 'text-[#1C6FBF] bg-[#1C6FBF]/10 shadow-[0_0_10px_rgba(28,111,191,0.2)]'
-                  : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]'
+                  ? 'text-[#1C6FBF] bg-[#1C6FBF]/10 shadow-[0_0_12px_rgba(28,111,191,0.25)]'
+                  : 'text-[#94A3B8] hover:text-[#FFFFFF] hover:bg-[#1E293B]/80'
                 }
               `}
             >
@@ -126,16 +139,16 @@ export default function SportsNav() {
               <span>{sport.name}</span>
               <span
                 className={`
-                  text-[11px] leading-none px-1.5 py-0.5 rounded-full transition-colors duration-200
+                  text-[11px] leading-none px-1.5 py-0.5 rounded-full transition-all duration-250
                   ${isActive
-                    ? 'bg-[#1C6FBF]/15 text-[#1C6FBF]'
+                    ? 'bg-[#1C6FBF]/15 text-[#1C6FBF] font-semibold'
                     : 'bg-white/5 text-[#64748B]'
                   }
                 `}
               >
                 {sport.matchCount}
               </span>
-            </button>
+            </motion.button>
           );
         })}
       </div>

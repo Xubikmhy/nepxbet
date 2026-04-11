@@ -31,6 +31,7 @@ import {
 } from '@/lib/matchDetailData';
 import type { BetSelection } from '@/types';
 import ClientTime from '@/components/ui/ClientTime';
+import MatchStatsPanel from '@/components/match/MatchStatsPanel';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────────
 
@@ -989,6 +990,7 @@ function MatchDetailContent({
   // Match-specific state — resets when this component remounts (new key)
   const [activeTab, setActiveTab] = useState<MarketTab>('all');
   const [allExpanded, setAllExpanded] = useState(false);
+  const [sectionMode, setSectionMode] = useState<'markets' | 'stats'>('markets');
 
   // Filtered markets by active tab
   const filteredMarkets = useMemo(() => {
@@ -1051,41 +1053,88 @@ function MatchDetailContent({
           {/* Match Header Banner */}
           <MatchHeader matchId={matchId} />
 
-          {/* Featured 1X2 Market */}
-          <FeaturedMarket matchId={matchId} matchName={matchName} />
-
-          {/* Match Stats Widget (Live only) */}
-          <MatchStatsWidget matchId={matchId} />
-
-          {/* Market Tab Bar */}
-          <MarketTabBar
-            activeTab={activeTab}
-            onTabChange={handleTabChange}
-            marketCount={filteredMarkets.length}
-            allExpanded={allExpanded}
-            onToggleAll={handleToggleAll}
-          />
-
-          {/* Market Accordion List */}
-          <div className="flex flex-col gap-2 p-3 pb-40 lg:pb-6">
-            {filteredMarkets.map((market: DetailMarket) => (
-              <MarketAccordion
-                key={market.id}
-                market={market}
-                matchId={matchId}
-                matchName={matchName}
-                forceOpen={allExpanded ? true : undefined}
-              />
-            ))}
-            {filteredMarkets.length === 0 && (
-              <div className="flex flex-col items-center justify-center py-16 text-center">
-                <Minus className="w-8 h-8 text-[#64748B] mb-3" />
-                <p className="text-sm text-[#8A8FA8]">
-                  No markets in this category
-                </p>
-              </div>
-            )}
+          {/* Section Toggle: Markets / Stats */}
+          <div className="flex gap-1 px-3 py-2 border-b border-[#2A2D42]/60">
+            <button
+              onClick={() => setSectionMode('markets')}
+              className={`flex-1 h-8 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                sectionMode === 'markets'
+                  ? 'text-white bg-[#1E90FF]'
+                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
+              }`}
+            >
+              Markets
+            </button>
+            <button
+              onClick={() => setSectionMode('stats')}
+              className={`flex-1 h-8 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                sectionMode === 'stats'
+                  ? 'text-white bg-[#1E90FF]'
+                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
+              }`}
+            >
+              Stats
+            </button>
           </div>
+
+          <AnimatePresence mode="wait">
+          {sectionMode === 'markets' ? (
+            <motion.div
+              key="markets-section"
+              initial={{ opacity: 0, x: -10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: 10 }}
+              transition={{ duration: 0.2 }}
+            >
+              {/* Featured 1X2 Market */}
+              <FeaturedMarket matchId={matchId} matchName={matchName} />
+
+              {/* Match Stats Widget (Live only — compact inline) */}
+              <MatchStatsWidget matchId={matchId} />
+
+              {/* Market Tab Bar */}
+              <MarketTabBar
+                activeTab={activeTab}
+                onTabChange={handleTabChange}
+                marketCount={filteredMarkets.length}
+                allExpanded={allExpanded}
+                onToggleAll={handleToggleAll}
+              />
+
+              {/* Market Accordion List */}
+              <div className="flex flex-col gap-2 p-3 pb-40 lg:pb-6">
+                {filteredMarkets.map((market: DetailMarket) => (
+                  <MarketAccordion
+                    key={market.id}
+                    market={market}
+                    matchId={matchId}
+                    matchName={matchName}
+                    forceOpen={allExpanded ? true : undefined}
+                  />
+                ))}
+                {filteredMarkets.length === 0 && (
+                  <div className="flex flex-col items-center justify-center py-16 text-center">
+                    <Minus className="w-8 h-8 text-[#64748B] mb-3" />
+                    <p className="text-sm text-[#8A8FA8]">
+                      No markets in this category
+                    </p>
+                  </div>
+                )}
+              </div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key="stats-section"
+              initial={{ opacity: 0, x: 10 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -10 }}
+              transition={{ duration: 0.2 }}
+              className="p-3 pb-40 lg:pb-6"
+            >
+              <MatchStatsPanel matchId={matchId} />
+            </motion.div>
+          )}
+          </AnimatePresence>
         </div>
 
         {/* Mobile Bottom Bet Bar */}

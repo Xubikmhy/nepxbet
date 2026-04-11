@@ -195,4 +195,4 @@ export interface BetSlipState {
   isOpen: boolean;
 }
 
-export type ActiveTab = "sports" | "live" | "casino" | "promotions" | "my-bets" | "admin" | "agent";
+export type ActiveTab = "sports" | "live" | "favorites" | "casino" | "promotions" | "my-bets" | "admin" | "agent";

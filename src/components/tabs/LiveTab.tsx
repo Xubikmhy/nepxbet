@@ -398,7 +398,7 @@ export default function LiveTab() {
       {/* Section Header */}
       <div className="flex items-center gap-2">
         <div className="flex items-center gap-1.5">
-          <span className="live-dot" />
+          <span className="live-dot live-indicator" />
           <Radio className="w-5 h-5 text-red-500" />
         </div>
         <h2 className="text-lg font-bold text-white">LIVE NOW</h2>

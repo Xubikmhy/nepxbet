@@ -2,7 +2,7 @@
 
 import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield, Bell } from 'lucide-react';
+import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield, Bell, Heart } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { getTopUpRequests } from '@/lib/localStorage';
 import type { LucideIcon } from 'lucide-react';
@@ -24,6 +24,7 @@ interface NavTab {
 const BASE_TABS: NavTab[] = [
   { id: 'sports', label: 'Sports', icon: Trophy },
   { id: 'live', label: 'Live', icon: Radio, badge: liveMatches.length },
+  { id: 'favorites', label: 'Favs', icon: Heart },
   { id: 'casino', label: 'Casino', icon: Gamepad2 },
   { id: 'promotions', label: 'Promos', icon: Gift },
   { id: 'my-bets', label: 'My Bets', icon: Receipt },
@@ -129,9 +130,21 @@ export default function BottomNav() {
   return (
     <nav
       ref={navRef}
-      className="safe-bottom fixed bottom-0 left-0 right-0 flex items-center justify-around h-[56px] bg-[#0F172A] border-t border-white/5"
-      style={{ zIndex: Z_INDEX.fixed }}
+      className="fixed bottom-0 left-0 right-0 flex items-center justify-around min-h-[56px] bottom-nav-glass border-t border-white/[0.06]"
+      style={{
+        zIndex: Z_INDEX.fixed,
+        paddingBottom: 'env(safe-area-inset-bottom)',
+      }}
     >
+      {/* Gradient overlay at top for content fade */}
+      <div
+        className="absolute bottom-full left-0 right-0 h-3 pointer-events-none"
+        style={{
+          background: 'linear-gradient(180deg, transparent 0%, rgba(15,23,42,0.4) 100%)',
+        }}
+        aria-hidden="true"
+      />
+
       {/* Sliding indicator line with enhanced glow */}
       <span
         className="bottom-nav-indicator absolute top-0 h-[2px] rounded-full"

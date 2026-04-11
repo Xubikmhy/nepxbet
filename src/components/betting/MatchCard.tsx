@@ -2,11 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Tv, ChevronRight, Star, Info } from 'lucide-react';
+import { Tv, ChevronRight, Heart, Info } from 'lucide-react';
 import type { Match, Market } from '@/types';
 import OddsButton from '@/components/betting/OddsButton';
 import { useUIStore } from '@/store/useUIStore';
-import { usePreferencesStore } from '@/store/usePreferencesStore';
+import { useFavoritesStore } from '@/store/useFavoritesStore';
 import { MATCH_CARD_MIN_HEIGHT, ANIMATION_TIMING, SPRING_CONFIGS } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import ClientTime from '@/components/ui/ClientTime';
@@ -133,26 +133,30 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
   const isSuspended = match.status === 'suspended';
   const hasMoreMarkets = match.marketCount > match.markets.length;
   const openMatchDetail = useUIStore((s) => s.openMatchDetail);
-  const toggleFavorite = usePreferencesStore((s) => s.toggleFavorite);
-  const favorites = usePreferencesStore((s) => s.favorites);
-  const initFavorites = usePreferencesStore((s) => s.initFavorites);
+  const toggleFavoriteMatch = useFavoritesStore((s) => s.toggleFavoriteMatch);
+  const isFavMatch = useFavoritesStore((s) => s.isFavoriteMatch);
+  const hydrateFavorites = useFavoritesStore((s) => s.hydrate);
   const matchName = `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`;
 
   const [isHovered, setIsHovered] = useState(false);
+  const [heartAnimating, setHeartAnimating] = useState(false);
 
   const formatTime = useMemo(() => (iso: string) => formatStartTime(iso), []);
 
-  // Derive favorited state directly from store
-  const isFavorited = favorites.includes(match.id);
+  // Derive favorited state from the new favorites store
+  const isFavorited = isFavMatch(match.id);
 
   useEffect(() => {
-    initFavorites();
-  }, [initFavorites]);
+    hydrateFavorites();
+  }, [hydrateFavorites]);
 
   const handleToggleFavorite = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
-    toggleFavorite(match.id);
-  }, [match.id, toggleFavorite]);
+    setHeartAnimating(true);
+    toggleFavoriteMatch(match.id);
+    const timer = setTimeout(() => setHeartAnimating(false), 400);
+    return () => clearTimeout(timer);
+  }, [match.id, toggleFavoriteMatch]);
 
   const handleCardClick = (e: React.MouseEvent) => {
     // Don't trigger if clicking odds button or more-markets button
@@ -172,8 +176,8 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
         'relative transition-all duration-200 ease-out',
         // Default
         'bg-[#1E293B] border-white/10',
-        // Live matches: subtle red-tinted gradient + red left border
-        isLive && 'bg-gradient-to-br from-[#FF4444]/[0.04] via-[#1E293B] to-[#1E293B] border-l-2 border-l-[#FF4444]',
+        // Live matches: subtle red-tinted gradient + green gradient left border
+        isLive && 'bg-gradient-to-br from-[#FF4444]/[0.04] via-[#1E293B] to-[#1E293B] live-gradient-border',
         // Finished: subtler left accent
         isFinished && 'border-l-2 border-l-[#334155]',
         // Suspended: reduced opacity
@@ -188,7 +192,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
     >
-      {/* ── Favorite Star Button ── */}
+      {/* ── Favorite Heart Button with animation ── */}
       <button
         onClick={handleToggleFavorite}
         className={cn(
@@ -202,11 +206,12 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
         )}
         aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
       >
-        <Star
+        <Heart
           className={cn(
             'w-4 h-4 transition-all duration-200',
+            heartAnimating && 'heart-pop',
             isFavorited
-              ? 'fill-[#3B9EFF] text-[#3B9EFF] drop-shadow-[0_0_6px_rgba(59,158,255,0.4)]'
+              ? 'fill-[#FF4444] text-[#FF4444] drop-shadow-[0_0_6px_rgba(255,68,68,0.4)]'
               : 'fill-transparent text-white/40 hover:text-white/70',
           )}
         />
@@ -229,14 +234,14 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           )}
 
           {isLive && liveText && (
-            <div className="flex items-center gap-1">
+            <div className="live-minute-pill flex items-center gap-1.5">
               <motion.span
                 animate={{ scale: [1, 1.4, 1], opacity: [1, 0.5, 1] }}
                 transition={{ duration: ANIMATION_TIMING.livePulse / 1000, repeat: Infinity, ease: 'easeInOut' as const }}
                 className="block w-2 h-2 rounded-full bg-[#FF4444]"
                 aria-hidden="true"
               />
-              <span className="text-xs font-semibold text-[#FF4444] tabular-nums">
+              <span className="text-xs font-bold text-[#FF4444] tabular-nums">
                 {liveText}
               </span>
             </div>
@@ -273,13 +278,26 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
 
         {(isLive || isFinished) && (
           <motion.span
+            key={`${match.score.home}-${match.score.away}`}
             className={cn(
               'tabular-nums px-2 min-w-[56px] text-center inline-block',
               isLive && 'text-lg font-black text-white drop-shadow-[0_0_8px_rgba(255,68,68,0.4)]',
               isFinished && 'text-base font-extrabold text-[#94A3B8]',
             )}
-            animate={isLive ? { textShadow: ['0 0 8px rgba(255,68,68,0.4)', '0 0 16px rgba(255,68,68,0.6)', '0 0 8px rgba(255,68,68,0.4)'] } : {}}
-            transition={{ duration: ANIMATION_TIMING.livePulse / 1000, repeat: Infinity, ease: 'easeInOut' as const }}
+            initial={{ scale: 1.2, color: isLive ? '#4ADE80' : '#FFFFFF' }}
+            animate={isLive
+              ? {
+                  scale: 1,
+                  color: '#FFFFFF',
+                  textShadow: ['0 0 8px rgba(255,68,68,0.4)', '0 0 16px rgba(255,68,68,0.6)', '0 0 8px rgba(255,68,68,0.4)'],
+                }
+              : { scale: 1, color: '#94A3B8' }
+            }
+            transition={{
+              scale: { duration: 0.3, type: 'spring' as const, stiffness: 300, damping: 20 },
+              color: { duration: 0.5 },
+              textShadow: { duration: ANIMATION_TIMING.livePulse / 1000, repeat: Infinity, ease: 'easeInOut' as const },
+            }}
           >
             {match.score.home} - {match.score.away}
           </motion.span>
