@@ -19,12 +19,64 @@ import {
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
-import {
-  getReferralStats,
-  getRecentReferrals,
-  type ReferralStats,
-  type ReferralRecord,
-} from '@/lib/localStorage';
+
+// ─── Inline types & helpers (replaces @/lib/localStorage import) ─────────────
+
+interface ReferralStats {
+  code: string;
+  totalReferrals: number;
+  totalEarned: number;
+  activeReferrals: number;
+}
+
+interface ReferralRecord {
+  id: string;
+  referrerId: string;
+  referredUserId: string;
+  referredUsername: string;
+  referralCode: string;
+  bonusAmount: number;
+  earnedAt: string;
+}
+
+interface StoredUserMinimal {
+  id: string;
+  referralCode: string;
+  balance: number;
+}
+
+function lsGetItem<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function getReferralStats(userId: string): ReferralStats {
+  const users = lsGetItem<StoredUserMinimal[]>('nepxbet_users', []);
+  const user = users.find((u) => u.id === userId);
+  const referrals = lsGetItem<ReferralRecord[]>('nepxbet_referrals', []).filter((r) => r.referrerId === userId);
+  const activeReferrals = referrals.filter((r) => {
+    const referredUser = users.find((u) => u.id === r.referredUserId);
+    return referredUser && referredUser.balance > 0;
+  });
+  return {
+    code: user?.referralCode || '',
+    totalReferrals: referrals.length,
+    totalEarned: referrals.reduce((sum, r) => sum + r.bonusAmount, 0),
+    activeReferrals: activeReferrals.length,
+  };
+}
+
+function getRecentReferrals(userId: string, limit = 10): ReferralRecord[] {
+  return lsGetItem<ReferralRecord[]>('nepxbet_referrals', [])
+    .filter((r) => r.referrerId === userId)
+    .sort((a, b) => new Date(b.earnedAt).getTime() - new Date(a.earnedAt).getTime())
+    .slice(0, limit);
+}
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 

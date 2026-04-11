@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { addCasinoGameResult } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -91,8 +91,6 @@ function SafeTile({ revealed, onClick, delay }: { revealed: boolean; onClick: ()
 
 export default function MinesGame() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
-  const userId = useUserStore((s) => s.userId);
-  const username = useUserStore((s) => s.username);
   const balance = useUserStore((s) => s.balance);
   const updateBalance = useUserStore((s) => s.updateBalance);
   const closeCasinoGame = useUIStore((s) => s.closeCasinoGame);
@@ -152,14 +150,22 @@ export default function MinesGame() {
       setGrid(newGrid);
       setGamePhase('lost');
 
-      addCasinoGameResult({
-        userId, username, game: 'dice', bet: betAmountRef.current,
-        multiplier: 0, payout: 0, diceTarget: mineCountRef.current,
-        diceDirection: 'over', diceRoll: revealedCount, won: false,
-      });
+      addToast({ type: 'error', title: '💥 Boom!', message: `Hit a mine! Lost ₹${betAmountRef.current}` });
 
       setHistory((prev) => [{ mines: mineCountRef.current, revealed: revealedCount, won: false, payout: 0 }, ...prev.slice(0, 14)]);
-      addToast({ type: 'error', title: '💥 Boom!', message: `Hit a mine! Lost ₹${betAmountRef.current}` });
+
+      // Save result to server (fire-and-forget)
+      apiFetch('/api/casino/game', {
+        method: 'POST',
+        body: JSON.stringify({
+          gameType: 'mines',
+          betAmount: betAmountRef.current,
+          multiplier: 0,
+          payout: 0,
+          won: false,
+        }),
+      });
+      useUserStore.getState().refreshBalance();
       return;
     }
 
@@ -176,16 +182,24 @@ export default function MinesGame() {
       updateBalance(balanceRef.current + payout);
       setGamePhase('won');
 
-      addCasinoGameResult({
-        userId, username, game: 'dice', bet: betAmountRef.current,
-        multiplier: mult, payout, diceTarget: mineCountRef.current,
-        diceDirection: 'over', diceRoll: newRevealed, won: true,
-      });
+      addToast({ type: 'success', title: '🏆 All Clear!', message: `Won ₹${payout.toFixed(0)} (${mult.toFixed(2)}x)` });
 
       setHistory((prev) => [{ mines: mineCountRef.current, revealed: newRevealed, won: true, payout, multiplier: mult }, ...prev.slice(0, 14)]);
-      addToast({ type: 'success', title: '🏆 All Clear!', message: `Won ₹${payout.toFixed(0)} (${mult.toFixed(2)}x)` });
+
+      // Save result to server (fire-and-forget)
+      apiFetch('/api/casino/game', {
+        method: 'POST',
+        body: JSON.stringify({
+          gameType: 'mines',
+          betAmount: betAmountRef.current,
+          multiplier: mult,
+          payout,
+          won: true,
+        }),
+      });
+      useUserStore.getState().refreshBalance();
     }
-  }, [gamePhase, grid, revealedCount, mineCount, betAmount, userId, username, updateBalance, addToast]);
+  }, [gamePhase, grid, revealedCount, mineCount, betAmount, updateBalance, addToast]);
 
   // ─── Cash Out ────────────────────────────────────────────────────────────
   const handleCashOut = useCallback(() => {
@@ -196,15 +210,23 @@ export default function MinesGame() {
     updateBalance(balanceRef.current + payout);
     setGamePhase('won');
 
-    addCasinoGameResult({
-      userId, username, game: 'dice', bet: betAmountRef.current,
-      multiplier, payout, diceTarget: mineCountRef.current,
-      diceDirection: 'over', diceRoll: revealedCount, won: true,
-    });
+    addToast({ type: 'success', title: 'Cashed Out!', message: `₹${payout.toFixed(0)} at ${multiplier.toFixed(2)}x` });
 
     setHistory((prev) => [{ mines: mineCountRef.current, revealed: revealedCount, won: true, payout, multiplier }, ...prev.slice(0, 14)]);
-    addToast({ type: 'success', title: 'Cashed Out!', message: `₹${payout.toFixed(0)} at ${multiplier.toFixed(2)}x` });
-  }, [gamePhase, revealedCount, nextPayout, multiplier, userId, username, updateBalance, addToast]);
+
+    // Save result to server (fire-and-forget)
+    apiFetch('/api/casino/game', {
+      method: 'POST',
+      body: JSON.stringify({
+        gameType: 'mines',
+        betAmount: betAmountRef.current,
+        multiplier,
+        payout,
+        won: true,
+      }),
+    });
+    useUserStore.getState().refreshBalance();
+  }, [gamePhase, revealedCount, nextPayout, multiplier, updateBalance, addToast]);
 
   // ─── Reset Game ─────────────────────────────────────────────────────────
   const handleNewGame = useCallback(() => {

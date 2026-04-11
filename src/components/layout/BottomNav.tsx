@@ -4,7 +4,7 @@ import { useRef, useEffect, useCallback, useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Trophy, Radio, Gamepad2, Gift, Receipt, Shield, Bell, Heart } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
-import { getTopUpRequests } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 import type { LucideIcon } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useBettingStore } from '@/store/useBettingStore';
@@ -68,14 +68,23 @@ export default function BottomNav() {
   // Periodically check pending top-up requests for agents
   useEffect(() => {
     if (role !== 'AGENT' || !userId) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setAgentPendingCount(0);
       return;
     }
-    const check = () => {
-      const count = getTopUpRequests(userId).filter((r) => r.status === 'PENDING').length;
-      setAgentPendingCount(count);
+    const check = async () => {
+      try {
+        const { data } = await apiFetch<Record<string, unknown>[]>('/api/topup');
+        if (Array.isArray(data)) {
+          const count = data.filter((r) => r.status === 'PENDING').length;
+          setAgentPendingCount(count);
+        }
+      } catch {
+        // silently fail
+      }
     };
     check();
-    const interval = setInterval(check, 5000);
+    const interval = setInterval(check, 10000); // check every 10s instead of 5s
     return () => clearInterval(interval);
   }, [role, userId]);
 

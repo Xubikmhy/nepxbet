@@ -338,9 +338,9 @@ function LoginForm({ onClose }: { onClose: () => void }) {
           </p>
           <div className="flex flex-col gap-1.5">
             {[
-              { label: 'SuperAdmin', username: 'master_admin', pass: 'Admin@2026', color: '#EF4444', role: 'SUPERADMIN' },
-              { label: 'Agent', username: 'nepal_agent01', pass: 'Agent@2026', color: '#3B9EFF', role: 'AGENT' },
-              { label: 'Player', username: 'sagar_player', pass: 'Player@2026', color: '#1C6FBF', role: 'PLAYER' },
+              { label: 'SuperAdmin', username: 'admin', pass: 'admin123', color: '#EF4444', role: 'SUPERADMIN' },
+              { label: 'Agent', username: 'nepal_agent01', pass: 'agent123', color: '#3B9EFF', role: 'AGENT' },
+              { label: 'Player', username: 'player01', pass: 'player123', color: '#1C6FBF', role: 'PLAYER' },
             ].map((demo) => (
               <button
                 key={demo.username}

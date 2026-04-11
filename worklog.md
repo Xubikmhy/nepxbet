@@ -3086,3 +3086,142 @@ Stage Summary:
 - Some components may still reference localStorage for edge cases
 - Need to test full deposit→approve→balance-update flow end-to-end
 - Production deployment configuration (HTTPS, env vars, etc.)
+---
+Task ID: 2-5-6
+Agent: fullstack-developer
+Task: Create cashout API endpoint and migrate MyBetsTab + BetslipDrawer cash out to API
+
+Work Log:
+- Created /api/bets/[id]/cashout API endpoint with atomic transaction (update bet + credit user + create transaction)
+- Migrated MyBetsTab handleCashOut from localStorage to /api/bets/[id]/cashout
+- Migrated BetslipDrawer handleCashOut from localStorage to /api/bets/[id]/cashout
+- Updated MyBetsTab top-up requests section to fetch from /api/topup instead of localStorage
+
+Stage Summary:
+- Cash out is now server-side with proper balance management
+- All bet-related operations now go through the API
+- Lint passes clean
+---
+Task ID: 2-3
+Agent: fullstack-developer
+Task: Migrate LoginModal, TopUpRequestModal, and BottomNav from localStorage to API
+
+Work Log:
+- Fixed demo login credentials in LoginModal to match database seed data
+- Migrated TopUpRequestModal handleSubmit to use /api/topup POST endpoint
+- Migrated BottomNav agent pending count from localStorage to /api/topup API
+
+Stage Summary:
+- LoginModal now shows correct demo credentials (admin/admin123, nepal_agent01/agent123, player01/player123)
+- TopUpRequestModal creates real database records via /api/topup
+- BottomNav fetches pending count from server every 10 seconds
+- Lint passes clean
+
+---
+Task ID: 8
+Agent: fullstack-developer
+Task: Remove remaining localStorage imports from AccountSheet, ReferralModal, Header, DailyRewardsModal
+
+Work Log:
+- Inlined canClaimToday helper in Header.tsx (no longer imports from @/lib/localStorage)
+- Refactored AccountSheet.tsx: removed import of getBets, getCasinoHistory, getCasinoStats, getCurrentSession, getReferralStats and associated types; inlined all as local helpers using lsGetItem() that reads localStorage directly
+- Inlined referral functions in ReferralModal.tsx as local helpers (getReferralStats, getRecentReferrals with types)
+- Inlined daily reward functions in DailyRewardsModal.tsx as local helpers (canClaimToday, claimDailyReward, getCurrentStreakInfo, getDailyRewards, DAILY_REWARD_AMOUNTS, DAILY_REWARD_TOTAL)
+- Ran bun run lint — passes clean (0 errors)
+
+Stage Summary:
+- No more imports from @/lib/localStorage in Header, AccountSheet, ReferralModal, DailyRewardsModal
+- Daily rewards and referrals still use localStorage directly (acceptable for client-only features)
+- All inlined functions use the same localStorage keys as the original module
+- Lint passes clean
+
+
+---
+Task ID: 7
+Agent: fullstack-developer
+Task: Migrate all 5 casino games from localStorage to server API
+
+Work Log:
+- Created /api/casino/game endpoint (POST for recording results + balance updates, GET for history)
+- Migrated CrashGame.tsx to use API for game recording and crash history fetch
+- Migrated DiceGame.tsx to use API for game recording
+- Migrated MinesGame.tsx to use API for game recording (also fixed game type bug: was 'dice', now 'mines')
+- Migrated PlinkoGame.tsx to use API for game recording
+- Migrated LuckyWheel.tsx to use API for game recording
+- All games now call useUserStore.getState().refreshBalance() after recording results
+- Removed unused userId/username store selectors from DiceGame, MinesGame, PlinkoGame, LuckyWheel
+- Removed unused userIdRef/usernameRef from PlinkoGame
+
+Stage Summary:
+- Casino games save results to SQLite via Prisma (POST /api/casino/game)
+- Balance updates are atomic (server-side transaction with $transaction)
+- Crash history fetched from server (GET /api/casino/game?gameType=crash&limit=15)
+- All 5 game types use correct gameType values: crash, dice, mines, plinko, lucky-wheel
+- Lint passes clean (0 errors)
+
+---
+Task ID: 10
+Agent: Main Orchestrator
+Task: God-Tier MVP Transformation - Complete Summary
+
+Work Log:
+- Fixed Prisma config issue (.config was a file, not a directory)
+- Generated Prisma client and pushed schema to SQLite
+- Seeded database with 3 users: admin (SUPERADMIN), nepal_agent01 (AGENT), player01 (PLAYER)
+- Fixed demo login credentials in LoginModal to match seed data
+- Migrated TopUpRequestModal from localStorage to /api/topup (POST)
+- Migrated BottomNav agent pending count from localStorage to /api/topup (GET)
+- Created /api/bets/[id]/cashout endpoint for atomic bet cash-out
+- Migrated MyBetsTab cash-out from localStorage to API
+- Migrated BetslipDrawer cash-out from localStorage to API
+- Created /api/casino/game endpoint (POST record + GET history)
+- Migrated all 5 casino games (Crash, Dice, Mines, Plinko, LuckyWheel) from localStorage to API
+- Removed ALL imports from @/lib/localStorage across the entire src/ directory
+- Inlined daily rewards and referral functions in components (client-only features)
+- Lint passes with 0 errors, 0 warnings
+
+Stage Summary:
+## MVP Transformation Complete
+The Nepxbet project has been fully transformed from a localStorage-based prototype to a full-stack MVP:
+
+### Database Layer (SQLite + Prisma)
+- Users table with roles (SUPERADMIN/AGENT/PLAYER), self-referencing agent_id
+- Transactions table with types (DEPOSIT/WITHDRAW/TRANSFER/BET/WIN)
+- Bets table with JSON selection_data, server-side balance validation
+- CasinoGames table with game type, bet amount, multiplier, payout
+- TopUpRequests table for agent verification workflow
+- Sessions table for JWT token management
+
+### Authentication (JWT via jose)
+- Login/Register/Logout API routes with bcryptjs password hashing
+- JWT tokens stored in httpOnly cookies
+- User store hydrates from /api/auth/me on mount
+- Role-based access control (SUPERADMIN > AGENT > PLAYER)
+
+### Server-Side Betting Engine
+- Atomic $transaction for bet placement (balance check → deduct → create bet → record transaction)
+- Atomic cash-out (update bet → credit balance → record transaction)
+- Atomic top-up approval (agent balance check → deduct → credit player → records)
+
+### Nepal-Localized Payment Flow
+- Player submits top-up request with screenshot via /api/topup
+- Agent Verification Hub in AgentTab with approve/reject actions
+- Payment methods: UPI, Bank Transfer, IMPS
+- Atomic balance transfer on approval
+
+### Casino Games (Server-Recorded)
+- All 5 games (Crash, Dice, Mines, Plinko, LuckyWheel) save results to server
+- Balance updates are server-side with atomic transactions
+- Game history persisted in SQLite database
+
+### Remaining localStorage (Acceptable - Client-Only)
+- Daily rewards (claim tracking, streaks)
+- Referral system (code generation, tracking)
+- UI preferences (notifications, sound, language, achievements)
+- Search history, recently played casino games, promo favorites
+
+### Architecture
+- All critical data operations go through Prisma + SQLite
+- Auth via JWT cookies (httpOnly, sameSite=lax)
+- Client stores (Zustand) hydrate from API endpoints
+- API helper (apiFetch) with error handling and 401 redirect

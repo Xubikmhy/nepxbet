@@ -5,7 +5,22 @@ import { motion } from 'framer-motion';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
-import { canClaimToday } from '@/lib/localStorage';
+
+// ─── Inline daily rewards check (replaces @/lib/localStorage import) ────────
+
+function canClaimToday(): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    const key = 'nepxbet_daily_rewards';
+    const raw = localStorage.getItem(key);
+    if (!raw) return true;
+    const data = JSON.parse<{ lastClaimDate: string }>(raw);
+    const today = new Date().toISOString().split('T')[0];
+    return data.lastClaimDate !== today;
+  } catch {
+    return true;
+  }
+}
 
 export default function Header() {
   const { isAuthenticated, balance, role } = useUserStore();

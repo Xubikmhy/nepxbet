@@ -12,7 +12,7 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { addCasinoGameResult, getRecentCrashHistory } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -90,10 +90,16 @@ export default function CrashGame() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const pointsRef = useRef<Pt[]>([]);
 
-  // ─── Load recent crashes ────────────────────────────────────────────────
+  // ─── Load recent crashes from server ───────────────────────────────────
   useEffect(() => {
-    const history = getRecentCrashHistory(20);
-    setRecentCrashes(history.map((h) => ({ crashPoint: h.crashPoint })));
+    async function loadHistory() {
+      const { data } = await apiFetch('/api/casino/game?gameType=crash&limit=15');
+      if (Array.isArray(data)) {
+        const history = data.map((g: { crashPoint: number | null }) => ({ crashPoint: g.crashPoint ?? 1.0 }));
+        setRecentCrashes(history);
+      }
+    }
+    loadHistory();
   }, []);
 
   // ─── Draw Canvas ────────────────────────────────────────────────────────
@@ -223,16 +229,18 @@ export default function CrashGame() {
 
       // Handle lost bet
       if (betRef.current > 0 && !cashedOutRef.current) {
-        addCasinoGameResult({
-          userId: userIdRef.current,
-          username: usernameRef.current,
-          game: 'crash',
-          bet: betRef.current,
-          multiplier: 0,
-          payout: 0,
-          crashPoint: crashPointRef.current,
-          won: false,
+        apiFetch('/api/casino/game', {
+          method: 'POST',
+          body: JSON.stringify({
+            gameType: 'crash',
+            betAmount: betRef.current,
+            multiplier: 0,
+            payout: 0,
+            crashPoint: crashPointRef.current,
+            won: false,
+          }),
         });
+        useUserStore.getState().refreshBalance();
         addToastRef.current({
           type: 'error',
           title: 'Crashed!',
@@ -341,16 +349,18 @@ export default function CrashGame() {
     setCashOutMultiplier(mult);
     updateBalance(balance + payout);
 
-    addCasinoGameResult({
-      userId,
-      username,
-      game: 'crash',
-      bet: betRef.current,
-      multiplier: mult,
-      payout,
-      crashPoint: crashPointRef.current,
-      won: true,
+    apiFetch('/api/casino/game', {
+      method: 'POST',
+      body: JSON.stringify({
+        gameType: 'crash',
+        betAmount: betRef.current,
+        multiplier: mult,
+        payout,
+        crashPoint: crashPointRef.current,
+        won: true,
+      }),
     });
+    useUserStore.getState().refreshBalance();
     addToast({
       type: 'success',
       title: 'Cashed Out!',

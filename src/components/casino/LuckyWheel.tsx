@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Wallet, RotateCcw, Sparkles, Zap, Clock } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { addCasinoGameResult } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Constants ───────────────────────────────────────────────────────────────
 
@@ -283,8 +283,6 @@ function WheelLabel({ seg, index, wheelSize }: { seg: Segment; index: number; wh
 
 export default function LuckyWheel() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
-  const userId = useUserStore((s) => s.userId);
-  const username = useUserStore((s) => s.username);
   const balance = useUserStore((s) => s.balance);
   const updateBalance = useUserStore((s) => s.updateBalance);
   const closeCasinoGame = useUIStore((s) => s.closeCasinoGame);
@@ -353,16 +351,18 @@ export default function LuckyWheel() {
       setResultData({ value: winningSeg.value, emoji: winningSeg.emoji, won, seg: winningSeg });
       setShowResult(true);
 
-      // Log the casino result
-      addCasinoGameResult({
-        userId,
-        username,
-        game: 'lucky-wheel',
-        bet: SPIN_COST,
-        multiplier: won ? winningSeg.value / SPIN_COST : 0,
-        payout: winningSeg.value,
-        won,
+      // Log the casino result to server
+      apiFetch('/api/casino/game', {
+        method: 'POST',
+        body: JSON.stringify({
+          gameType: 'lucky-wheel',
+          betAmount: SPIN_COST,
+          multiplier: won ? winningSeg.value / SPIN_COST : 0,
+          payout: winningSeg.value,
+          won,
+        }),
       });
+      useUserStore.getState().refreshBalance();
 
       // Update spin history
       setSpinHistory((prev) => [
@@ -391,7 +391,7 @@ export default function LuckyWheel() {
       // Cooldown before next spin
       setTimeout(() => setCanSpin(true), 1500);
     }, SPIN_DURATION + 300);
-  }, [isSpinning, canSpin, balance, rotation, userId, username, updateBalance, addToast]);
+  }, [isSpinning, canSpin, balance, rotation, updateBalance, addToast]);
 
   const wheelSize = typeof window !== 'undefined' && window.innerWidth < 640 ? 260 : 320;
 

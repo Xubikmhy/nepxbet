@@ -13,8 +13,8 @@ import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
 import { cn } from '@/lib/utils';
 import FormattedDate from '@/components/ui/FormattedDate';
-import { updateBet, addTransaction, getPlayerTopUpRequests } from '@/lib/localStorage';
-import type { StoredBet, TopUpRequest } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
+import type { StoredBet } from '@/store/useBettingStore';
 
 // ─── Status Config ────────────────────────────────────────────────────────────
 
@@ -222,7 +222,21 @@ function StatsDashboard({ bets }: { bets: StoredBet[] }) {
 
 // ─── Top-Up Request Card ─────────────────────────────────────────────────────
 
-function TopUpRequestCard({ request, index }: { request: TopUpRequest; index: number }) {
+interface TopUpRequestLocal {
+  id: string;
+  playerId: string;
+  playerName: string;
+  agentId: string;
+  amount: number;
+  method: string;
+  screenshotDataUrl: string;
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  createdAt: string;
+  processedAt?: string;
+  note?: string;
+}
+
+function TopUpRequestCard({ request, index }: { request: TopUpRequestLocal; index: number }) {
   const status = TOPUP_STATUS_CONFIG[request.status] || TOPUP_STATUS_CONFIG.PENDING;
 
   const fmtDate = useCallback(
@@ -274,7 +288,6 @@ function TopUpRequestCard({ request, index }: { request: TopUpRequest; index: nu
 function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
   const addToast = useUIStore((s) => s.addToast);
   const updateBalance = useUserStore((s) => s.updateBalance);
-  const balance = useUserStore((s) => s.balance);
   const userId = useUserStore((s) => s.userId);
   const loadBets = useBettingStore((s) => s.loadBets);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -301,34 +314,39 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
 
   const cashOutAmount = isPending ? calculateCashOutAmount(bet.potentialWin) : 0;
 
-  const handleCashOut = useCallback(() => {
+  const handleCashOut = useCallback(async () => {
     if (bet.status !== 'pending' || !userId) return;
 
-    const amount = calculateCashOutAmount(bet.potentialWin);
+    const factor = 0.70 + Math.random() * 0.25;
 
-    updateBet(bet.id, { status: 'cash_out' });
+    try {
+      const { data, error } = await apiFetch<{
+        success: boolean;
+        cashoutAmount: number;
+        newBalance: number;
+      }>(`/api/bets/${bet.id}/cashout`, {
+        method: 'POST',
+        body: JSON.stringify({ multiplier: factor }),
+      });
 
-    const newBalance = balance + amount;
-    updateBalance(newBalance);
+      if (error || !data?.success) {
+        addToast({ type: 'error', title: 'Cash Out Failed', message: error || 'Try again later' });
+        return;
+      }
 
-    addTransaction({
-      userId,
-      type: 'win',
-      amount,
-      balanceAfter: newBalance,
-      description: `Cash Out: ${bet.selections[0]?.matchName || 'Bet'} — ₹${amount.toLocaleString('en-IN')}`,
-    });
+      updateBalance(data.newBalance);
+      useUserStore.getState().refreshTransactions();
+      loadBets();
 
-    useUserStore.getState().refreshTransactions();
-    useUserStore.getState().refreshBetStats();
-    loadBets();
-
-    addToast({
-      type: 'success',
-      title: 'Cash out requested!',
-      message: `₹${formatCurrency(amount)} credited to your account`,
-    });
-  }, [bet, userId, balance, updateBalance, loadBets, addToast]);
+      addToast({
+        type: 'success',
+        title: 'Cash out requested!',
+        message: `₹${data.cashoutAmount.toLocaleString('en-IN')} credited to your account`,
+      });
+    } catch {
+      addToast({ type: 'error', title: 'Cash Out Failed', message: 'Try again later' });
+    }
+  }, [bet, userId, updateBalance, loadBets, addToast]);
 
   const handleShareBet = useCallback(() => {
     addToast({
@@ -716,11 +734,33 @@ export default function MyBetsTab() {
   const openLogin = useUIStore((s) => s.openLogin);
   const [activeFilter, setActiveFilter] = useState<BetFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
-  const [topUpRequests, setTopUpRequests] = useState<TopUpRequest[]>([]);
+  const [topUpRequests, setTopUpRequests] = useState<TopUpRequestLocal[]>([]);
 
-  const loadTopUpRequests = useCallback(() => {
+  const loadTopUpRequests = useCallback(async () => {
     if (userId) {
-      setTopUpRequests(getPlayerTopUpRequests(userId));
+      try {
+        const { data } = await apiFetch<Record<string, unknown>[]>('/api/topup');
+        if (Array.isArray(data)) {
+          const mapped = data.map((r) => ({
+            id: r.id as string,
+            playerId: (r.playerId as string) ?? '',
+            playerName: (r.playerName as string) ?? '',
+            agentId: (r.agentId as string) ?? '',
+            amount: (r.amount as number) ?? 0,
+            method: (r.method as string) ?? '',
+            screenshotDataUrl: (r.proofUrl as string) ?? '',
+            status: (r.status as 'PENDING' | 'APPROVED' | 'REJECTED') ?? 'PENDING',
+            createdAt: (r.createdAt as string) ?? '',
+            processedAt: ((r.updatedAt as string) !== (r.createdAt as string))
+              ? (r.updatedAt as string) ?? undefined
+              : undefined,
+            note: (r.rejectReason as string) ?? undefined,
+          }));
+          setTopUpRequests(mapped);
+        }
+      } catch {
+        // silent
+      }
     }
   }, [userId]);
 

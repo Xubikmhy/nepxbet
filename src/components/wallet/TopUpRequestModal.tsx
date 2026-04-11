@@ -21,7 +21,7 @@ import {
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { Z_INDEX } from '@/lib/constants';
-import { createTopUpRequest } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
@@ -113,8 +113,6 @@ export default function TopUpRequestModal() {
   const close = useUIStore((s) => s.closeTopUpRequest);
   const addToast = useUIStore((s) => s.addToast);
 
-  const userId = useUserStore((s) => s.userId);
-  const username = useUserStore((s) => s.username);
   const balance = useUserStore((s) => s.balance);
   const parentId = useUserStore((s) => s.parentId);
 
@@ -219,32 +217,34 @@ export default function TopUpRequestModal() {
 
     setIsSubmitting(true);
 
-    // Simulate network delay
-    await new Promise((r) => setTimeout(r, 1000));
-
     try {
       const methodLabel = PAYMENT_METHODS.find((m) => m.id === selectedMethod)?.label ?? selectedMethod;
-      createTopUpRequest({
-        playerId: userId,
-        playerName: username,
-        agentId: parentId,
-        amount: numAmount,
-        method: methodLabel,
-        screenshotDataUrl,
+      
+      const { data, error } = await apiFetch('/api/topup', {
+        method: 'POST',
+        body: JSON.stringify({
+          amount: numAmount,
+          method: methodLabel,
+          proofDataUrl: screenshotDataUrl,
+        }),
       });
 
-      setIsSubmitted(true);
-      addToast({
-        type: 'success',
-        title: 'Request Submitted',
-        message: `₹${numAmount.toLocaleString('en-IN')} top-up request sent to your agent`,
-      });
+      if (error || !data) {
+        addToast({ type: 'error', title: 'Error', message: error || 'Failed to submit request' });
+      } else {
+        setIsSubmitted(true);
+        addToast({
+          type: 'success',
+          title: 'Request Submitted',
+          message: `₹${numAmount.toLocaleString('en-IN')} top-up request sent to your agent`,
+        });
+      }
     } catch {
       addToast({ type: 'error', title: 'Error', message: 'Failed to submit request' });
     } finally {
       setIsSubmitting(false);
     }
-  }, [amount, selectedMethod, screenshotDataUrl, userId, username, parentId, addToast]);
+  }, [amount, selectedMethod, screenshotDataUrl, parentId, addToast]);
 
   // Validation
   const isFormValid = parseFloat(amount) > 0 && selectedMethod && screenshotDataUrl && !!parentId;

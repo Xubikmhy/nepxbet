@@ -15,14 +15,124 @@ import {
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
-import {
-  canClaimToday,
-  claimDailyReward,
-  getCurrentStreakInfo,
-  getDailyRewards,
-  DAILY_REWARD_AMOUNTS,
-  DAILY_REWARD_TOTAL,
-} from '@/lib/localStorage';
+
+// ─── Inline daily rewards (replaces @/lib/localStorage import) ──────────────
+
+const DAILY_REWARD_AMOUNTS = [50, 75, 100, 150, 200, 300, 500] as const;
+const DAILY_REWARD_TOTAL = 1375;
+
+interface DailyRewardsData {
+  lastClaimDate: string;
+  currentStreak: number;
+  totalClaimed: number;
+  claimHistory: string[];
+}
+
+function lsGetItem<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function lsSetItem<T>(key: string, value: T): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // storage full or unavailable
+  }
+}
+
+function getTodayStr(): string {
+  return new Date().toISOString().split('T')[0];
+}
+
+function getYesterdayStr(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return d.toISOString().split('T')[0];
+}
+
+function getDailyRewards(): DailyRewardsData {
+  return lsGetItem<DailyRewardsData>('nepxbet_daily_rewards', {
+    lastClaimDate: '',
+    currentStreak: 0,
+    totalClaimed: 0,
+    claimHistory: [],
+  });
+}
+
+function canClaimToday(): boolean {
+  const data = getDailyRewards();
+  return data.lastClaimDate !== getTodayStr();
+}
+
+function getCurrentStreakInfo(): { streak: number; canClaim: boolean; dayInCycle: number; nextReward: number } {
+  const data = getDailyRewards();
+  const today = getTodayStr();
+  const yesterday = getYesterdayStr();
+
+  let streak = data.currentStreak;
+  let dayInCycle = streak;
+  let canClaim = false;
+
+  if (data.lastClaimDate === today) {
+    dayInCycle = streak;
+    canClaim = false;
+  } else if (data.lastClaimDate === yesterday) {
+    canClaim = true;
+    if (streak >= 7) {
+      dayInCycle = 1;
+    } else {
+      dayInCycle = streak + 1;
+    }
+  } else if (data.lastClaimDate === '') {
+    canClaim = true;
+    dayInCycle = 1;
+  } else {
+    canClaim = true;
+    dayInCycle = 1;
+  }
+
+  const nextReward = DAILY_REWARD_AMOUNTS[(dayInCycle - 1) % 7] ?? 500;
+
+  return { streak, canClaim, dayInCycle, nextReward };
+}
+
+function claimDailyReward(): { success: boolean; reward: number; newStreak: number } {
+  const data = getDailyRewards();
+  const today = getTodayStr();
+  const yesterday = getYesterdayStr();
+
+  if (data.lastClaimDate === today) {
+    return { success: false, reward: 0, newStreak: data.currentStreak };
+  }
+
+  let newStreak: number;
+
+  if (data.lastClaimDate === yesterday) {
+    newStreak = data.currentStreak >= 7 ? 1 : data.currentStreak + 1;
+  } else {
+    newStreak = 1;
+  }
+
+  const reward = DAILY_REWARD_AMOUNTS[(newStreak - 1) % 7] ?? 500;
+
+  const updated: DailyRewardsData = {
+    lastClaimDate: today,
+    currentStreak: newStreak,
+    totalClaimed: data.totalClaimed + reward,
+    claimHistory: [...data.claimHistory, today],
+  };
+
+  lsSetItem('nepxbet_daily_rewards', updated);
+
+  return { success: true, reward, newStreak };
+}
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 

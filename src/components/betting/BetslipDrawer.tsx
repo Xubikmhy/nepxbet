@@ -19,7 +19,7 @@ import {
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
-import { updateBet, addTransaction } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 import {
   QUICK_STAKE_AMOUNTS,
   MIN_STAKE,
@@ -442,30 +442,36 @@ export default function BetslipDrawer() {
     async (betId: string, betPotentialWin: number) => {
       if (!userId) return;
       const factor = 0.70 + Math.random() * 0.25;
-      const amount = Math.round(betPotentialWin * factor * 100) / 100;
 
-      updateBet(betId, { status: 'cash_out' });
-      const newBalance = balance + amount;
-      updateBalance(newBalance);
+      try {
+        const { data, error } = await apiFetch<{
+          success: boolean;
+          cashoutAmount: number;
+          newBalance: number;
+        }>(`/api/bets/${betId}/cashout`, {
+          method: 'POST',
+          body: JSON.stringify({ multiplier: factor }),
+        });
 
-      addTransaction({
-        userId,
-        type: 'win',
-        amount,
-        balanceAfter: newBalance,
-        description: `Cash Out: ₹${amount.toLocaleString('en-IN')}`,
-      });
+        if (error || !data?.success) {
+          addToast({ type: 'error', title: 'Cash Out Failed', message: error || 'Try again later' });
+          return;
+        }
 
-      refreshTransactions();
-      loadBets();
+        updateBalance(data.newBalance);
+        refreshTransactions();
+        loadBets();
 
-      addToast({
-        type: 'success',
-        title: 'Cash Out Successful!',
-        message: `₹${amount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} credited`,
-      });
+        addToast({
+          type: 'success',
+          title: 'Cash Out Successful!',
+          message: `₹${data.cashoutAmount.toLocaleString('en-IN', { maximumFractionDigits: 2 })} credited`,
+        });
+      } catch {
+        addToast({ type: 'error', title: 'Cash Out Failed', message: 'Try again later' });
+      }
     },
-    [userId, balance, updateBalance, refreshTransactions, loadBets, addToast]
+    [userId, updateBalance, refreshTransactions, loadBets, addToast]
   );
 
   return (

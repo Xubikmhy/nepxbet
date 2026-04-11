@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { addCasinoGameResult } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -168,8 +168,6 @@ function DiceSlider({
 
 export default function DiceGame() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
-  const userId = useUserStore((s) => s.userId);
-  const username = useUserStore((s) => s.username);
   const balance = useUserStore((s) => s.balance);
   const updateBalance = useUserStore((s) => s.updateBalance);
   const closeCasinoGame = useUIStore((s) => s.closeCasinoGame);
@@ -247,22 +245,21 @@ export default function DiceGame() {
           });
         }
 
-        // Save result
-        addCasinoGameResult({
-          userId,
-          username,
-          game: 'dice',
-          bet: betAmount,
-          multiplier: won ? payout : 0,
-          payout: finalPayout,
-          diceTarget: target,
-          diceDirection: direction,
-          diceRoll: result,
-          won,
+        // Save result to server
+        apiFetch('/api/casino/game', {
+          method: 'POST',
+          body: JSON.stringify({
+            gameType: 'dice',
+            betAmount,
+            multiplier: won ? payout : 0,
+            payout: finalPayout,
+            won,
+          }),
         });
+        useUserStore.getState().refreshBalance();
       }
     }, 60);
-  }, [isAuthenticated, balance, betAmount, target, direction, payout, userId, username, updateBalance, addToast]);
+  }, [isAuthenticated, balance, betAmount, target, direction, payout, updateBalance, addToast]);
 
   // Cleanup interval
   useEffect(() => {

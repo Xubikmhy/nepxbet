@@ -11,7 +11,7 @@ import {
 } from 'lucide-react';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
-import { addCasinoGameResult } from '@/lib/localStorage';
+import { apiFetch } from '@/lib/api';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -73,8 +73,6 @@ function PlinkoChip({ multiplier }: { multiplier: number }) {
 
 export default function PlinkoGame() {
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
-  const userId = useUserStore((s) => s.userId);
-  const username = useUserStore((s) => s.username);
   const balance = useUserStore((s) => s.balance);
   const updateBalance = useUserStore((s) => s.updateBalance);
   const closeCasinoGame = useUIStore((s) => s.closeCasinoGame);
@@ -98,15 +96,11 @@ export default function PlinkoGame() {
   const canvasSizeRef = useRef({ w: 0, h: 0 });
 
   // Refs for callbacks
-  const userIdRef = useRef(userId);
-  const usernameRef = useRef(username);
   const addToastRef = useRef(addToast);
   const updateBalanceRef = useRef(updateBalance);
   const betAmountRef = useRef(betAmount);
   const riskRef = useRef(risk);
 
-  useEffect(() => { userIdRef.current = userId; }, [userId]);
-  useEffect(() => { usernameRef.current = username; }, [username]);
   useEffect(() => { addToastRef.current = addToast; }, [addToast]);
   useEffect(() => { updateBalanceRef.current = updateBalance; }, [updateBalance]);
   useEffect(() => { betAmountRef.current = betAmount; }, [betAmount]);
@@ -460,15 +454,17 @@ export default function PlinkoGame() {
               });
             }
 
-            addCasinoGameResult({
-              userId: userIdRef.current,
-              username: usernameRef.current,
-              game: 'plinko',
-              bet: betAmountRef.current,
-              multiplier,
-              payout,
-              won,
+            apiFetch('/api/casino/game', {
+              method: 'POST',
+              body: JSON.stringify({
+                gameType: 'plinko',
+                betAmount: betAmountRef.current,
+                multiplier,
+                payout,
+                won,
+              }),
             });
+            useUserStore.getState().refreshBalance();
 
             setIsDropping(false);
             break;

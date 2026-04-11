@@ -47,16 +47,132 @@ import { useUIStore } from '@/store/useUIStore';
 import { useUserStore } from '@/store/useUserStore';
 import { usePreferencesStore } from '@/store/usePreferencesStore';
 import { SPRING_CONFIGS, ANIMATION_TIMING, Z_INDEX } from '@/lib/constants';
-import {
-  getBets,
-  getCasinoHistory,
-  getCasinoStats,
-  getCurrentSession,
-  getReferralStats,
-  type CasinoGameResult,
-  type CasinoStats,
-  type ReferralStats,
-} from '@/lib/localStorage';
+
+// ─── Inline types & helpers (replaces @/lib/localStorage import) ─────────────
+
+interface StoredBet {
+  id: string;
+  userId: string;
+  selections: Array<{ matchId: string; matchName: string; marketName: string; outcomeName: string; odds: number }>;
+  stakes: Record<string, number>;
+  globalStake: number;
+  totalStake: number;
+  totalOdds: number;
+  potentialWin: number;
+  status: 'pending' | 'won' | 'lost' | 'cash_out';
+  createdAt: string;
+}
+
+interface CasinoGameResult {
+  id: string;
+  userId: string;
+  game: 'crash' | 'dice' | 'mines' | 'plinko' | 'lucky-wheel';
+  bet: number;
+  multiplier: number;
+  payout: number;
+  crashPoint?: number;
+  diceTarget?: number;
+  diceDirection?: 'over' | 'under';
+  diceRoll?: number;
+  won: boolean;
+  timestamp: string;
+}
+
+interface CasinoStats {
+  totalGames: number;
+  totalWagered: number;
+  totalWon: number;
+  totalLost: number;
+  netProfit: number;
+  crashGamesPlayed: number;
+  crashGamesWon: number;
+  diceGamesPlayed: number;
+  diceGamesWon: number;
+  biggestMultiplier: number;
+  biggestWin: number;
+}
+
+interface ReferralStats {
+  code: string;
+  totalReferrals: number;
+  totalEarned: number;
+  activeReferrals: number;
+}
+
+interface StoredUserForSession {
+  id: string;
+  username: string;
+  referralCode: string;
+  balance: number;
+  createdAt: string;
+}
+
+interface ReferralRecord {
+  id: string;
+  referrerId: string;
+  referredUserId: string;
+  referredUsername: string;
+  bonusAmount: number;
+  earnedAt: string;
+}
+
+function lsGetItem<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function getBets(userId: string): StoredBet[] {
+  const all = lsGetItem<StoredBet[]>('nepxbet_bets', []);
+  return all.filter((b) => b.userId === userId);
+}
+
+function getCasinoHistory(userId?: string): CasinoGameResult[] {
+  const all = lsGetItem<CasinoGameResult[]>('nepxbet_casino_history', []);
+  if (userId) return all.filter((g) => g.userId === userId);
+  return all;
+}
+
+function getCasinoStats(userId?: string): CasinoStats {
+  const history = getCasinoHistory(userId);
+  return {
+    totalGames: history.length,
+    totalWagered: history.reduce((s, g) => s + g.bet, 0),
+    totalWon: history.filter((g) => g.won).reduce((s, g) => s + g.payout, 0),
+    totalLost: history.filter((g) => !g.won).reduce((s, g) => s + g.bet, 0),
+    netProfit: history.reduce((s, g) => s + (g.won ? g.payout - g.bet : -g.bet), 0),
+    crashGamesPlayed: history.filter((g) => g.game === 'crash').length,
+    crashGamesWon: history.filter((g) => g.game === 'crash' && g.won).length,
+    diceGamesPlayed: history.filter((g) => g.game === 'dice').length,
+    diceGamesWon: history.filter((g) => g.game === 'dice' && g.won).length,
+    biggestMultiplier: history.reduce((max, g) => Math.max(max, g.multiplier), 0),
+    biggestWin: history.reduce((max, g) => (g.won ? Math.max(max, g.payout) : max), 0),
+  };
+}
+
+function getCurrentSession(): StoredUserForSession | null {
+  return lsGetItem<StoredUserForSession | null>('nepxbet_current_user', null);
+}
+
+function getReferralStats(userId: string): ReferralStats {
+  const users = lsGetItem<StoredUserForSession[]>('nepxbet_users', []);
+  const user = users.find((u) => u.id === userId);
+  const referrals = lsGetItem<ReferralRecord[]>('nepxbet_referrals', []).filter((r) => r.referrerId === userId);
+  const activeReferrals = referrals.filter((r) => {
+    const referredUser = users.find((u) => u.id === r.referredUserId);
+    return referredUser && referredUser.balance > 0;
+  });
+  return {
+    code: user?.referralCode || '',
+    totalReferrals: referrals.length,
+    totalEarned: referrals.reduce((sum, r) => sum + r.bonusAmount, 0),
+    activeReferrals: activeReferrals.length,
+  };
+}
 
 // ─── Animation Variants ──────────────────────────────────────────────────────
 
