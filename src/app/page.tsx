@@ -167,7 +167,7 @@ function FloatingBetslipButton() {
       aria-label={`Open betslip (${selectionCount} selections)`}
     >
       <ShoppingCart className="w-5 h-5" />
-      <span className="bg-[#FFB800] text-black text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
+      <span className="bg-[#3B9EFF] text-white text-xs font-bold w-5 h-5 rounded-full flex items-center justify-center">
         {selectionCount > 99 ? '99+' : selectionCount}
       </span>
     </motion.button>

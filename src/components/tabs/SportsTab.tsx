@@ -109,7 +109,7 @@ export default function SportsTab() {
           {/* Filter indicator pill */}
           {filterLabel && (
             <div className="flex items-center gap-2 px-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FFB800] bg-[#FFB800]/10 border border-[#FFB800]/20 px-3 py-1.5 rounded-full">
+              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B9EFF] bg-[#3B9EFF]/10 border border-[#3B9EFF]/20 px-3 py-1.5 rounded-full">
                 {filterLabel}
                 <button
                   onClick={() => setMatchFilter('all')}

@@ -201,7 +201,7 @@ function TopUpInline({ agent, onConfirm, onCancel, isLoading }: TopUpInlineProps
       className="overflow-hidden"
     >
       <div className="flex items-center gap-2 px-3 py-2 bg-[#0F172A]/50 rounded-lg">
-        <span className="text-[#FFB800] text-sm font-semibold">₹</span>
+        <span className="text-[#3B9EFF] text-sm font-semibold">₹</span>
         <input
           type="number"
           placeholder="Amount"
@@ -214,7 +214,7 @@ function TopUpInline({ agent, onConfirm, onCancel, isLoading }: TopUpInlineProps
         <button
           onClick={handleConfirm}
           disabled={isLoading || !amount || parseFloat(amount) <= 0}
-          className="bg-[#FFB800] hover:bg-[#FFB800]/90 disabled:opacity-50 text-black text-xs font-bold
+          className="bg-[#3B9EFF] hover:bg-[#3B9EFF]/90 disabled:opacity-50 text-white text-xs font-bold
                      px-3 py-1.5 rounded-lg transition-colors btn-press cursor-pointer flex items-center gap-1"
         >
           {isLoading ? <Loader2 className="w-3 h-3 animate-spin" /> : <ArrowUpCircle className="w-3 h-3" />}
@@ -284,7 +284,7 @@ function AgentRow({
 
         {/* Balance + Loss */}
         <div className="text-right shrink-0">
-          <p className="text-sm font-bold text-[#FFB800] tabular-nums">
+          <p className="text-sm font-bold text-[#3B9EFF] tabular-nums">
             {formatINR(agent.balance)}
           </p>
           <div className="flex items-center gap-2 justify-end mt-0.5">
@@ -301,7 +301,7 @@ function AgentRow({
         {/* Top Up button */}
         <button
           onClick={() => onToggleTopUp(agent.id)}
-          className="shrink-0 bg-[#FFB800]/10 hover:bg-[#FFB800]/20 text-[#FFB800] text-xs font-semibold
+          className="shrink-0 bg-[#3B9EFF]/10 hover:bg-[#3B9EFF]/20 text-[#3B9EFF] text-xs font-semibold
                      px-3 py-1.5 rounded-lg transition-colors btn-press cursor-pointer flex items-center gap-1"
         >
           <ArrowUpCircle className="w-3.5 h-3.5" />
@@ -487,7 +487,7 @@ export default function SuperAdminTab() {
           label="Global Balance"
           value={formatINR(stats.totalBalance)}
           icon={<Wallet className="w-5 h-5" />}
-          accent="#FFB800"
+          accent="#3B9EFF"
           index={2}
         />
         <StatCard
@@ -518,7 +518,7 @@ export default function SuperAdminTab() {
       {/* Casino Revenue */}
       <div className="flex flex-col gap-3">
         <div className="flex items-center gap-2">
-          <TrendingUp className="w-4 h-4 text-[#FFB800]" />
+          <TrendingUp className="w-4 h-4 text-[#3B9EFF]" />
           <h3 className="text-sm font-bold text-white">Casino Revenue</h3>
           <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
             {casinoStats.totalCasinoBets} bets

@@ -45,7 +45,7 @@
 
   /* 1xBet-inspired brand colors */
   --color-brand-primary: #1C6FBF;
-  --color-brand-secondary: #FF6B00;
+  --color-brand-secondary: #3B9EFF;
   --color-bg-base: #0F172A;
   --color-bg-surface: #1E293B;
   --color-bg-elevated: #334155;
@@ -59,7 +59,7 @@
   --color-border-subtle: rgba(255,255,255,0.05);
   --color-border-default: rgba(255,255,255,0.1);
   --color-border-strong: #475569;
-  --color-cash-out: #F0A500;
+  --color-cash-out: #2B7FD4;
 }
 
 /* ─── CSS Variables: 1xBet Dark Theme ──────────────────────────────────── */
@@ -86,9 +86,9 @@
   --input: #0D1117;
   --ring: #1C6FBF;
   --chart-1: #1B6EF3;
-  --chart-2: #FFB800;
+  --chart-2: #3B9EFF;
   --chart-3: #3FB950;
-  --chart-4: #F0A500;
+  --chart-4: #2B7FD4;
   --chart-5: #D29922;
   --sidebar: #111827;
   --sidebar-foreground: #FFFFFF;
@@ -121,9 +121,9 @@
   --input: #0D1117;
   --ring: #1C6FBF;
   --chart-1: #1B6EF3;
-  --chart-2: #FFB800;
+  --chart-2: #3B9EFF;
   --chart-3: #3FB950;
-  --chart-4: #F0A500;
+  --chart-4: #2B7FD4;
   --chart-5: #D29922;
   --sidebar: #111827;
   --sidebar-foreground: #FFFFFF;
@@ -479,7 +479,7 @@
 
 /* ─── Gradient Text ─────────────────────────────────────── */
 .gradient-text-gold {
-  background: linear-gradient(135deg, #FFB800, #FF8C00);
+  background: linear-gradient(135deg, #3B9EFF, #2B7FD4);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
@@ -650,7 +650,7 @@ a:active,
 /* ─── Betslip Drawer Gradient Border ─────────────────────── */
 .betslip-gradient-border {
   height: 3px;
-  background: linear-gradient(90deg, #1C6FBF 0%, #FFB800 50%, transparent 100%);
+  background: linear-gradient(90deg, #1C6FBF 0%, #3B9EFF 50%, transparent 100%);
   border-radius: 999px 999px 0 0;
 }
 
@@ -699,10 +699,10 @@ a:active,
 /* ─── Promo Featured Card Animated Border Glow ───────────── */
 @keyframes promo-border-glow {
   0%, 100% {
-    box-shadow: 0 0 8px rgba(255, 184, 0, 0.3), 0 0 20px rgba(28, 111, 191, 0.15), inset 0 0 0 1px rgba(255, 184, 0, 0.25);
+    box-shadow: 0 0 8px rgba(59, 158, 255, 0.3), 0 0 20px rgba(28, 111, 191, 0.15), inset 0 0 0 1px rgba(59, 158, 255, 0.25);
   }
   50% {
-    box-shadow: 0 0 16px rgba(255, 184, 0, 0.5), 0 0 32px rgba(28, 111, 191, 0.25), inset 0 0 0 1px rgba(255, 184, 0, 0.4);
+    box-shadow: 0 0 16px rgba(59, 158, 255, 0.5), 0 0 32px rgba(28, 111, 191, 0.25), inset 0 0 0 1px rgba(59, 158, 255, 0.4);
   }
 }
 
@@ -735,12 +735,12 @@ a:active,
 .gold-shimmer {
   background: linear-gradient(
     110deg,
-    #FFB800 0%,
-    #FFD700 20%,
-    #FFB800 40%,
-    #FF8C00 60%,
-    #FFB800 80%,
-    #FFD700 100%
+    #3B9EFF 0%,
+    #4DAAFF 20%,
+    #3B9EFF 40%,
+    #2B7FD4 60%,
+    #3B9EFF 80%,
+    #4DAAFF 100%
   );
   background-size: 250% 100%;
   -webkit-background-clip: text;

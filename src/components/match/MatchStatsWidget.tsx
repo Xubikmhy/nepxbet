@@ -116,7 +116,7 @@ export default function MatchStatsWidget({ homeTeam, awayTeam, sport = 'football
             <span className="text-[8px] text-[#64748B]">On Target</span>
           </div>
           <div className="bg-[#0F172A] rounded-lg p-2.5 flex flex-col items-center gap-1">
-            <Zap className="w-4 h-4 text-[#FFB800]" />
+            <Zap className="w-4 h-4 text-[#3B9EFF]" />
             <span className="text-xs font-bold text-white tabular-nums">{isFootball ? '3' : '2'}</span>
             <span className="text-[8px] text-[#64748B]">Yellow Cards</span>
           </div>

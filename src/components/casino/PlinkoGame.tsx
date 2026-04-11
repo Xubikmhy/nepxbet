@@ -58,7 +58,7 @@ function PlinkoChip({ multiplier }: { multiplier: number }) {
       : multiplier >= 2
         ? 'bg-[#22C55E] text-black'
         : multiplier >= 1
-          ? 'bg-[#FFB800] text-black'
+          ? 'bg-[#3B9EFF] text-white'
           : 'bg-[#64748B] text-white';
   return (
     <span
@@ -242,7 +242,7 @@ export default function PlinkoGame() {
       // Multiplier text
       const mult = b.mult;
       const text = mult >= 100 ? `${mult.toFixed(0)}` : mult < 10 ? mult.toFixed(1) : mult.toFixed(0);
-      ctx.fillStyle = mult >= 10 ? '#FF6666' : mult >= 2 ? '#22C55E' : mult >= 1 ? '#FFB800' : '#94A3B8';
+      ctx.fillStyle = mult >= 10 ? '#FF6666' : mult >= 2 ? '#22C55E' : mult >= 1 ? '#3B9EFF' : '#94A3B8';
       ctx.font = `bold ${numBuckets > 13 ? 9 : numBuckets > 10 ? 10 : 11}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
@@ -278,8 +278,8 @@ export default function PlinkoGame() {
         ball.x, ball.y, 0,
         ball.x, ball.y, ball.radius * 2.5,
       );
-      glow.addColorStop(0, 'rgba(255, 184, 0, 0.4)');
-      glow.addColorStop(1, 'rgba(255, 184, 0, 0.0)');
+      glow.addColorStop(0, 'rgba(59, 158, 255, 0.4)');
+      glow.addColorStop(1, 'rgba(59, 158, 255, 0.0)');
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.radius * 2.5, 0, Math.PI * 2);
       ctx.fillStyle = glow;
@@ -290,9 +290,9 @@ export default function PlinkoGame() {
         ball.x - ball.radius * 0.3, ball.y - ball.radius * 0.3, 0,
         ball.x, ball.y, ball.radius,
       );
-      ballGrad.addColorStop(0, '#FFD700');
-      ballGrad.addColorStop(0.7, '#FFB800');
-      ballGrad.addColorStop(1, '#E5A600');
+      ballGrad.addColorStop(0, '#4DAAFF');
+      ballGrad.addColorStop(0.7, '#3B9EFF');
+      ballGrad.addColorStop(1, '#2563EB');
       ctx.beginPath();
       ctx.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
       ctx.fillStyle = ballGrad;
@@ -306,9 +306,9 @@ export default function PlinkoGame() {
     }
 
     // Drop zone indicator at top
-    ctx.fillStyle = 'rgba(255, 184, 0, 0.1)';
+    ctx.fillStyle = 'rgba(59, 158, 255, 0.1)';
     ctx.fillRect(w / 2 - 20, 8, 40, 20);
-    ctx.strokeStyle = 'rgba(255, 184, 0, 0.2)';
+    ctx.strokeStyle = 'rgba(59, 158, 255, 0.2)';
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 3]);
     ctx.beginPath();
@@ -318,7 +318,7 @@ export default function PlinkoGame() {
     ctx.setLineDash([]);
 
     // Small triangle
-    ctx.fillStyle = 'rgba(255, 184, 0, 0.5)';
+    ctx.fillStyle = 'rgba(59, 158, 255, 0.5)';
     ctx.beginPath();
     ctx.moveTo(w / 2, 36);
     ctx.lineTo(w / 2 - 4, 30);
@@ -587,12 +587,12 @@ export default function PlinkoGame() {
           <X className="w-4 h-4 text-[#94A3B8]" />
         </button>
         <div className="flex items-center gap-2">
-          <CircleDot className="w-4 h-4 text-[#FFB800]" />
+          <CircleDot className="w-4 h-4 text-[#3B9EFF]" />
           <span className="text-sm font-bold text-white">PLINKO</span>
         </div>
         <div className="flex items-center gap-1.5 bg-[#1E293B] px-3 py-1.5 rounded-lg">
-          <Wallet className="w-3.5 h-3.5 text-[#FFB800]" />
-          <span className="text-xs font-bold text-[#FFB800] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
+          <Wallet className="w-3.5 h-3.5 text-[#3B9EFF]" />
+          <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -739,7 +739,7 @@ export default function PlinkoGame() {
               exit={{ opacity: 0, y: -5 }}
               onClick={handleDrop}
               disabled={balance < betAmount}
-              className="w-full h-12 bg-[#FFB800] hover:bg-[#FFC933] disabled:bg-white/5 disabled:text-[#64748B] text-black text-sm font-bold rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[#FFB800]/20"
+              className="w-full h-12 bg-[#3B9EFF] hover:bg-[#5CB8FF] disabled:bg-white/5 disabled:text-[#64748B] text-white text-sm font-bold rounded-xl transition-colors cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 shadow-lg shadow-[#3B9EFF]/20"
             >
               <TrendingUp className="w-4 h-4" />
               DROP BALL — ₹{betAmount.toLocaleString('en-IN')}

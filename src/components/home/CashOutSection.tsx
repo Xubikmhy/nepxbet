@@ -86,7 +86,7 @@ function CashOutCard({
           <p className="text-xs font-semibold text-white truncate">{matchName}</p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] text-[#94A3B8]">Current odds:</span>
-            <span className="text-xs font-bold text-[#FFB800] tabular-nums">{currentOdds.toFixed(2)}</span>
+            <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">{currentOdds.toFixed(2)}</span>
           </div>
           <p className="text-[10px] text-[#64748B] mt-0.5">
             Potential: <span className="text-[#22C55E] font-semibold">{formatINR(potentialReturn)}</span>
@@ -132,7 +132,7 @@ export default function CashOutSection() {
         animate="visible"
         className="rounded-xl p-4 relative overflow-hidden"
         style={{
-          background: 'linear-gradient(135deg, rgba(28,111,191,0.1) 0%, rgba(255,184,0,0.05) 100%)',
+          background: 'linear-gradient(135deg, rgba(28,111,191,0.1) 0%, rgba(59,158,255,0.05) 100%)',
           borderColor: 'rgba(28,111,191,0.15)',
           border: '1px solid rgba(28,111,191,0.15)',
         }}

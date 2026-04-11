@@ -222,7 +222,7 @@ export default function BottomNav() {
               {/* Bet selection count badge (gold) */}
               {showBetBadge && (
                 <motion.span
-                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#FFB800] text-[9px] font-bold text-black leading-none"
+                  className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center px-1 rounded-full bg-[#3B9EFF] text-[9px] font-bold text-white leading-none"
                   initial={{ scale: 0 }}
                   animate={{ scale: 1 }}
                   transition={{ ...SPRING_CONFIGS.bouncy }}

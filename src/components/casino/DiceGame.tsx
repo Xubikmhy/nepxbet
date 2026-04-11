@@ -301,12 +301,12 @@ export default function DiceGame() {
           <X className="w-4 h-4 text-[#94A3B8]" />
         </button>
         <div className="flex items-center gap-2">
-          <Dice1 className="w-4 h-4 text-[#FFB800]" />
+          <Dice1 className="w-4 h-4 text-[#3B9EFF]" />
           <span className="text-sm font-bold text-white">DICE</span>
         </div>
         <div className="flex items-center gap-1.5 bg-[#1E293B] px-3 py-1.5 rounded-lg">
-          <Wallet className="w-3.5 h-3.5 text-[#FFB800]" />
-          <span className="text-xs font-bold text-[#FFB800] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
+          <Wallet className="w-3.5 h-3.5 text-[#3B9EFF]" />
+          <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -449,10 +449,10 @@ export default function DiceGame() {
           {/* Payout display */}
           <div className="flex items-center justify-between mt-3 pt-3 border-t border-white/5">
             <div className="flex items-center gap-1.5">
-              <Zap className="w-3.5 h-3.5 text-[#FFB800]" />
+              <Zap className="w-3.5 h-3.5 text-[#3B9EFF]" />
               <span className="text-xs text-[#94A3B8]">Payout</span>
             </div>
-            <span className="text-lg font-black text-[#FFB800] tabular-nums">{payout.toFixed(2)}x</span>
+            <span className="text-lg font-black text-[#3B9EFF] tabular-nums">{payout.toFixed(2)}x</span>
           </div>
         </div>
 

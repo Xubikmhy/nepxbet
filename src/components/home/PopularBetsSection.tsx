@@ -76,11 +76,11 @@ function PopularMatchCard({ match }: { match: Match }) {
 
       {/* Time until + Badges */}
       <div className="flex items-center gap-1.5 mb-2">
-        <span className="text-[10px] text-[#FFB800] font-semibold">
+        <span className="text-[10px] text-[#3B9EFF] font-semibold">
           Starts in <ClientTime iso={match.startTime} formatter={formatTime} />
         </span>
         {match.featured && (
-          <span className="inline-flex items-center gap-0.5 text-[8px] bg-[#FFB800]/15 text-[#FFB800] px-1.5 py-0.5 rounded-full font-semibold">
+          <span className="inline-flex items-center gap-0.5 text-[8px] bg-[#3B9EFF]/15 text-[#3B9EFF] px-1.5 py-0.5 rounded-full font-semibold">
             <span>🔥</span> Trending
           </span>
         )}
@@ -131,7 +131,7 @@ export default function PopularBetsSection() {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Trophy className="w-4 h-4 text-[#FFB800]" />
+          <Trophy className="w-4 h-4 text-[#3B9EFF]" />
           <h2 className="text-sm font-bold text-white">Popular Bets</h2>
         </div>
         <button className="flex items-center gap-0.5 text-xs text-[#94A3B8] hover:text-[#1C6FBF] transition-colors duration-150">

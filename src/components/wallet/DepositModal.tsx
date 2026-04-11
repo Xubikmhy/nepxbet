@@ -563,7 +563,7 @@ export default function DepositModal() {
                       className="w-full h-12 mt-6 rounded-xl text-sm font-semibold text-white transition-all active:scale-[0.98] flex items-center justify-center gap-2 disabled:opacity-40 disabled:pointer-events-none"
                       style={{ background: '#1C6FBF' }}
                     >
-                      <Zap className="h-4 w-4 text-[#FFB800]" />
+                      <Zap className="h-4 w-4 text-[#3B9EFF]" />
                       Continue to Payment
                     </button>
 
@@ -595,7 +595,7 @@ export default function DepositModal() {
                       </div>
                       <div className="text-right">
                         <p className="text-[11px] text-[#64748B]">Method</p>
-                        <p className="text-sm font-medium text-[#FFB800]">
+                        <p className="text-sm font-medium text-[#3B9EFF]">
                           {PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label}
                         </p>
                       </div>
@@ -648,10 +648,10 @@ export default function DepositModal() {
                         </div>
                         <div
                           className="mt-3 p-3 rounded-lg"
-                          style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.15)' }}
+                          style={{ background: 'rgba(59,158,255,0.08)', border: '1px solid rgba(59,158,255,0.15)' }}
                         >
                           <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                            <span className="font-semibold text-[#FFB800]">Important:</span> Transfer{' '}
+                            <span className="font-semibold text-[#3B9EFF]">Important:</span> Transfer{' '}
                             <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> to the
                             above account. Use your registered UPI/Name as payment reference.
                           </p>
@@ -755,10 +755,10 @@ export default function DepositModal() {
                         </div>
                         <div
                           className="mt-3 p-3 rounded-lg"
-                          style={{ background: 'rgba(255,184,0,0.08)', border: '1px solid rgba(255,184,0,0.15)' }}
+                          style={{ background: 'rgba(59,158,255,0.08)', border: '1px solid rgba(59,158,255,0.15)' }}
                         >
                           <p className="text-[11px] text-[#94A3B8] leading-relaxed">
-                            <span className="font-semibold text-[#FFB800]">Important:</span> Send exactly{' '}
+                            <span className="font-semibold text-[#3B9EFF]">Important:</span> Send exactly{' '}
                             <span className="font-semibold text-white">{formatCurrency(activeAmount)}</span> worth of
                             USDT on the TRC-20 network. Other networks may result in loss of funds.
                           </p>
@@ -804,7 +804,7 @@ export default function DepositModal() {
                       style={{ background: '#1E293B', border: '1px solid rgba(255,255,255,0.05)' }}
                     >
                       <p className="text-[11px] text-[#64748B]">Deposit Amount</p>
-                      <p className="text-2xl font-bold text-[#FFB800] tabular-nums mt-0.5">
+                      <p className="text-2xl font-bold text-[#3B9EFF] tabular-nums mt-0.5">
                         {formatCurrency(activeAmount)}
                       </p>
                       <p className="text-[11px] text-[#64748B] mt-1">
@@ -924,7 +924,7 @@ export default function DepositModal() {
                     <h3 className="text-xl font-bold text-white mb-2">Transfer Pending</h3>
                     <p className="text-sm text-[#94A3B8] text-center leading-relaxed mb-1">
                       Your deposit of{' '}
-                      <span className="font-semibold text-[#FFB800]">{formatCurrency(activeAmount)}</span> is being
+                      <span className="font-semibold text-[#3B9EFF]">{formatCurrency(activeAmount)}</span> is being
                       verified.
                     </p>
                     <p className="text-sm text-[#94A3B8] text-center leading-relaxed mb-8">

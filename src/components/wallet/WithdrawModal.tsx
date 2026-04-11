@@ -606,7 +606,7 @@ export default function WithdrawModal() {
                     >
                       <div className="flex items-center justify-between">
                         <span className="text-xs text-[#94A3B8]">Amount</span>
-                        <span className="text-lg font-bold text-[#FFB800] tabular-nums">{formatCurrency(activeAmount)}</span>
+                        <span className="text-lg font-bold text-[#3B9EFF] tabular-nums">{formatCurrency(activeAmount)}</span>
                       </div>
                       <div className="h-px bg-white/5" />
                       <div className="flex items-center justify-between">
@@ -724,7 +724,7 @@ export default function WithdrawModal() {
                     </motion.div>
 
                     <h3 className="text-lg font-bold text-white">Withdrawal Initiated!</h3>
-                    <p className="text-2xl font-bold text-[#FFB800] tabular-nums mt-2">{formatCurrency(activeAmount)}</p>
+                    <p className="text-2xl font-bold text-[#3B9EFF] tabular-nums mt-2">{formatCurrency(activeAmount)}</p>
                     <p className="text-sm text-[#94A3B8] mt-1 text-center">
                       via {selectedMethodLabel}
                     </p>
@@ -738,7 +738,7 @@ export default function WithdrawModal() {
                         className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0"
                         style={{ background: 'rgba(28,111,191,0.15)' }}
                       >
-                        <AlertTriangle className="h-5 w-5 text-[#FFB800]" />
+                        <AlertTriangle className="h-5 w-5 text-[#3B9EFF]" />
                       </div>
                       <div>
                         <p className="text-sm font-medium text-white">Estimated Arrival</p>

@@ -302,7 +302,7 @@ export default function AgentTab() {
         <motion.div variants={itemVariant} className="bg-[#1E293B] rounded-xl p-3 flex flex-col items-center gap-1.5 border border-white/5">
           <Wallet className="w-5 h-5 text-[#1C6FBF]" />
           <span className="text-[10px] text-[#94A3B8] font-medium uppercase tracking-wide">Balance</span>
-          <span className="text-sm font-bold text-[#FFB800] tabular-nums">{formatCurrency(balance)}</span>
+          <span className="text-sm font-bold text-[#3B9EFF] tabular-nums">{formatCurrency(balance)}</span>
         </motion.div>
         <motion.div variants={itemVariant} className="bg-[#1E293B] rounded-xl p-3 flex flex-col items-center gap-1.5 border border-white/5">
           <Users className="w-5 h-5 text-[#1C6FBF]" />
@@ -361,7 +361,7 @@ export default function AgentTab() {
             {/* Header */}
             <div className="flex items-center justify-between px-1">
               <div className="flex items-center gap-2">
-                <Shield className="w-4 h-4 text-[#FFB800]" />
+                <Shield className="w-4 h-4 text-[#3B9EFF]" />
                 <h2 className="text-sm font-bold text-white">Verification Hub</h2>
                 <span className="text-[10px] text-[#64748B]">— Back-office deposit management</span>
               </div>
@@ -419,7 +419,7 @@ export default function AgentTab() {
                         </div>
                       </div>
                       <div className="text-right">
-                        <p className="text-base font-bold text-[#FFB800] tabular-nums">{formatCurrency(req.amount)}</p>
+                        <p className="text-base font-bold text-[#3B9EFF] tabular-nums">{formatCurrency(req.amount)}</p>
                         <span className="text-[10px] font-medium text-[#94A3B8] bg-white/5 px-2 py-0.5 rounded-full">
                           {req.method}
                         </span>
@@ -650,7 +650,7 @@ export default function AgentTab() {
                           <p className="text-[10px] text-[#64748B]">Joined <FormattedDate iso={player.createdAt} formatter={fmtDate} /></p>
                         </div>
                       </div>
-                      <span className="text-sm font-bold text-[#FFB800] tabular-nums">{formatCurrency(player.balance)}</span>
+                      <span className="text-sm font-bold text-[#3B9EFF] tabular-nums">{formatCurrency(player.balance)}</span>
                     </div>
                     <AnimatePresence>
                       {topUpTargetId === player.id ? (
@@ -726,7 +726,7 @@ export default function AgentTab() {
             {playerCasinoActivity.length > 0 && (
               <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25 }} className="flex flex-col gap-3">
                 <div className="flex items-center gap-2 px-1">
-                  <Gamepad2 className="w-4 h-4 text-[#FFB800]" />
+                  <Gamepad2 className="w-4 h-4 text-[#3B9EFF]" />
                   <h2 className="text-sm font-bold text-white">Player Casino Activity</h2>
                   <span className="text-[10px] font-bold text-[#64748B] bg-white/5 px-1.5 py-0.5 rounded-full tabular-nums">
                     {playerCasinoActivity.length}

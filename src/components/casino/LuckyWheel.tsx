@@ -78,7 +78,7 @@ function Confetti() {
       y: -(Math.random() * 250 + 80),
       rotate: Math.random() * 720 - 360,
       scale: Math.random() * 0.6 + 0.4,
-      color: ['#FFB800', '#EF4444', '#22C55E', '#06B6D4', '#A855F7', '#F59E0B', '#EC4899'][Math.floor(Math.random() * 7)],
+      color: ['#3B9EFF', '#EF4444', '#22C55E', '#06B6D4', '#A855F7', '#F59E0B', '#EC4899'][Math.floor(Math.random() * 7)],
       delay: Math.random() * 0.6,
       duration: 1.5 + Math.random() * 1.5,
       shape: Math.random() > 0.5 ? 'rounded-sm' : 'rounded-full',
@@ -139,7 +139,7 @@ function ResultOverlay({ result, onClose }: { result: { value: number; emoji: st
         className="relative z-10 mx-6"
       >
         {result.won ? (
-          <div className="relative bg-gradient-to-b from-[#FFB800] to-[#F59E0B] rounded-2xl p-6 text-center shadow-2xl shadow-[#FFB800]/30 overflow-hidden">
+          <div className="relative bg-gradient-to-b from-[#3B9EFF] to-[#F59E0B] rounded-2xl p-6 text-center shadow-2xl shadow-[#3B9EFF]/30 overflow-hidden">
             <Confetti />
             {/* Shimmer */}
             <div className="absolute inset-0 overflow-hidden rounded-2xl">
@@ -224,7 +224,7 @@ function HistoryChip({ entry }: { entry: { value: number; emoji: string; won: bo
     <span
       className={`shrink-0 text-[10px] font-bold px-2 py-1 rounded-full tabular-nums whitespace-nowrap ${
         entry.won
-          ? 'bg-[#FFB800]/15 text-[#FFB800] border border-[#FFB800]/20'
+          ? 'bg-[#3B9EFF]/15 text-[#3B9EFF] border border-[#3B9EFF]/20'
           : 'bg-white/5 text-[#64748B] border border-white/5'
       }`}
     >
@@ -426,12 +426,12 @@ export default function LuckyWheel() {
           <X className="w-4 h-4 text-[#94A3B8]" />
         </button>
         <div className="flex items-center gap-2">
-          <Sparkles className="w-4 h-4 text-[#FFB800]" />
+          <Sparkles className="w-4 h-4 text-[#3B9EFF]" />
           <span className="text-sm font-bold text-white tracking-wide">LUCKY WHEEL</span>
         </div>
         <div className="flex items-center gap-1.5 bg-[#1E293B] px-3 py-1.5 rounded-lg">
-          <Wallet className="w-3.5 h-3.5 text-[#FFB800]" />
-          <span className="text-xs font-bold text-[#FFB800] tabular-nums">
+          <Wallet className="w-3.5 h-3.5 text-[#3B9EFF]" />
+          <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">
             ₹{balance.toLocaleString('en-IN')}
           </span>
         </div>
@@ -447,7 +447,7 @@ export default function LuckyWheel() {
             animate={{ rotate: 360 }}
             transition={{ repeat: Infinity, duration: 8, ease: 'linear' }}
             style={{
-              background: 'conic-gradient(from 0deg, #FFB80033, #FFB80000, #FFB80033, #FFB80000, #FFB80033, #FFB80000, #FFB80033, #FFB80000)',
+              background: 'conic-gradient(from 0deg, #3B9EFF33, #3B9EFF00, #3B9EFF33, #3B9EFF00, #3B9EFF33, #3B9EFF00, #3B9EFF33, #3B9EFF00)',
             }}
           />
 
@@ -458,8 +458,8 @@ export default function LuckyWheel() {
               style={{
                 borderLeft: '14px solid transparent',
                 borderRight: '14px solid transparent',
-                borderTop: '22px solid #FFB800',
-                filter: 'drop-shadow(0 2px 4px rgba(255, 184, 0, 0.5))',
+                borderTop: '22px solid #3B9EFF',
+                filter: 'drop-shadow(0 2px 4px rgba(59, 158, 255, 0.5))',
               }}
             />
           </div>
@@ -494,7 +494,7 @@ export default function LuckyWheel() {
 
             {/* Inner Dark Ring */}
             <div
-              className="absolute left-1/2 top-1/2 rounded-full border-2 border-[#FFB800]/20"
+              className="absolute left-1/2 top-1/2 rounded-full border-2 border-[#3B9EFF]/20"
               style={{
                 width: '40%',
                 height: '40%',
@@ -505,7 +505,7 @@ export default function LuckyWheel() {
 
             {/* Center Hub */}
             <div
-              className="absolute left-1/2 top-1/2 rounded-full flex items-center justify-center border-2 border-[#FFB800]/50 shadow-lg shadow-[#FFB800]/20"
+              className="absolute left-1/2 top-1/2 rounded-full flex items-center justify-center border-2 border-[#3B9EFF]/50 shadow-lg shadow-[#3B9EFF]/20"
               style={{
                 width: '28%',
                 height: '28%',
@@ -513,14 +513,14 @@ export default function LuckyWheel() {
                 background: 'linear-gradient(135deg, #1E293B, #0F172A)',
               }}
             >
-              <Zap className="w-5 h-5 text-[#FFB800]" />
+              <Zap className="w-5 h-5 text-[#3B9EFF]" />
             </div>
           </div>
 
           {/* Outer Border Ring */}
           <div
-            className="absolute inset-0 rounded-full border-[3px] border-[#FFB800]/30"
-            style={{ boxShadow: '0 0 20px rgba(255, 184, 0, 0.15), inset 0 0 20px rgba(255, 184, 0, 0.05)' }}
+            className="absolute inset-0 rounded-full border-[3px] border-[#3B9EFF]/30"
+            style={{ boxShadow: '0 0 20px rgba(59, 158, 255, 0.15), inset 0 0 20px rgba(59, 158, 255, 0.05)' }}
           />
 
           {/* LED dots around the wheel */}
@@ -537,8 +537,8 @@ export default function LuckyWheel() {
                 style={{
                   left: `calc(50% + ${x}px - 3px)`,
                   top: `calc(50% + ${y}px - 3px)`,
-                  backgroundColor: i % 2 === 0 ? '#FFB800' : '#FFB80066',
-                  boxShadow: i % 2 === 0 ? '0 0 4px #FFB800' : 'none',
+                  backgroundColor: i % 2 === 0 ? '#3B9EFF' : '#3B9EFF66',
+                  boxShadow: i % 2 === 0 ? '0 0 4px #3B9EFF' : 'none',
                   transition: 'background-color 0.3s',
                 }}
               />
@@ -549,7 +549,7 @@ export default function LuckyWheel() {
         {/* Cost Label */}
         <div className="flex items-center gap-2">
           <span className="text-xs text-[#64748B]">Cost per spin:</span>
-          <span className="text-sm font-bold text-[#FFB800] tabular-nums">₹{SPIN_COST}</span>
+          <span className="text-sm font-bold text-[#3B9EFF] tabular-nums">₹{SPIN_COST}</span>
         </div>
       </div>
 
@@ -586,7 +586,7 @@ export default function LuckyWheel() {
               {/* Animated pulsing background */}
               {balance >= SPIN_COST && (
                 <motion.div
-                  className="absolute inset-0 bg-gradient-to-r from-[#FFB800] via-[#FFD700] to-[#FFB800]"
+                  className="absolute inset-0 bg-gradient-to-r from-[#3B9EFF] via-[#4DAAFF] to-[#3B9EFF]"
                   animate={{
                     scale: [1, 1.02, 1],
                   }}
@@ -645,7 +645,7 @@ export default function LuckyWheel() {
                     animate={{ rotate: 360 }}
                     transition={{ repeat: Infinity, duration: 1, ease: 'linear' }}
                   >
-                    <Sparkles className="w-4 h-4 text-[#FFB800]" />
+                    <Sparkles className="w-4 h-4 text-[#3B9EFF]" />
                   </motion.div>
                   <span className="text-sm font-semibold text-[#94A3B8]">Spinning...</span>
                 </>

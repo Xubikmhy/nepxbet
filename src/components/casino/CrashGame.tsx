@@ -48,7 +48,7 @@ function generateCrashPoint(): number {
 // ─── Crash Chip ───────────────────────────────────────────────────────────────
 
 function CrashChip({ point }: { point: number }) {
-  const color = point >= 2 ? 'bg-[#22C55E] text-black' : point > 1 ? 'bg-[#FFB800] text-black' : 'bg-red-500 text-white';
+  const color = point >= 2 ? 'bg-[#22C55E] text-black' : point > 1 ? 'bg-[#3B9EFF] text-white' : 'bg-red-500 text-white';
   return (
     <span className={`${color} text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums whitespace-nowrap`}>
       {point.toFixed(2)}x
@@ -390,8 +390,8 @@ export default function CrashGame() {
           <span className="text-sm font-bold text-white">CRASH</span>
         </div>
         <div className="flex items-center gap-1.5 bg-[#1E293B] px-3 py-1.5 rounded-lg">
-          <Wallet className="w-3.5 h-3.5 text-[#FFB800]" />
-          <span className="text-xs font-bold text-[#FFB800] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
+          <Wallet className="w-3.5 h-3.5 text-[#3B9EFF]" />
+          <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -491,7 +491,7 @@ export default function CrashGame() {
           )}
           {displayPhase === 'running' && hasBet && !cashedOut && (
             <motion.button key="co" initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={handleCashOut}
-              className="w-full h-14 bg-[#FFB800] hover:bg-[#FFC933] text-black text-base font-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#FFB800]/20">
+              className="w-full h-14 bg-[#3B9EFF] hover:bg-[#5CB8FF] text-white text-base font-black rounded-xl transition-colors cursor-pointer flex items-center justify-center gap-2 shadow-lg shadow-[#3B9EFF]/20">
               <motion.span animate={{ scale: [1, 1.05, 1] }} transition={{ repeat: Infinity, duration: 0.8 }}>CASH OUT</motion.span>
               <span className="tabular-nums">₹{Math.floor(potentialWin).toLocaleString('en-IN')}</span>
             </motion.button>

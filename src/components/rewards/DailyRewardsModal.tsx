@@ -84,7 +84,7 @@ interface Particle {
   rotate: number;
 }
 
-const CONFETTI_COLORS = ['#FFB800', '#FF6B00', '#1C6FBF', '#16A34A', '#E11D48', '#8B5CF6'];
+const CONFETTI_COLORS = ['#3B9EFF', '#FF6B00', '#1C6FBF', '#16A34A', '#E11D48', '#8B5CF6'];
 
 function ConfettiOverlay({ active }: { active: boolean }) {
   const [particles, setParticles] = useState<Particle[]>([]);
@@ -191,15 +191,15 @@ function DayCell({
           background: isClaimed
             ? 'rgba(22,163,74,0.15)'
             : isAvailable
-              ? 'linear-gradient(135deg, #FFB800 0%, #E5A600 100%)'
+              ? 'linear-gradient(135deg, #3B9EFF 0%, #2563EB 100%)'
               : 'rgba(255,255,255,0.05)',
           border: isAvailable
-            ? '2px solid #FFB800'
+            ? '2px solid #3B9EFF'
             : isClaimed
               ? '2px solid rgba(22,163,74,0.4)'
               : '2px solid rgba(255,255,255,0.08)',
           boxShadow: isAvailable
-            ? '0 0 20px rgba(255,184,0,0.3), 0 0 40px rgba(255,184,0,0.1)'
+            ? '0 0 20px rgba(59,158,255,0.3), 0 0 40px rgba(59,158,255,0.1)'
             : 'none',
         }}
       >
@@ -217,7 +217,7 @@ function DayCell({
         {isAvailable && (
           <motion.div
             className="absolute inset-0 rounded-full"
-            style={{ border: '2px solid rgba(255,184,0,0.5)' }}
+            style={{ border: '2px solid rgba(59,158,255,0.5)' }}
             animate={{
               scale: [1, 1.25, 1],
               opacity: [0.6, 0, 0.6],
@@ -235,7 +235,7 @@ function DayCell({
       <span
         className="text-[10px] font-semibold"
         style={{
-          color: isAvailable ? '#FFB800' : isClaimed ? '#16A34A' : '#475569',
+          color: isAvailable ? '#3B9EFF' : isClaimed ? '#16A34A' : '#475569',
         }}
       >
         Day {day}
@@ -245,7 +245,7 @@ function DayCell({
       <span
         className="text-xs font-bold tabular-nums"
         style={{
-          color: isAvailable ? '#FFB800' : isClaimed ? '#94A3B8' : '#334155',
+          color: isAvailable ? '#3B9EFF' : isClaimed ? '#94A3B8' : '#334155',
         }}
       >
         ₹{reward}
@@ -436,9 +436,9 @@ export default function DailyRewardsModal() {
               <div className="flex items-center gap-3">
                 <div
                   className="w-9 h-9 rounded-lg flex items-center justify-center"
-                  style={{ background: 'rgba(255,184,0,0.15)' }}
+                  style={{ background: 'rgba(59,158,255,0.15)' }}
                 >
-                  <CalendarCheck className="h-5 w-5" style={{ color: '#FFB800' }} />
+                  <CalendarCheck className="h-5 w-5" style={{ color: '#3B9EFF' }} />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-white">Daily Rewards</h2>
@@ -472,21 +472,21 @@ export default function DailyRewardsModal() {
                 variants={staggerItem}
                 className="rounded-xl p-4 mt-2 relative overflow-hidden"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(255,184,0,0.12) 0%, rgba(255,107,0,0.06) 100%)',
-                  border: '1px solid rgba(255,184,0,0.2)',
+                  background: 'linear-gradient(135deg, rgba(59,158,255,0.12) 0%, rgba(255,107,0,0.06) 100%)',
+                  border: '1px solid rgba(59,158,255,0.2)',
                 }}
               >
                 <div
                   className="absolute top-0 right-0 w-28 h-28 rounded-full opacity-[0.05] pointer-events-none"
-                  style={{ background: '#FFB800', transform: 'translate(30%, -30%)' }}
+                  style={{ background: '#3B9EFF', transform: 'translate(30%, -30%)' }}
                 />
                 <div className="relative z-10 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <div
                       className="w-10 h-10 rounded-lg flex items-center justify-center"
-                      style={{ background: 'rgba(255,184,0,0.15)' }}
+                      style={{ background: 'rgba(59,158,255,0.15)' }}
                     >
-                      <Flame className="h-5 w-5" style={{ color: '#FFB800' }} />
+                      <Flame className="h-5 w-5" style={{ color: '#3B9EFF' }} />
                     </div>
                     <div>
                       <p className="text-xs text-[#94A3B8]">Current Streak</p>
@@ -513,7 +513,7 @@ export default function DailyRewardsModal() {
                   >
                     <motion.div
                       className="h-full rounded-full"
-                      style={{ background: 'linear-gradient(90deg, #FFB800, #FF6B00)' }}
+                      style={{ background: 'linear-gradient(90deg, #16A34A, #3B9EFF)' }}
                       initial={{ width: 0 }}
                       animate={{ width: `${Math.min(progressPercent, 100)}%` }}
                       transition={{ duration: 0.8, ease: 'easeOut' as const, delay: 0.3 }}
@@ -526,12 +526,12 @@ export default function DailyRewardsModal() {
               <motion.div variants={staggerItem} className="mt-5">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-sm font-semibold text-white flex items-center gap-2">
-                    <Sparkles className="w-4 h-4" style={{ color: '#FFB800' }} />
+                    <Sparkles className="w-4 h-4" style={{ color: '#3B9EFF' }} />
                     7-Day Reward Calendar
                   </p>
                   <div className="flex items-center gap-1.5">
-                    <Trophy className="w-3.5 h-3.5 text-[#FFB800]" />
-                    <span className="text-[10px] font-semibold text-[#FFB800] tabular-nums">
+                    <Trophy className="w-3.5 h-3.5 text-[#3B9EFF]" />
+                    <span className="text-[10px] font-semibold text-[#3B9EFF] tabular-nums">
                       Total: ₹{DAILY_REWARD_TOTAL.toLocaleString('en-IN')}
                     </span>
                   </div>
@@ -557,7 +557,7 @@ export default function DailyRewardsModal() {
                   />
                   <motion.div
                     className="absolute inset-y-0 left-0 rounded-full"
-                    style={{ background: rewardsData.currentStreak > 0 ? 'linear-gradient(90deg, #16A34A, #FFB800)' : 'transparent' }}
+                    style={{ background: rewardsData.currentStreak > 0 ? 'linear-gradient(90deg, #16A34A, #3B9EFF)' : 'transparent' }}
                     initial={{ width: 0 }}
                     animate={{
                       width: `${(Math.min(rewardsData.currentStreak, 7) / 7) * 100}%`,
@@ -575,9 +575,9 @@ export default function DailyRewardsModal() {
                     disabled={claiming}
                     className="w-full h-12 rounded-xl flex items-center justify-center gap-2 text-base font-bold transition-all active:scale-[0.97] cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     style={{
-                      background: 'linear-gradient(135deg, #FFB800 0%, #E5A600 100%)',
-                      color: '#0F172A',
-                      boxShadow: '0 0 20px rgba(255,184,0,0.3), 0 4px 12px rgba(255,184,0,0.2)',
+                      background: 'linear-gradient(135deg, #3B9EFF 0%, #2563EB 100%)',
+                      color: '#FFFFFF',
+                      boxShadow: '0 0 20px rgba(59,158,255,0.3), 0 4px 12px rgba(59,158,255,0.2)',
                     }}
                     whileTap={{ scale: 0.97 }}
                   >
@@ -618,7 +618,7 @@ export default function DailyRewardsModal() {
                 >
                   <p className="text-[11px] text-[#94A3B8] leading-relaxed">
                     <span className="font-semibold text-white">How it works:</span> Check in daily to build your streak. Miss a day and the streak resets to Day 1.
-                    Complete all 7 days to earn <span className="font-semibold" style={{ color: '#FFB800' }}>₹{DAILY_REWARD_TOTAL.toLocaleString('en-IN')}</span> total!
+                    Complete all 7 days to earn <span className="font-semibold" style={{ color: '#3B9EFF' }}>₹{DAILY_REWARD_TOTAL.toLocaleString('en-IN')}</span> total!
                   </p>
                 </div>
               </motion.div>

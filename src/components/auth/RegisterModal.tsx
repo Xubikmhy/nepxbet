@@ -197,7 +197,7 @@ function RegisterForm({ onClose }: { onClose: () => void }) {
         <div className="text-center relative z-10">
           <h1 className="text-2xl font-bold tracking-tight">
             <span className="text-white">NEPX</span>
-            <span className="text-[#FFB800]">BET</span>
+            <span className="text-[#3B9EFF]">BET</span>
           </h1>
           <p className="text-sm text-white/70 mt-1">Create your account</p>
         </div>

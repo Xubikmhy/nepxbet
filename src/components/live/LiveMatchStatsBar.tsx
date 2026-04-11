@@ -154,7 +154,7 @@ function AnimatedStatRow({
       <div className="flex items-center justify-between">
         <motion.span
           key={`h-${stat.homeVal}`}
-          initial={{ scale: 1.3, color: '#FFB800' }}
+          initial={{ scale: 1.3, color: '#3B9EFF' }}
           animate={{ scale: 1, color: '#FFFFFF' }}
           transition={{ ...SPRING_CONFIGS.bouncy }}
           className="text-[9px] font-bold tabular-nums min-w-[28px] text-right"
@@ -166,7 +166,7 @@ function AnimatedStatRow({
         </span>
         <motion.span
           key={`a-${stat.awayVal}`}
-          initial={{ scale: 1.3, color: '#FFB800' }}
+          initial={{ scale: 1.3, color: '#3B9EFF' }}
           animate={{ scale: 1, color: 'rgba(255,255,255,0.7)' }}
           transition={{ ...SPRING_CONFIGS.bouncy }}
           className="text-[9px] font-bold tabular-nums min-w-[28px] text-left"

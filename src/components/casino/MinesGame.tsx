@@ -245,8 +245,8 @@ export default function MinesGame() {
           <span className="text-sm font-bold text-white">MINES</span>
         </div>
         <div className="flex items-center gap-1.5 bg-[#1E293B] px-3 py-1.5 rounded-lg">
-          <Wallet className="w-3.5 h-3.5 text-[#FFB800]" />
-          <span className="text-xs font-bold text-[#FFB800] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
+          <Wallet className="w-3.5 h-3.5 text-[#3B9EFF]" />
+          <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">₹{balance.toLocaleString('en-IN')}</span>
         </div>
       </div>
 
@@ -265,7 +265,7 @@ export default function MinesGame() {
                 onClick={handleCashOut}
                 disabled={revealedCount === 0}
                 className="px-5 h-12 rounded-xl flex items-center justify-center gap-2 font-bold text-black transition-colors cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                style={{ background: 'linear-gradient(135deg, #FFB800, #FF8C00)' }}
+                style={{ background: 'linear-gradient(135deg, #3B9EFF, #2B7FD4)' }}
               >
                 <Sparkles className="w-5 h-5" />
                 ₹{nextPayout.toFixed(0)}
@@ -447,7 +447,7 @@ export default function MinesGame() {
               Next: <span className="text-[#22C55E] font-semibold">+₹{Math.floor(betAmount * calculateMultiplier((revealedCount || 1) + 1, mineCount)).toLocaleString('en-IN')}</span>
             </span>
             <span>
-              Max: <span className="text-[#FFB800] font-semibold">{calculateMultiplier(safeTiles, mineCount).toFixed(2)}x</span>
+              Max: <span className="text-[#3B9EFF] font-semibold">{calculateMultiplier(safeTiles, mineCount).toFixed(2)}x</span>
             </span>
           </div>
         </div>

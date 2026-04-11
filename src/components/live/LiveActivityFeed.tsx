@@ -196,7 +196,7 @@ function MobileTicker({ activities }: { activities: ActivityItem[] }) {
         {/* Live dot */}
         <div className="flex-shrink-0 flex items-center gap-1.5 pl-3 pr-2">
           <div className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
-          <span className="text-[10px] font-bold text-[#FFB800] uppercase tracking-wider">Live</span>
+          <span className="text-[10px] font-bold text-[#3B9EFF] uppercase tracking-wider">Live</span>
         </div>
 
         {/* Scrolling content */}
@@ -253,7 +253,7 @@ function DesktopFeed({ activities }: { activities: ActivityItem[] }) {
         <div className="flex items-center justify-between px-3 py-2 border-b border-white/10">
           <div className="flex items-center gap-2">
             <div className="w-1.5 h-1.5 rounded-full bg-[#22C55E] animate-pulse" />
-            <span className="text-xs font-bold text-[#FFB800] uppercase tracking-wider">
+            <span className="text-xs font-bold text-[#3B9EFF] uppercase tracking-wider">
               Live Activity
             </span>
           </div>

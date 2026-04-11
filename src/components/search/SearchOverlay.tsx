@@ -168,7 +168,7 @@ function TrendingMatchRow({
   return (
     <div className="flex items-center gap-3 px-3 py-3 rounded-lg bg-[#1E293B]/60 hover:bg-white/5 transition-colors cursor-pointer group">
       {/* Fire icon */}
-      <Flame className="w-4 h-4 text-[#FFB800] shrink-0" />
+      <Flame className="w-4 h-4 text-[#3B9EFF] shrink-0" />
 
       {/* Match info */}
       <div className="flex-1 min-w-0" onClick={onClick}>
@@ -697,8 +697,8 @@ function SearchPanel() {
                           key={league}
                           onClick={() => { setQuery(league); addRecentSearch(league); inputRef.current?.focus(); }}
                           className="px-3 py-1.5 rounded-full text-xs font-medium
-                                     bg-[#FFB800]/10 text-[#FFB800] border border-[#FFB800]/20
-                                     hover:bg-[#FFB800]/20 hover:border-[#FFB800]/30
+                                     bg-[#3B9EFF]/10 text-[#3B9EFF] border border-[#3B9EFF]/20
+                                     hover:bg-[#3B9EFF]/20 hover:border-[#3B9EFF]/30
                                      active:scale-[0.95] transition-all cursor-pointer btn-press"
                         >
                           <span className="mr-1">🏆</span>{league}
@@ -762,7 +762,7 @@ function SearchPanel() {
                 icon={Flame}
                 title="Trending Searches"
                 action={
-                  <span className="inline-flex items-center gap-1 text-[10px] text-[#FFB800] font-medium">
+                  <span className="inline-flex items-center gap-1 text-[10px] text-[#3B9EFF] font-medium">
                     Popular
                   </span>
                 }
@@ -774,7 +774,7 @@ function SearchPanel() {
                     onClick={() => handleTrendingSearchClick(item.name)}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium
                                bg-[#1E293B] text-[#94A3B8] border border-white/5
-                               hover:bg-[#FFB800]/10 hover:text-[#FFB800] hover:border-[#FFB800]/20
+                               hover:bg-[#3B9EFF]/10 hover:text-[#3B9EFF] hover:border-[#3B9EFF]/20
                                active:scale-[0.95] transition-all cursor-pointer"
                   >
                     <span>{item.emoji}</span>
@@ -819,7 +819,7 @@ function SearchPanel() {
                   icon={TrendingUp}
                   title="Trending Matches"
                   action={
-                    <span className="inline-flex items-center gap-1 text-[10px] text-[#FFB800] font-medium">
+                    <span className="inline-flex items-center gap-1 text-[10px] text-[#3B9EFF] font-medium">
                       <Flame className="w-3 h-3" />
                       Hot
                     </span>

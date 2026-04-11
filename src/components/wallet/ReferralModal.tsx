@@ -120,14 +120,14 @@ function CopyButton({ value, label }: { value: string; label: string }) {
       onClick={handleCopy}
       className="flex items-center justify-center w-9 h-9 rounded-lg transition-all active:scale-[0.97] flex-shrink-0"
       style={{
-        background: copied ? 'rgba(22,163,74,0.15)' : 'rgba(255,184,0,0.15)',
+        background: copied ? 'rgba(22,163,74,0.15)' : 'rgba(59,158,255,0.15)',
       }}
       aria-label={`Copy ${label}`}
     >
       {copied ? (
         <Check className="h-4 w-4 text-[#16A34A]" />
       ) : (
-        <Copy className="h-4 w-4" style={{ color: '#FFB800' }} />
+        <Copy className="h-4 w-4" style={{ color: '#3B9EFF' }} />
       )}
     </button>
   );
@@ -273,9 +273,9 @@ export default function ReferralModal() {
               <div className="flex items-center gap-3">
                 <div
                   className="w-9 h-9 rounded-lg flex items-center justify-center"
-                  style={{ background: 'rgba(255,184,0,0.15)' }}
+                  style={{ background: 'rgba(59,158,255,0.15)' }}
                 >
-                  <Gift className="h-5 w-5" style={{ color: '#FFB800' }} />
+                  <Gift className="h-5 w-5" style={{ color: '#3B9EFF' }} />
                 </div>
                 <div>
                   <h2 className="text-lg font-bold text-white">Referral Program</h2>
@@ -303,19 +303,19 @@ export default function ReferralModal() {
                 variants={staggerItem}
                 className="rounded-xl p-4 mt-2 relative overflow-hidden"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(255,184,0,0.12) 0%, rgba(255,184,0,0.03) 100%)',
-                  border: '1px solid rgba(255,184,0,0.2)',
+                  background: 'linear-gradient(135deg, rgba(59,158,255,0.12) 0%, rgba(59,158,255,0.03) 100%)',
+                  border: '1px solid rgba(59,158,255,0.2)',
                 }}
               >
                 {/* Decorative glow */}
                 <div
                   className="absolute top-0 right-0 w-24 h-24 rounded-full opacity-[0.06] pointer-events-none"
-                  style={{ background: '#FFB800', transform: 'translate(30%, -30%)' }}
+                  style={{ background: '#3B9EFF', transform: 'translate(30%, -30%)' }}
                 />
                 <div className="relative z-10">
                   <div className="flex items-center gap-2 mb-1.5">
-                    <Trophy className="h-4 w-4" style={{ color: '#FFB800' }} />
-                    <span className="text-sm font-bold" style={{ color: '#FFB800' }}>
+                    <Trophy className="h-4 w-4" style={{ color: '#3B9EFF' }} />
+                    <span className="text-sm font-bold" style={{ color: '#3B9EFF' }}>
                       Invite Friends, Earn Rewards
                     </span>
                   </div>
@@ -334,14 +334,14 @@ export default function ReferralModal() {
                   className="flex items-center gap-3 p-3 rounded-xl"
                   style={{
                     background: 'linear-gradient(135deg, #1E293B 0%, #1E293B 100%)',
-                    border: '1px solid rgba(255,184,0,0.2)',
+                    border: '1px solid rgba(59,158,255,0.2)',
                   }}
                 >
                   <div
                     className="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
-                    style={{ background: 'rgba(255,184,0,0.12)' }}
+                    style={{ background: 'rgba(59,158,255,0.12)' }}
                   >
-                    <span className="text-lg font-bold" style={{ color: '#FFB800' }}>
+                    <span className="text-lg font-bold" style={{ color: '#3B9EFF' }}>
                       #
                     </span>
                   </div>
@@ -349,7 +349,7 @@ export default function ReferralModal() {
                     <p className="text-[10px] text-[#64748B]">Code</p>
                     <p
                       className="text-base font-bold tracking-wider uppercase"
-                      style={{ color: '#FFB800' }}
+                      style={{ color: '#3B9EFF' }}
                     >
                       {stats.code || '---'}
                     </p>
@@ -384,7 +384,7 @@ export default function ReferralModal() {
                 <button
                   onClick={handleShare}
                   className="w-full h-11 rounded-xl flex items-center justify-center gap-2 text-sm font-semibold text-white transition-all active:scale-[0.98]"
-                  style={{ background: 'linear-gradient(135deg, #FFB800 0%, #E5A600 100%)', color: '#0F172A' }}
+                  style={{ background: 'linear-gradient(135deg, #3B9EFF 0%, #2563EB 100%)', color: '#FFFFFF' }}
                 >
                   <Share2 className="h-4 w-4" />
                   Share with Friends
@@ -414,8 +414,8 @@ export default function ReferralModal() {
                   />
                   <StatCard
                     icon={IndianRupee}
-                    iconColor="#FFB800"
-                    iconBg="rgba(255,184,0,0.1)"
+                    iconColor="#3B9EFF"
+                    iconBg="rgba(59,158,255,0.1)"
                     label="Total Earned"
                     value={formatCurrency(stats.totalEarned)}
                   />
@@ -439,8 +439,8 @@ export default function ReferralModal() {
                       <div
                         className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold"
                         style={{
-                          background: 'rgba(255,184,0,0.15)',
-                          color: '#FFB800',
+                          background: 'rgba(59,158,255,0.15)',
+                          color: '#3B9EFF',
                         }}
                       >
                         {item.step}
@@ -467,9 +467,9 @@ export default function ReferralModal() {
                       >
                         <div
                           className="w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0"
-                          style={{ background: 'rgba(255,184,0,0.1)' }}
+                          style={{ background: 'rgba(59,158,255,0.1)' }}
                         >
-                          <UserPlus className="h-4 w-4" style={{ color: '#FFB800' }} />
+                          <UserPlus className="h-4 w-4" style={{ color: '#3B9EFF' }} />
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-white truncate">

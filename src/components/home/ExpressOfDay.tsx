@@ -142,12 +142,12 @@ export default function ExpressOfDay() {
       {/* Section Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Zap className="w-4 h-4 text-[#FFB800]" />
+          <Zap className="w-4 h-4 text-[#3B9EFF]" />
           <h2 className="text-sm font-bold text-white uppercase tracking-wide">
             EXPRESS OF THE DAY
           </h2>
         </div>
-        <Trophy className="w-4 h-4 text-[#FFB800]" />
+        <Trophy className="w-4 h-4 text-[#3B9EFF]" />
       </div>
 
       {/* Featured Card */}
@@ -168,7 +168,7 @@ export default function ExpressOfDay() {
                 <span className="text-xs text-[#94A3B8] truncate">
                   {pick.matchName}
                 </span>
-                <span className="text-xs font-semibold text-[#FFB800] tabular-nums ml-2 shrink-0">
+                <span className="text-xs font-semibold text-[#3B9EFF] tabular-nums ml-2 shrink-0">
                   {pick.odds.toFixed(2)}
                 </span>
               </div>
@@ -181,7 +181,7 @@ export default function ExpressOfDay() {
           </p>
 
           {/* Combined Odds */}
-          <p className="text-lg font-bold tabular-nums bg-gradient-to-r from-[#FFB800] to-[#FF8C00] bg-clip-text text-transparent mb-1">
+          <p className="text-lg font-bold tabular-nums bg-gradient-to-r from-[#3B9EFF] to-[#2B7FD4] bg-clip-text text-transparent mb-1">
             Total Odds: {combinedOdds.toFixed(2)}
           </p>
 

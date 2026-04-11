@@ -163,9 +163,9 @@ function StarRating({ rating }: { rating: number }) {
           key={star}
           className={`w-2.5 h-2.5 ${
             star <= Math.floor(rating)
-              ? 'fill-[#FFB800] text-[#FFB800]'
+              ? 'fill-[#3B9EFF] text-[#3B9EFF]'
               : star <= rating
-                ? 'fill-[#FFB800]/50 text-[#FFB800]'
+                ? 'fill-[#3B9EFF]/50 text-[#3B9EFF]'
                 : 'text-white/20'
           }`}
         />
@@ -208,27 +208,27 @@ function JackpotBanner() {
       initial={{ opacity: 0, y: -8, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.4 }}
-      className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#FFB800]/20 via-[#1E293B] to-[#FFB800]/20 border border-[#FFB800]/30 p-4"
+      className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#3B9EFF]/20 via-[#1E293B] to-[#3B9EFF]/20 border border-[#3B9EFF]/30 p-4"
     >
       {/* Animated shimmer background */}
       <div className="absolute inset-0 overflow-hidden">
         <motion.div
           animate={{ x: ['-100%', '200%'] }}
           transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}
-          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#FFB800]/10 to-transparent"
+          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#3B9EFF]/10 to-transparent"
         />
       </div>
 
       <div className="relative flex items-center justify-between gap-3">
         <div className="flex items-center gap-2 shrink-0">
-          <div className="w-10 h-10 rounded-full bg-[#FFB800]/20 flex items-center justify-center">
-            <Trophy className="w-5 h-5 text-[#FFB800]" />
+          <div className="w-10 h-10 rounded-full bg-[#3B9EFF]/20 flex items-center justify-center">
+            <Trophy className="w-5 h-5 text-[#3B9EFF]" />
           </div>
           <div>
-            <p className="text-[10px] font-semibold text-[#FFB800]/80 uppercase tracking-wider">
+            <p className="text-[10px] font-semibold text-[#3B9EFF]/80 uppercase tracking-wider">
               Current Jackpot
             </p>
-            <p className="text-xl font-bold text-[#FFB800] tabular-nums tracking-tight">
+            <p className="text-xl font-bold text-[#3B9EFF] tabular-nums tracking-tight">
               {formatINR(displayValue)}
             </p>
           </div>
@@ -238,7 +238,7 @@ function JackpotBanner() {
           <motion.span
             animate={{ scale: [1, 1.15, 1] }}
             transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-            className="text-[10px] font-bold bg-[#FFB800] text-black px-2 py-0.5 rounded-full"
+            className="text-[10px] font-bold bg-[#3B9EFF] text-white px-2 py-0.5 rounded-full"
           >
             LIVE
           </motion.span>
@@ -282,7 +282,7 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
             </span>
           )}
           {game.isHot && (
-            <span className="bg-[#FFB800] text-black text-[10px] font-bold px-1.5 py-0.5 rounded">
+            <span className="bg-[#3B9EFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
               HOT
             </span>
           )}
@@ -342,8 +342,8 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.08 }}
-      className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#FFB800]/20 cursor-pointer
-                 hover:border-[#FFB800]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#FFB800]/10 group"
+      className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#3B9EFF]/20 cursor-pointer
+                 hover:border-[#3B9EFF]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#3B9EFF]/10 group"
       onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}
@@ -353,7 +353,7 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
         {/* Badges */}
         <div className="absolute top-2 left-2 flex gap-1">
           {game.isHot && (
-            <span className="bg-[#FFB800] text-black text-[10px] font-bold px-1.5 py-0.5 rounded">
+            <span className="bg-[#3B9EFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
               🔥 HOT
             </span>
           )}
@@ -376,7 +376,7 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
         {/* Play Button Overlay on Hover */}
         <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-all duration-200">
           <motion.div
-            className="w-14 h-14 rounded-full bg-[#FFB800] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#FFB800]/30"
+            className="w-14 h-14 rounded-full bg-[#3B9EFF] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#3B9EFF]/30"
           >
             <Play className="w-6 h-6 text-black ml-0.5" fill="black" />
           </motion.div>
@@ -386,7 +386,7 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
       {/* Game Info */}
       <div className="p-3">
         <p className="text-sm font-semibold text-white truncate">{game.name}</p>
-        <p className="text-[10px] text-[#FFB800]/80 font-medium mt-0.5">{game.provider}</p>
+        <p className="text-[10px] text-[#3B9EFF]/80 font-medium mt-0.5">{game.provider}</p>
         <div className="flex items-center justify-between mt-1.5">
           <StarRating rating={rating} />
           <span className="text-[10px] font-medium text-[#22C55E] tabular-nums">{rtp}%</span>
@@ -501,7 +501,7 @@ function LuckyWheelBanner({ onPlay }: { onPlay: () => void }) {
       whileTap={{ scale: 0.98 }}
     >
       {/* Gold gradient background */}
-      <div className="absolute inset-0 bg-gradient-to-r from-[#FFB800] via-[#FF9500] to-[#FFB800]" />
+      <div className="absolute inset-0 bg-gradient-to-r from-[#3B9EFF] via-[#FF9500] to-[#3B9EFF]" />
       <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent" />
 
       {/* Animated shimmer */}
@@ -515,7 +515,7 @@ function LuckyWheelBanner({ onPlay }: { onPlay: () => void }) {
 
       {/* Pulsing glow */}
       <div className="absolute -inset-1 rounded-xl opacity-30 group-hover:opacity-50 transition-opacity">
-        <div className="absolute inset-0 rounded-xl bg-[#FFB800] blur-lg" />
+        <div className="absolute inset-0 rounded-xl bg-[#3B9EFF] blur-lg" />
       </div>
 
       <div className="relative flex items-center justify-between px-4 py-3.5 sm:py-4">
@@ -550,7 +550,7 @@ function LuckyWheelBanner({ onPlay }: { onPlay: () => void }) {
               ₹10,000
             </motion.p>
           </div>
-          <div className="flex items-center gap-1 bg-black text-[#FFB800] px-3 py-1 rounded-full group-hover:bg-black/80 transition-colors">
+          <div className="flex items-center gap-1 bg-black text-[#3B9EFF] px-3 py-1 rounded-full group-hover:bg-black/80 transition-colors">
             <span className="text-[10px] sm:text-xs font-bold">Play Now</span>
             <ChevronRight className="w-3 h-3" />
           </div>
@@ -713,7 +713,7 @@ export default function CasinoTab() {
       {!searchQuery && (
         <div>
           <div className="flex items-center gap-2 mb-2 px-1">
-            <Trophy className="w-4 h-4 text-[#FFB800]" />
+            <Trophy className="w-4 h-4 text-[#3B9EFF]" />
             <h3 className="text-sm font-bold text-white">Top Games</h3>
           </div>
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">

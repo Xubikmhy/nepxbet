@@ -197,7 +197,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           'transition-all duration-200 ease-out',
           'btn-press',
           isFavorited
-            ? 'bg-[#FFB800]/15 hover:bg-[#FFB800]/25'
+            ? 'bg-[#3B9EFF]/15 hover:bg-[#3B9EFF]/25'
             : 'hover:bg-white/15',
         )}
         aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
@@ -206,7 +206,7 @@ const MatchCard = React.memo<MatchCardProps>(function MatchCard({ match }) {
           className={cn(
             'w-4 h-4 transition-all duration-200',
             isFavorited
-              ? 'fill-[#FFB800] text-[#FFB800] drop-shadow-[0_0_6px_rgba(255,184,0,0.4)]'
+              ? 'fill-[#3B9EFF] text-[#3B9EFF] drop-shadow-[0_0_6px_rgba(59,158,255,0.4)]'
               : 'fill-transparent text-white/40 hover:text-white/70',
           )}
         />

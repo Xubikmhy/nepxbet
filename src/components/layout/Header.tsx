@@ -38,7 +38,7 @@ export default function Header() {
         <span className="relative text-lg font-extrabold tracking-tight text-white">
           NEPX
         </span>
-        <span className="relative text-lg font-extrabold tracking-tight text-[#FF6B00]">
+        <span className="relative text-lg font-extrabold tracking-tight text-[#3B9EFF]">
           BET
         </span>
       </div>
@@ -73,10 +73,10 @@ export default function Header() {
             {/* Referral Button */}
             <button
               onClick={openReferralModal}
-              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#FFB800]/15 hover:bg-[#FFB800]/25 transition-colors duration-150 cursor-pointer btn-press"
+              className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#3B9EFF]/15 hover:bg-[#3B9EFF]/25 transition-colors duration-150 cursor-pointer btn-press"
               aria-label="Open referral program"
             >
-              <Gift className="w-4 h-4" style={{ color: '#FFB800' }} />
+              <Gift className="w-4 h-4" style={{ color: '#3B9EFF' }} />
             </button>
             {/* Notification Bell with badge count */}
             <button
@@ -104,7 +104,7 @@ export default function Header() {
             {role === 'PLAYER' && (
               <button
                 onClick={() => useUIStore.getState().openTopUpRequest()}
-                className="flex items-center justify-center w-7 h-7 rounded-full bg-[#FFB800]/20 text-[#FFB800] hover:bg-[#FFB800]/30 transition-colors duration-150 btn-press"
+                className="flex items-center justify-center w-7 h-7 rounded-full bg-[#3B9EFF]/20 text-[#3B9EFF] hover:bg-[#3B9EFF]/30 transition-colors duration-150 btn-press"
                 aria-label="Request top-up"
               >
                 <Plus className="w-3.5 h-3.5" />
@@ -120,7 +120,7 @@ export default function Header() {
                 <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-red-500 ring-1 ring-[#1C6FBF]" />
               )}
               {role === 'AGENT' && (
-                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FFB800] ring-1 ring-[#1C6FBF]" />
+                <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#3B9EFF] ring-1 ring-[#1C6FBF]" />
               )}
             </button>
           </>

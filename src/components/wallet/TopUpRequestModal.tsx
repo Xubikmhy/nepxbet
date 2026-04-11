@@ -331,7 +331,7 @@ export default function TopUpRequestModal() {
                     style={{ background: '#0D1117', border: '1px solid rgba(255,255,255,0.05)' }}
                   >
                     <p className="text-xs text-[#64748B]">Requested Amount</p>
-                    <p className="text-xl font-bold text-[#FFB800] tabular-nums mt-1">
+                    <p className="text-xl font-bold text-[#3B9EFF] tabular-nums mt-1">
                       ₹{parseFloat(amount).toLocaleString('en-IN')}
                     </p>
                   </div>

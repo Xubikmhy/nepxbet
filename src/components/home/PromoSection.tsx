@@ -77,7 +77,7 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
 
         {/* Featured ribbon */}
         {isFeatured && (
-          <div className="absolute top-0 right-0 bg-[#FFB800] text-black text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-bl-lg rounded-tr-xl flex items-center gap-1">
+          <div className="absolute top-0 right-0 bg-[#3B9EFF] text-white text-[8px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-bl-lg rounded-tr-xl flex items-center gap-1">
             <Sparkles className="w-2.5 h-2.5" />
             Featured
           </div>
@@ -104,7 +104,7 @@ function PromoCard({ banner, index, isFeatured }: { banner: PromoBanner; index: 
             onClick={handleClaim}
             className="bg-white/20 backdrop-blur-md border border-white/15 text-white text-[10px] font-semibold rounded-full px-3 py-1.5 hover:bg-white/30 transition-all duration-200 active:scale-[0.95] flex items-center gap-1 shadow-sm"
           >
-            <Zap className="w-2.5 h-2.5 text-[#FFB800]" />
+            <Zap className="w-2.5 h-2.5 text-[#3B9EFF]" />
             Claim Bonus
           </button>
 
@@ -130,7 +130,7 @@ export default function PromoSection() {
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2.5">
-          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-[#FFB800] to-[#FF8C00] shadow-md shadow-[#FFB800]/20">
+          <div className="flex items-center justify-center w-7 h-7 rounded-lg bg-gradient-to-br from-[#3B9EFF] to-[#2B7FD4] shadow-md shadow-[#3B9EFF]/20">
             <Gift className="w-3.5 h-3.5 text-black" />
           </div>
           <div className="flex flex-col">

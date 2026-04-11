@@ -41,9 +41,9 @@ const QUICK_ITEMS: QuickItem[] = [
   {
     label: 'Popular',
     icon: TrendingUp,
-    gradient: 'from-[#FFB800]/10 via-[#1E293B] to-[#1E293B]',
-    glowColor: 'hover:shadow-[0_0_16px_rgba(255,184,0,0.2)]',
-    iconColor: 'text-[#FFB800]',
+    gradient: 'from-[#3B9EFF]/10 via-[#1E293B] to-[#1E293B]',
+    glowColor: 'hover:shadow-[0_0_16px_rgba(59,158,255,0.2)]',
+    iconColor: 'text-[#3B9EFF]',
     getCount: () => 0,
   },
   {
@@ -245,7 +245,7 @@ export default function QuickAccessGrid() {
                       animate={{ scale: 1 }}
                       transition={{ ...SPRING_CONFIGS.bouncy, delay: i * 0.04 + 0.15 }}
                       className="absolute -top-1.5 -right-2.5 min-w-[14px] h-[14px] flex items-center justify-center
-                                       px-1 rounded-full bg-[#FFB800] text-[8px] font-bold text-[#111827] leading-none"
+                                       px-1 rounded-full bg-[#3B9EFF] text-[8px] font-bold text-white leading-none"
                     >
                       {count > 99 ? '99+' : count}
                     </motion.span>

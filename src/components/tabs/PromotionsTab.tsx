@@ -87,7 +87,7 @@ const CATEGORIES: { value: PromoCategory; label: string; icon: React.ReactNode }
 const LOYALTY_TIERS = [
   { name: 'Bronze', minPoints: 0, maxPoints: 999, color: '#CD7F32', icon: '🥉', benefits: '1x points, 2% cashback' },
   { name: 'Silver', minPoints: 1000, maxPoints: 4999, color: '#C0C0C0', icon: '🥈', benefits: '1.5x points, 5% cashback' },
-  { name: 'Gold', minPoints: 5000, maxPoints: 19999, color: '#FFB800', icon: '🥇', benefits: '2x points, 8% cashback' },
+  { name: 'Gold', minPoints: 5000, maxPoints: 19999, color: '#3B9EFF', icon: '🥇', benefits: '2x points, 8% cashback' },
   { name: 'Platinum', minPoints: 20000, maxPoints: Infinity, color: '#E5E4E2', icon: '💎', benefits: '3x points, 12% cashback, VIP support' },
 ];
 
@@ -130,7 +130,7 @@ function TiltCard({ children, className }: { children: React.ReactNode; classNam
 function PromoBadge({ type }: { type: 'trending' | 'expiring' }) {
   if (type === 'trending') {
     return (
-      <span className="absolute top-3 left-3 z-20 flex items-center gap-1 bg-[#FFB800]/90 backdrop-blur-sm text-black text-[9px] font-bold px-2 py-0.5 rounded-full">
+      <span className="absolute top-3 left-3 z-20 flex items-center gap-1 bg-[#3B9EFF]/90 backdrop-blur-sm text-white text-[9px] font-bold px-2 py-0.5 rounded-full">
         <TrendingUp className="w-3 h-3" />
         Trending
       </span>
@@ -233,7 +233,7 @@ function FavoriteButton({
       aria-label={isFav ? 'Remove from favorites' : 'Add to favorites'}
     >
       <Star
-        className={`w-4 h-4 transition-colors ${isFav ? 'fill-[#FFB800] text-[#FFB800]' : 'text-white/60'}`}
+        className={`w-4 h-4 transition-colors ${isFav ? 'fill-[#3B9EFF] text-[#3B9EFF]' : 'text-white/60'}`}
       />
     </button>
   );
@@ -387,7 +387,7 @@ function LoyaltyTierCard() {
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className="rounded-xl bg-gradient-to-br from-[#FFB800]/90 to-amber-700 relative overflow-hidden"
+      className="rounded-xl bg-gradient-to-br from-[#3B9EFF]/90 to-amber-700 relative overflow-hidden"
     >
       <div className="absolute -top-8 -right-8 w-28 h-28 rounded-full bg-white/10" />
       <div className="absolute bottom-0 left-0 w-20 h-20 rounded-full bg-white/5" />
@@ -582,7 +582,7 @@ export default function PromotionsTab() {
     <div className="flex flex-col gap-5">
       {/* Section Header */}
       <div className="flex items-center gap-2">
-        <Gift className="w-5 h-5 text-[#FFB800]" />
+        <Gift className="w-5 h-5 text-[#3B9EFF]" />
         <h2 className="text-lg font-bold text-white">Promotions</h2>
         <span className="text-xs font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-2 py-0.5 rounded-full ml-1">
           {enhancedPromos.length}
@@ -628,8 +628,8 @@ export default function PromotionsTab() {
             className={`btn-press flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium
                        whitespace-nowrap transition-all cursor-pointer shrink-0 ml-auto ${
                          showFavoritesOnly
-                           ? 'bg-[#FFB800] text-black'
-                           : 'bg-[#1E293B] text-[#FFB800] hover:bg-[#FFB800]/10'
+                           ? 'bg-[#3B9EFF] text-white'
+                           : 'bg-[#1E293B] text-[#3B9EFF] hover:bg-[#3B9EFF]/10'
                        }`}
           >
             <Star className={`w-3.5 h-3.5 ${showFavoritesOnly ? 'fill-black' : ''}`} />

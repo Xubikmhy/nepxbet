@@ -39,7 +39,7 @@ const GAMES = [
   'Plinko High',
 ];
 
-const AVATAR_COLORS = ['#1C6FBF', '#22C55E', '#FFB800', '#A855F7', '#F97316', '#EC4899'];
+const AVATAR_COLORS = ['#1C6FBF', '#22C55E', '#3B9EFF', '#A855F7', '#F97316', '#EC4899'];
 
 const CARD_VARIANTS = {
   hidden: { opacity: 0, x: 20 },
@@ -140,7 +140,7 @@ export default function TopWinnersSection() {
     >
       {/* Header */}
       <div className="flex items-center gap-2 mb-3">
-        <Trophy className="w-4 h-4 text-[#FFB800]" />
+        <Trophy className="w-4 h-4 text-[#3B9EFF]" />
         <h2 className="text-sm font-bold text-white">🏆 Top Winners</h2>
       </div>
 

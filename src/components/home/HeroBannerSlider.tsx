@@ -148,10 +148,10 @@ export default function HeroBannerSlider({ banners }: HeroBannerSliderProps) {
 
                 <div className="relative z-10">
                   <motion.button
-                    whileHover={{ scale: 1.04, boxShadow: '0 4px 20px rgba(255,184,0,0.35)' }}
+                    whileHover={{ scale: 1.04, boxShadow: '0 4px 20px rgba(59,158,255,0.35)' }}
                     whileTap={{ scale: 0.96 }}
                     transition={SPRING_CONFIGS.default}
-                    className="bg-gradient-to-r from-[#FFB800] to-[#F0A500] text-[#111827] text-xs font-bold rounded-full px-5 py-2 shadow-[0_2px_12px_rgba(255,184,0,0.3)] hover:from-[#FFC933] hover:to-[#FFB800] transition-colors duration-200"
+                    className="bg-gradient-to-r from-[#3B9EFF] to-[#2B7FD4] text-white text-xs font-bold rounded-full px-5 py-2 shadow-[0_2px_12px_rgba(59,158,255,0.3)] hover:from-[#5CB8FF] hover:to-[#3B9EFF] transition-colors duration-200"
                   >
                     {banner.ctaText}
                   </motion.button>

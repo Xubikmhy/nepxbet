@@ -71,7 +71,7 @@ function getMatchStatusBadge(match: Match): { label: string; color: string } | n
   if (match.status === 'live' && match.liveData) {
     const period = match.liveData.period.toLowerCase();
     if (period.includes('half time') || period === 'ht') {
-      return { label: 'HT', color: 'bg-[#FFB800] text-black' };
+      return { label: 'HT', color: 'bg-[#3B9EFF] text-white' };
     }
   }
   if (match.status === 'finished') {
@@ -180,7 +180,7 @@ function AggregateStatsBar({ liveMatches }: { liveMatches: Match[] }) {
           </div>
           <motion.span
             key={`total-${totalMatches}`}
-            initial={{ scale: 1.4, color: '#FFB800' }}
+            initial={{ scale: 1.4, color: '#3B9EFF' }}
             animate={{ scale: 1, color: '#FFFFFF' }}
             transition={{ ...SPRING_CONFIGS.bouncy }}
             className="text-sm font-bold text-white tabular-nums"
@@ -192,8 +192,8 @@ function AggregateStatsBar({ liveMatches }: { liveMatches: Match[] }) {
 
         {/* Goals/Points Today */}
         <div className="bg-[#0F172A] rounded-lg p-2 flex flex-col items-center gap-1">
-          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-[#FFB800]/15">
-            <Target className="w-3 h-3 text-[#FFB800]" />
+          <div className="flex items-center justify-center w-6 h-6 rounded-full bg-[#3B9EFF]/15">
+            <Target className="w-3 h-3 text-[#3B9EFF]" />
           </div>
           <motion.span
             key={`goals-${totalGoals}`}
@@ -281,7 +281,7 @@ function FeaturedMatchCard({ match }: { match: Match }) {
           <div className="flex items-center gap-2 bg-black/30 rounded-xl px-5 py-3 border border-white/10">
             <motion.span
               key={`fh-${match.score.home}`}
-              initial={{ scale: 1.5, color: '#FFB800' }}
+              initial={{ scale: 1.5, color: '#3B9EFF' }}
               animate={{ scale: 1, color: '#FFFFFF' }}
               transition={{ ...SPRING_CONFIGS.bouncy }}
               className="text-2xl font-extrabold text-white tabular-nums min-w-[28px] text-center"
@@ -291,7 +291,7 @@ function FeaturedMatchCard({ match }: { match: Match }) {
             <span className="text-sm text-[#64748B]">-</span>
             <motion.span
               key={`fa-${match.score.away}`}
-              initial={{ scale: 1.5, color: '#FFB800' }}
+              initial={{ scale: 1.5, color: '#3B9EFF' }}
               animate={{ scale: 1, color: '#FFFFFF' }}
               transition={{ ...SPRING_CONFIGS.bouncy }}
               className="text-2xl font-extrabold text-white tabular-nums min-w-[28px] text-center"

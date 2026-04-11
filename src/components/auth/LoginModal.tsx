@@ -170,7 +170,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
         <div className="text-center relative z-10">
           <h1 className="text-2xl font-bold tracking-tight">
             <span className="text-white">NEPX</span>
-            <span className="text-[#FFB800]">BET</span>
+            <span className="text-[#3B9EFF]">BET</span>
           </h1>
           <p className="text-sm text-white/70 mt-1">Sign in to your account</p>
         </div>
@@ -339,7 +339,7 @@ function LoginForm({ onClose }: { onClose: () => void }) {
           <div className="flex flex-col gap-1.5">
             {[
               { label: 'SuperAdmin', username: 'master_admin', pass: 'Admin@2026', color: '#EF4444', role: 'SUPERADMIN' },
-              { label: 'Agent', username: 'nepal_agent01', pass: 'Agent@2026', color: '#FFB800', role: 'AGENT' },
+              { label: 'Agent', username: 'nepal_agent01', pass: 'Agent@2026', color: '#3B9EFF', role: 'AGENT' },
               { label: 'Player', username: 'sagar_player', pass: 'Player@2026', color: '#1C6FBF', role: 'PLAYER' },
             ].map((demo) => (
               <button

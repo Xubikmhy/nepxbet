@@ -235,7 +235,7 @@ function SelectionCard({
             <div className="mt-3 space-y-2.5">
               {/* Stake Input - larger with better contrast */}
               <div className="relative">
-                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#FFB800]">
+                <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#3B9EFF]">
                   ₹
                 </span>
                 <input
@@ -511,7 +511,7 @@ export default function BetslipDrawer() {
                 <div
                   className="w-10 h-1 rounded-full"
                   style={{
-                    background: 'linear-gradient(90deg, transparent 0%, rgba(28,111,191,0.4) 30%, rgba(255,184,0,0.5) 50%, rgba(28,111,191,0.4) 70%, transparent 100%)',
+                    background: 'linear-gradient(90deg, transparent 0%, rgba(28,111,191,0.4) 30%, rgba(59,158,255,0.5) 50%, rgba(28,111,191,0.4) 70%, transparent 100%)',
                   }}
                 />
               </div>
@@ -562,8 +562,8 @@ export default function BetslipDrawer() {
                 {isAuthenticated && pendingBets.length > 0 && (
                   <div className="mb-3">
                     <div className="flex items-center gap-2 mb-2">
-                      <HandCoins className="h-4 w-4 text-[#FFB800]" />
-                      <p className="text-xs font-semibold text-[#FFB800] uppercase tracking-wide">Cash Out</p>
+                      <HandCoins className="h-4 w-4 text-[#3B9EFF]" />
+                      <p className="text-xs font-semibold text-[#3B9EFF] uppercase tracking-wide">Cash Out</p>
                       <span className="text-[10px] text-[#64748B]">({pendingBets.length})</span>
                     </div>
                     {pendingBets.slice(0, 3).map((bet) => {
@@ -573,7 +573,7 @@ export default function BetslipDrawer() {
                         <div
                           key={bet.id}
                           className="flex items-center justify-between p-2.5 mb-1.5 rounded-lg"
-                          style={{ background: '#0D1117', border: '1px solid rgba(255,184,0,0.15)' }}
+                          style={{ background: '#0D1117', border: '1px solid rgba(59,158,255,0.15)' }}
                         >
                           <div className="flex-1 min-w-0 mr-3">
                             <p className="text-xs text-white truncate">
@@ -588,7 +588,7 @@ export default function BetslipDrawer() {
                             onClick={() => handleCashOut(bet.id, bet.potentialWin)}
                             className="flex-shrink-0 h-8 px-3 rounded-lg text-xs font-bold flex items-center gap-1 transition-all btn-press cursor-pointer"
                             style={{
-                              background: 'linear-gradient(135deg, #FFB800, #FF8C00)',
+                              background: 'linear-gradient(135deg, #3B9EFF, #2B7FD4)',
                               color: '#0D1117',
                             }}
                           >
@@ -692,7 +692,7 @@ export default function BetslipDrawer() {
 
                           {/* Stake Input - larger with better contrast */}
                           <div className="relative">
-                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#FFB800]">
+                            <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold text-[#3B9EFF]">
                               ₹
                             </span>
                             <input

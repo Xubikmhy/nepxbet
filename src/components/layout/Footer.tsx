@@ -69,7 +69,7 @@ export default function Footer() {
           className="absolute inset-0"
           style={{
             background:
-              'linear-gradient(90deg, transparent 0%, #FFB800 30%, #1C6FBF 70%, transparent 100%)',
+              'linear-gradient(90deg, transparent 0%, #3B9EFF 30%, #1C6FBF 70%, transparent 100%)',
           }}
           animate={{
             x: ['-100%', '100%'],
@@ -106,7 +106,7 @@ export default function Footer() {
             return (
               <button
                 key={link.label}
-                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/[0.03] border border-white/[0.04] text-[#94A3B8] hover:text-[#FFB800] hover:bg-white/[0.06] hover:border-[#FFB800]/20 transition-colors duration-200 whitespace-nowrap cursor-pointer shrink-0"
+                className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/[0.03] border border-white/[0.04] text-[#94A3B8] hover:text-[#3B9EFF] hover:bg-white/[0.06] hover:border-[#3B9EFF]/20 transition-colors duration-200 whitespace-nowrap cursor-pointer shrink-0"
               >
                 <Icon className="w-3 h-3" />
                 <span className="text-[10px] font-medium">{link.label}</span>

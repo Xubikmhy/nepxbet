@@ -22,7 +22,7 @@ const STATUS_CONFIG = {
   pending: { label: 'Pending', bg: 'bg-yellow-500/20', text: 'text-yellow-400', border: 'border-yellow-500/30' },
   won: { label: 'Won', bg: 'bg-green-500/20', text: 'text-green-400', border: 'border-green-500/30' },
   lost: { label: 'Lost', bg: 'bg-red-500/20', text: 'text-red-400', border: 'border-red-500/30' },
-  cash_out: { label: 'Cash Out', bg: 'bg-[#FFB800]/20', text: 'text-[#FFB800]', border: 'border-[#FFB800]/30' },
+  cash_out: { label: 'Cash Out', bg: 'bg-[#3B9EFF]/20', text: 'text-[#3B9EFF]', border: 'border-[#3B9EFF]/30' },
 } as const;
 
 // ─── Filter Config ────────────────────────────────────────────────────────────
@@ -168,9 +168,9 @@ function StatsDashboard({ bets }: { bets: StoredBet[] }) {
       label: 'Average Odds',
       value: hasData ? computed.avgOdds.toFixed(2) : '--',
       icon: BarChart3,
-      iconColor: 'text-[#FFB800]',
-      iconBg: 'bg-[#FFB800]/15',
-      accent: 'border-[#FFB800]/20',
+      iconColor: 'text-[#3B9EFF]',
+      iconBg: 'bg-[#3B9EFF]/15',
+      accent: 'border-[#3B9EFF]/20',
     },
   ];
 
@@ -247,7 +247,7 @@ function TopUpRequestCard({ request, index }: { request: TopUpRequest; index: nu
       <div className="flex items-center justify-between p-4">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[#334155] flex items-center justify-center">
-            <Wallet className="w-4 h-4 text-[#FFB800]" />
+            <Wallet className="w-4 h-4 text-[#3B9EFF]" />
           </div>
           <div>
             <p className="text-sm font-semibold text-white">₹{formatCurrency(request.amount)}</p>
@@ -348,7 +348,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
     : bet.status === 'lost'
       ? 'border-l-red-500'
       : bet.status === 'cash_out'
-        ? 'border-l-[#FFB800]'
+        ? 'border-l-[#3B9EFF]'
         : 'border-l-yellow-500';
 
   return (
@@ -408,7 +408,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
               initial={{ scale: 0 }}
               animate={{ scale: 1 }}
               transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
-              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#FFB800]/20 border border-[#FFB800]/30 text-[#FFB800]"
+              className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-[#3B9EFF]/20 border border-[#3B9EFF]/30 text-[#3B9EFF]"
             >
               <CircleDollarSign className="w-3 h-3" />
               CASHED OUT
@@ -443,7 +443,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
                   </p>
                 </div>
               </div>
-              <span className="text-xs font-bold text-[#FFB800] ml-2 tabular-nums shrink-0">
+              <span className="text-xs font-bold text-[#3B9EFF] ml-2 tabular-nums shrink-0">
                 {sel.odds.toFixed(2)}
               </span>
             </motion.div>
@@ -504,7 +504,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
                         <p className="text-[10px] text-[#64748B]">{sel.marketName} → {sel.outcomeName}</p>
                       </div>
                     </div>
-                    <span className="text-[11px] font-bold text-[#FFB800] tabular-nums shrink-0 bg-[#FFB800]/10 px-2 py-0.5 rounded">
+                    <span className="text-[11px] font-bold text-[#3B9EFF] tabular-nums shrink-0 bg-[#3B9EFF]/10 px-2 py-0.5 rounded">
                       {sel.odds.toFixed(2)}
                     </span>
                   </div>
@@ -569,7 +569,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
             className="btn-press flex-1 h-10 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold
                        transition-all cursor-pointer"
             style={{
-              background: 'linear-gradient(135deg, #FFB800, #FF8C00)',
+              background: 'linear-gradient(135deg, #3B9EFF, #2B7FD4)',
               color: '#0D1117',
             }}
           >
@@ -618,7 +618,7 @@ function EmptyBetsState() {
         <motion.div
           animate={{ scale: [1, 1.05, 1], opacity: [0.08, 0.2, 0.08] }}
           transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
-          className="absolute -inset-2 rounded-full border border-[#FFB800]/10"
+          className="absolute -inset-2 rounded-full border border-[#3B9EFF]/10"
         />
 
         {/* Main circle */}
@@ -640,7 +640,7 @@ function EmptyBetsState() {
           transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut', delay: 0.8 }}
           className="absolute -bottom-1 -left-1 w-9 h-9 rounded-xl bg-[#1E293B] border border-white/5 flex items-center justify-center shadow-lg"
         >
-          <Trophy className="w-4 h-4 text-[#FFB800]" />
+          <Trophy className="w-4 h-4 text-[#3B9EFF]" />
         </motion.div>
 
         <motion.div
@@ -880,10 +880,10 @@ export default function MyBetsTab() {
       <div className="flex flex-col gap-3 mt-6">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Wallet className="w-5 h-5 text-[#FFB800]" />
+            <Wallet className="w-5 h-5 text-[#3B9EFF]" />
             <h2 className="text-lg font-bold text-white">My Top-Up Requests</h2>
             {topUpRequests.length > 0 && (
-              <span className="text-xs font-bold text-[#FFB800] bg-[#FFB800]/10 px-2 py-0.5 rounded-full">
+              <span className="text-xs font-bold text-[#3B9EFF] bg-[#3B9EFF]/10 px-2 py-0.5 rounded-full">
                 {topUpRequests.length}
               </span>
             )}

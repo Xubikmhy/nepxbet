@@ -150,8 +150,8 @@ const ACHIEVEMENTS: AchievementDef[] = [
     icon: Zap,
     checkFn: (s) => s.totalBets >= 1,
     progressFn: (s) => ({ current: Math.min(s.totalBets, 1), target: 1 }),
-    color: '#FFB800',
-    bgColor: 'rgba(255,184,0,0.1)',
+    color: '#3B9EFF',
+    bgColor: 'rgba(59,158,255,0.1)',
   },
   {
     id: 'ten-bets',
@@ -170,8 +170,8 @@ const ACHIEVEMENTS: AchievementDef[] = [
     icon: Trophy,
     checkFn: (s) => s.totalBets >= 50,
     progressFn: (s) => ({ current: Math.min(s.totalBets, 50), target: 50 }),
-    color: '#FFB800',
-    bgColor: 'rgba(255,184,0,0.1)',
+    color: '#3B9EFF',
+    bgColor: 'rgba(59,158,255,0.1)',
   },
   {
     id: 'big-winner',
@@ -190,8 +190,8 @@ const ACHIEVEMENTS: AchievementDef[] = [
     icon: DollarSign,
     checkFn: (s) => s.totalWagered >= 50000,
     progressFn: (s) => ({ current: Math.min(s.totalWagered, 50000), target: 50000 }),
-    color: '#FFB800',
-    bgColor: 'rgba(255,184,0,0.1)',
+    color: '#3B9EFF',
+    bgColor: 'rgba(59,158,255,0.1)',
   },
   {
     id: 'casino-player',
@@ -223,8 +223,8 @@ const ACHIEVEMENTS: AchievementDef[] = [
     icon: Crown,
     checkFn: (s) => s.totalBets >= 100,
     progressFn: (s) => ({ current: Math.min(s.totalBets, 100), target: 100 }),
-    color: '#FFB800',
-    bgColor: 'rgba(255,184,0,0.1)',
+    color: '#3B9EFF',
+    bgColor: 'rgba(59,158,255,0.1)',
   },
 ];
 
@@ -260,7 +260,7 @@ function AchievementBadge({ achievement, unlocked }: { achievement: AchievementD
       variants={staggerItem}
       className={`relative rounded-lg p-3 border flex flex-col gap-2 transition-all ${
         unlocked
-          ? 'bg-[#1E293B] border-[#FFB800]/20'
+          ? 'bg-[#1E293B] border-[#3B9EFF]/20'
           : 'bg-[#1E293B]/60 border-white/5 opacity-70'
       }`}
     >
@@ -394,10 +394,10 @@ function AchievementsSection({ userId }: { userId: string }) {
     <motion.section variants={staggerItem}>
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
-          <Award className="h-4 w-4 text-[#FFB800]" />
+          <Award className="h-4 w-4 text-[#3B9EFF]" />
           <p className="text-sm font-semibold text-white">Achievements</p>
         </div>
-        <span className="text-[10px] font-semibold text-[#FFB800] bg-[#FFB800]/10 border border-[#FFB800]/20 px-2 py-0.5 rounded-full tabular-nums">
+        <span className="text-[10px] font-semibold text-[#3B9EFF] bg-[#3B9EFF]/10 border border-[#3B9EFF]/20 px-2 py-0.5 rounded-full tabular-nums">
           {unlockedCount}/{totalCount}
         </span>
       </div>
@@ -451,7 +451,7 @@ function AchievementBadgeWithProgress({
       }}
       className={`relative rounded-lg p-3 border flex flex-col gap-2 transition-all ${
         unlocked
-          ? 'bg-[#1E293B] border-[#FFB800]/20'
+          ? 'bg-[#1E293B] border-[#3B9EFF]/20'
           : 'bg-[#1E293B]/60 border-white/5 opacity-70'
       }`}
     >
@@ -728,7 +728,7 @@ export default function AccountSheet() {
   const roleConfig = useMemo(() => {
     switch (role) {
       case 'SUPERADMIN':
-        return { label: 'SUPERADMIN', color: 'bg-[#FFB800]/20 text-[#FFB800] border-[#FFB800]/30' };
+        return { label: 'SUPERADMIN', color: 'bg-[#3B9EFF]/20 text-[#3B9EFF] border-[#3B9EFF]/30' };
       case 'AGENT':
         return { label: 'AGENT', color: 'bg-[#1C6FBF]/20 text-[#1C6FBF] border-[#1C6FBF]/30' };
       case 'PLAYER':
@@ -793,7 +793,7 @@ export default function AccountSheet() {
                 {/* Avatar with gradient border */}
                 <div
                   className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 p-[2px]"
-                  style={{ background: 'linear-gradient(135deg, #1C6FBF 0%, #FFB800 100%)' }}
+                  style={{ background: 'linear-gradient(135deg, #1C6FBF 0%, #3B9EFF 100%)' }}
                 >
                   <div className="w-full h-full rounded-full flex items-center justify-center bg-[#1E293B]">
                     <span className="text-lg font-bold text-white">
@@ -833,7 +833,7 @@ export default function AccountSheet() {
                 variants={staggerItem}
                 className="rounded-xl p-5 relative overflow-hidden"
                 style={{
-                  background: 'linear-gradient(135deg, rgba(28,111,191,0.2) 0%, rgba(255,184,0,0.1) 100%)',
+                  background: 'linear-gradient(135deg, rgba(28,111,191,0.2) 0%, rgba(59,158,255,0.1) 100%)',
                   border: '1px solid rgba(28,111,191,0.15)',
                 }}
               >
@@ -844,7 +844,7 @@ export default function AccountSheet() {
                 />
                 <div
                   className="absolute bottom-0 left-0 w-20 h-20 rounded-full opacity-[0.04]"
-                  style={{ background: '#FFB800', transform: 'translate(-30%, 30%)' }}
+                  style={{ background: '#3B9EFF', transform: 'translate(-30%, 30%)' }}
                 />
 
                 <div className="relative z-10">
@@ -852,7 +852,7 @@ export default function AccountSheet() {
                     <Wallet className="h-4 w-4 text-[#94A3B8]" />
                     <span className="text-xs text-[#94A3B8]">Available Balance</span>
                   </div>
-                  <p className="text-3xl font-bold tabular-nums tracking-tight" style={{ color: '#FFB800' }}>
+                  <p className="text-3xl font-bold tabular-nums tracking-tight" style={{ color: '#3B9EFF' }}>
                     {formatCurrency(displayBalance)}
                   </p>
 
@@ -903,8 +903,8 @@ export default function AccountSheet() {
 
                   {/* Total Wagered */}
                   <div className="bg-[#1E293B] rounded-lg p-3 flex items-center gap-3 border border-white/5">
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,184,0,0.1)' }}>
-                      <DollarSign className="h-4 w-4" style={{ color: '#FFB800' }} />
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(59,158,255,0.1)' }}>
+                      <DollarSign className="h-4 w-4" style={{ color: '#3B9EFF' }} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] text-[#94A3B8]">Total Wagered</p>
@@ -947,12 +947,12 @@ export default function AccountSheet() {
 
                   {/* Biggest Win */}
                   <div className="bg-[#1E293B] rounded-lg p-3 flex items-center gap-3 border border-white/5">
-                    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,184,0,0.1)' }}>
-                      <Flame className="h-4 w-4" style={{ color: '#FFB800' }} />
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(59,158,255,0.1)' }}>
+                      <Flame className="h-4 w-4" style={{ color: '#3B9EFF' }} />
                     </div>
                     <div className="min-w-0">
                       <p className="text-[10px] text-[#94A3B8]">Biggest Win</p>
-                      <p className="text-sm font-bold tabular-nums" style={{ color: '#FFB800' }}>
+                      <p className="text-sm font-bold tabular-nums" style={{ color: '#3B9EFF' }}>
                         {stats.biggestWin > 0 ? formatCompact(stats.biggestWin) : '—'}
                       </p>
                     </div>
@@ -963,21 +963,21 @@ export default function AccountSheet() {
               {/* ─── 3b. Referral Program ────────────────────────────── */}
               <motion.section variants={staggerItem}>
                 <div className="flex items-center gap-2 mb-3">
-                  <Gift className="h-4 w-4" style={{ color: '#FFB800' }} />
-                  <p className="text-sm font-semibold" style={{ color: '#FFB800' }}>Referral Program</p>
+                  <Gift className="h-4 w-4" style={{ color: '#3B9EFF' }} />
+                  <p className="text-sm font-semibold" style={{ color: '#3B9EFF' }}>Referral Program</p>
                 </div>
 
                 <div
                   className="rounded-xl p-4 relative overflow-hidden"
                   style={{
-                    background: 'linear-gradient(135deg, rgba(255,184,0,0.08) 0%, rgba(255,184,0,0.02) 100%)',
-                    border: '1px solid rgba(255,184,0,0.15)',
+                    background: 'linear-gradient(135deg, rgba(59,158,255,0.08) 0%, rgba(59,158,255,0.02) 100%)',
+                    border: '1px solid rgba(59,158,255,0.15)',
                   }}
                 >
                   {/* Decorative glow */}
                   <div
                     className="absolute top-0 right-0 w-20 h-20 rounded-full opacity-[0.06] pointer-events-none"
-                    style={{ background: '#FFB800', transform: 'translate(30%, -30%)' }}
+                    style={{ background: '#3B9EFF', transform: 'translate(30%, -30%)' }}
                   />
 
                   <div className="relative z-10">
@@ -987,7 +987,7 @@ export default function AccountSheet() {
                         <p className="text-[10px] text-[#64748B]">Your Code</p>
                         <p
                           className="text-base font-bold tracking-wider uppercase"
-                          style={{ color: '#FFB800' }}
+                          style={{ color: '#3B9EFF' }}
                         >
                           {referralStats.code || '---'}
                         </p>
@@ -1010,8 +1010,8 @@ export default function AccountSheet() {
                       onClick={handleOpenReferral}
                       className="w-full h-10 rounded-lg flex items-center justify-center gap-2 text-xs font-semibold transition-all active:scale-[0.97]"
                       style={{
-                        background: 'linear-gradient(135deg, #FFB800 0%, #E5A600 100%)',
-                        color: '#0F172A',
+                        background: 'linear-gradient(135deg, #3B9EFF 0%, #2563EB 100%)',
+                        color: '#FFFFFF',
                       }}
                     >
                       <UserPlus className="h-4 w-4" />
@@ -1143,8 +1143,8 @@ export default function AccountSheet() {
                   {/* Odds Format */}
                   <div className="bg-[#1E293B] rounded-lg p-4 flex items-center justify-between gap-3 border border-white/5">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,184,0,0.1)' }}>
-                        <TrendingUp className="h-4 w-4" style={{ color: '#FFB800' }} />
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(59,158,255,0.1)' }}>
+                        <TrendingUp className="h-4 w-4" style={{ color: '#3B9EFF' }} />
                       </div>
                       <p className="text-sm font-medium text-white">Odds Format</p>
                     </div>
@@ -1172,8 +1172,8 @@ export default function AccountSheet() {
                   {/* Currency Display */}
                   <div className="bg-[#1E293B] rounded-lg p-4 flex items-center justify-between gap-3 border border-white/5">
                     <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(255,184,0,0.1)' }}>
-                        <DollarSign className="h-4 w-4" style={{ color: '#FFB800' }} />
+                      <div className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(59,158,255,0.1)' }}>
+                        <DollarSign className="h-4 w-4" style={{ color: '#3B9EFF' }} />
                       </div>
                       <p className="text-sm font-medium text-white">Currency</p>
                     </div>

@@ -61,7 +61,7 @@ function notificationIcon(type: NotificationType) {
     case 'odds':
       return <TrendingUp className="w-4 h-4 text-blue-400 shrink-0" />;
     case 'promo':
-      return <Gift className="w-4 h-4 text-[#FFB800] shrink-0" />;
+      return <Gift className="w-4 h-4 text-[#3B9EFF] shrink-0" />;
     default:
       return <AlertCircle className="w-4 h-4 text-[#94A3B8] shrink-0" />;
   }
