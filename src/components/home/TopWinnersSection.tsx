@@ -4,6 +4,18 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy } from 'lucide-react';
 
+// ─── Seeded PRNG (mulberry32) for deterministic hydration-safe values ─────────
+
+function seededRandom(seed: number) {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // ─── Constants ──────────────────────────────────────────────────────────────
 
 const USERNAMES = [
@@ -38,17 +50,7 @@ const CARD_VARIANTS = {
   }),
 };
 
-// ─── Helpers ────────────────────────────────────────────────────────────────
-
-function pickRandom<T>(arr: T[]): T {
-  return arr[Math.floor(Math.random() * arr.length)];
-}
-
-function randomWinAmount(): number {
-  // Random between ₹500 and ₹50,000, rounded to nice numbers
-  const raw = Math.random() * 49500 + 500;
-  return Math.round(raw / 100) * 100;
-}
+// ─── Helpers (deterministic) ────────────────────────────────────────────────
 
 function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-IN');
@@ -61,21 +63,26 @@ interface Winner {
   avatarColor: string;
 }
 
-function generateWinners(count: number): Winner[] {
+function generateWinners(count: number, seed: number): Winner[] {
+  const rand = seededRandom(seed);
   const winners: Winner[] = [];
   const usedIndices = new Set<number>();
 
   for (let i = 0; i < count; i++) {
     let nameIdx: number;
     do {
-      nameIdx = Math.floor(Math.random() * USERNAMES.length);
+      nameIdx = Math.floor(rand() * USERNAMES.length);
     } while (usedIndices.has(nameIdx) && usedIndices.size < USERNAMES.length);
     usedIndices.add(nameIdx);
 
+    // Deterministic win amount: random between 500 and 50000, rounded to nice numbers
+    const raw = rand() * 49500 + 500;
+    const winAmount = Math.round(raw / 100) * 100;
+
     winners.push({
       username: USERNAMES[nameIdx],
-      game: pickRandom(GAMES),
-      winAmount: randomWinAmount(),
+      game: GAMES[Math.floor(rand() * GAMES.length)],
+      winAmount,
       avatarColor: AVATAR_COLORS[i % AVATAR_COLORS.length],
     });
   }
@@ -123,7 +130,7 @@ function WinnerCard({ winner, index }: { winner: Winner; index: number }) {
 // ─── Section Component ──────────────────────────────────────────────────────
 
 export default function TopWinnersSection() {
-  const winners = useMemo(() => generateWinners(5), []);
+  const winners = useMemo(() => generateWinners(5, 12345), []);
 
   return (
     <motion.section

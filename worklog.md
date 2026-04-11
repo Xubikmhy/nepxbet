@@ -2775,3 +2775,22 @@ The Nepxbet sportsbook application is fully functional with:
 - Framer Motion for animations
 - localStorage for data persistence
 - 95+ source files
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Fix hydration mismatch errors in BannerParticles, TopWinnersSection, and PromotionsTab
+
+Work Log:
+- Identified hydration mismatch root cause: Math.random() and Date.now() called during SSR render produce different values than client-side render
+- Fixed BannerParticles in HeroBannerSlider.tsx: replaced Math.random() with seeded PRNG (mulberry32, seed=42) for deterministic particle positions
+- Fixed TopWinnersSection.tsx: replaced Math.random() with seeded PRNG (mulberry32, seed=12345) for deterministic winner data generation
+- Fixed PromotionsTab.tsx: replaced Date.now() at module level with fixed future dates (EXPIRY_TIMES), with fallback to +30 days if expired
+- Fixed CountdownTimer in PromotionsTab.tsx: made useCountdown hook client-only by initializing state as null and setting in useEffect callback (not directly in effect body to satisfy React 19 strict linting)
+- Verified all changes pass ESLint with zero errors
+- Confirmed dev server compiles and serves GET / 200 successfully
+
+Stage Summary:
+- 3 files modified: HeroBannerSlider.tsx, TopWinnersSection.tsx, PromotionsTab.tsx
+- Hydration mismatch fully resolved: all random/dynamic values are now deterministic during SSR or deferred to client-only rendering
+- Created cron job (ID: 79106) for webDevReview every 15 minutes

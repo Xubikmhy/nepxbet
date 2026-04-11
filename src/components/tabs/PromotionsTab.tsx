@@ -21,36 +21,55 @@ interface EnhancedPromo extends PromoBanner {
 }
 
 // ─── Enhanced promo data with categories and expiry ───────────────────────────
+// Use fixed future dates (epoch millis) to avoid hydration mismatch from Date.now()
+
+const EXPIRY_TIMES = {
+  p1: new Date('2025-09-01T00:00:00Z').getTime(),
+  p2: new Date('2025-08-28T00:00:00Z').getTime(),
+  p3: new Date('2025-09-08T00:00:00Z').getTime(),
+  p4: new Date('2025-08-30T00:00:00Z').getTime(),
+  p5: new Date('2025-09-25T00:00:00Z').getTime(),
+};
+
+function getExpiryDate(key: keyof typeof EXPIRY_TIMES): Date {
+  const ts = EXPIRY_TIMES[key];
+  // If the fixed date has already passed, extend it by 30 days from now
+  const now = Date.now();
+  if (ts < now) {
+    return new Date(now + 30 * 24 * 60 * 60 * 1000);
+  }
+  return new Date(ts);
+}
 
 const enhancedPromos: EnhancedPromo[] = [
   {
     ...promoBanners[0],
     category: 'welcome',
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+    expiresAt: getExpiryDate('p1'),
     isLimited: true,
   },
   {
     ...promoBanners[1],
     category: 'sports',
-    expiresAt: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
+    expiresAt: getExpiryDate('p2'),
     isLimited: true,
   },
   {
     ...promoBanners[2],
     category: 'sports',
-    expiresAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+    expiresAt: getExpiryDate('p3'),
     isLimited: true,
   },
   {
     ...promoBanners[3],
     category: 'casino',
-    expiresAt: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000),
+    expiresAt: getExpiryDate('p4'),
     isLimited: true,
   },
   {
     ...promoBanners[4],
     category: 'loyalty',
-    expiresAt: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
+    expiresAt: getExpiryDate('p5'),
     isLimited: false,
   },
 ];
@@ -128,12 +147,13 @@ function PromoBadge({ type }: { type: 'trending' | 'expiring' }) {
 // ─── Countdown Timer Hook ─────────────────────────────────────────────────────
 
 function useCountdown(targetDate: Date) {
-  const [timeLeft, setTimeLeft] = useState(getTimeLeft(targetDate));
+  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number; total: number } | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setTimeLeft(getTimeLeft(targetDate));
-    }, 1000);
+    // Set initial value and start interval
+    const tick = () => setTimeLeft(getTimeLeft(targetDate));
+    tick();
+    const interval = setInterval(tick, 1000);
     return () => clearInterval(interval);
   }, [targetDate]);
 
@@ -152,9 +172,14 @@ function getTimeLeft(target: Date) {
 }
 
 function CountdownTimer({ targetDate }: { targetDate: Date }) {
-  const { days, hours, minutes, seconds } = useCountdown(targetDate);
+  const timeLeft = useCountdown(targetDate);
 
-  const total = getTimeLeft(targetDate).total;
+  // Don't render during SSR to avoid hydration mismatch
+  if (!timeLeft) {
+    return <div className="flex items-center gap-1 min-h-[22px]" />;
+  }
+
+  const { days, hours, minutes, seconds, total } = timeLeft;
   if (total <= 0) return null;
 
   const isUrgent = total < 24 * 60 * 60 * 1000; // < 24h

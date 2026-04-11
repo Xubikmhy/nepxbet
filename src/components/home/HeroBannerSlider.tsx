@@ -11,6 +11,18 @@ interface HeroBannerSliderProps {
   banners: PromoBanner[];
 }
 
+// ─── Seeded PRNG (mulberry32) for deterministic hydration-safe values ─────────
+
+function seededRandom(seed: number) {
+  let s = seed | 0;
+  return () => {
+    s = (s + 0x6d2b79f5) | 0;
+    let t = Math.imul(s ^ (s >>> 15), 1 | s);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 // ─── Animated particles for banner background ─────────────────────────────────
 
 interface Particle {
@@ -25,14 +37,15 @@ interface Particle {
 
 function BannerParticles() {
   const particles = useMemo<Particle[]>(() => {
+    const rand = seededRandom(42); // fixed seed ensures deterministic values
     return Array.from({ length: 18 }, (_, i) => ({
       id: i,
-      x: Math.random() * 100,
-      y: Math.random() * 100,
-      size: Math.random() * 3 + 1,
-      opacity: Math.random() * 0.25 + 0.05,
-      duration: Math.random() * 6 + 4,
-      delay: Math.random() * 3,
+      x: rand() * 100,
+      y: rand() * 100,
+      size: rand() * 3 + 1,
+      opacity: rand() * 0.25 + 0.05,
+      duration: rand() * 6 + 4,
+      delay: rand() * 3,
     }));
   }, []);
 
