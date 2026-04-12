@@ -5,7 +5,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight, Sparkle } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import { useUIStore } from '@/store/useUIStore';
-import { LiveActivityTicker } from '@/components/live/LiveActivityFeed';
 import type { CasinoGame } from '@/types';
 
 // ─── Category Types ─────────────────────────────────────────────────────────
@@ -721,9 +720,6 @@ export default function CasinoTab() {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Live Activity Ticker (mobile) */}
-      <LiveActivityTicker />
-
       {/* Section Header */}
       <div className="flex items-center gap-2">
         <Gamepad2 className="w-5 h-5 text-[#1C6FBF]" />

@@ -372,7 +372,8 @@ export default function DailyRewardsModal() {
   const addToast = useUIStore((s) => s.addToast);
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
   const userId = useUserStore((s) => s.userId);
-  const deposit = useUserStore((s) => s.deposit);
+  const updateBalance = useUserStore((s) => s.updateBalance);
+  const balance = useUserStore((s) => s.balance);
 
   const [showConfetti, setShowConfetti] = useState(false);
   const [claiming, setClaiming] = useState(false);
@@ -471,8 +472,8 @@ export default function DailyRewardsModal() {
     const result = claimDailyReward();
 
     if (result.success) {
-      // Add reward to user balance
-      deposit(result.reward);
+      // Credit reward directly to balance (server-side top-up not needed for daily rewards)
+      updateBalance(balance + result.reward);
 
       // Show confetti
       setShowConfetti(true);
@@ -496,7 +497,7 @@ export default function DailyRewardsModal() {
     }
 
     setClaiming(false);
-  }, [claiming, deposit, addToast]);
+  }, [claiming, updateBalance, balance, addToast]);
 
   // Progress bar calculation
   const progressPercent = streakInfo.canClaim

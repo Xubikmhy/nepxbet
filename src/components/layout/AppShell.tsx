@@ -23,6 +23,9 @@ export default function AppShell({ children }: AppShellProps) {
       {/* Sticky sports nav (sticks below header) */}
       <SportsNav />
 
+      {/* Mobile activity ticker spacer */}
+      <div className="lg:hidden h-9 flex-shrink-0" />
+
       {/* Main scrollable content area */}
       <main
         className="flex-1 pt-[env(safe-area-inset-top)]"

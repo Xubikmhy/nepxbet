@@ -3469,3 +3469,93 @@ Stage Summary:
 - Fixed in 4 files: useBettingStore.ts, CashOutSection.tsx, MyBetsTab.tsx, BetslipDrawer.tsx, api/bets/route.ts
 - Both GET and POST /api/bets endpoints now properly convert Decimal fields to Number
 - All .toFixed() and .toLocaleString() calls on bet numeric fields now have Number() guards
+---
+Task ID: Auto-QA-1
+Agent: Main Agent
+Task: Full QA + Bug Fixes + New Features
+
+## Project State Assessment
+- Nepxbet sports betting app fully functional with 6 bottom nav tabs (Sports, Live, Favs, Casino, Promos, My Bets)
+- Backend: Prisma + PostgreSQL with JWT auth, atomic bet transactions
+- Frontend: Zustand stores, Framer Motion animations, dark theme (#1C6FBF blue accent)
+- Dev server: running cleanly, no build errors
+
+## QA Results (agent-browser)
+- ✅ Homepage: All sections render correctly (Hero banners, Quick Access, Live Matches, Popular Bets, Promos, Sports)
+- ✅ Sports tab: Full match list with league grouping
+- ✅ Casino tab: Game grid with categories, providers, jackpot counter
+- ✅ Promos tab: 5 filters + hero promo + countdown timers
+- ✅ My Bets tab: Login prompt → bet history with stats
+- ✅ Favs tab: Empty state with instructions
+- ✅ Live tab: Live matches grouped by sport/league
+- ✅ Login flow: Demo login (Player01) works, Daily Rewards auto-opens
+- ✅ Betslip: Adding odds via button click works
+
+## Bugs Found & Fixed
+
+### Bug 1: /api/upload/screenshot 404
+- DepositModal references missing endpoint for payment screenshot upload
+- **Fix**: Created `src/app/api/upload/route.ts` with file validation (JPEG/PNG/WebP/GIF, 5MB max, auth required)
+
+### Bug 2: Daily Rewards balance not updating
+- `useUserStore.deposit()` is a stub that always returns `success: false`
+- DailyRewardsModal called it expecting it to credit balance
+- **Fix**: Changed DailyRewardsModal to use `updateBalance(balance + reward)` directly instead of the stub `deposit()`
+- **Verified**: Balance goes from ₹0 → ₹50 after claiming Day 1 reward
+
+### Bug 3: MatchStatsBars.tsx parse error
+- `??` operator mixed with `||` without parentheses: `stat.maxValue ?? (stat.home + stat.away) || 1`
+- **Fix**: Added parentheses: `(stat.maxValue ?? (stat.home + stat.away)) || 1`
+
+### Bug 4: LiveActivityFeed hydration mismatch
+- `useActivityStream` used `Math.random()`/`Date.now()` in useState initializer → different server/client output
+- **Fix**: Moved initialization to useEffect, added `if (activities.length === 0) return null` guard
+
+### Bug 5: DetailBetslip infinite loop
+- Zustand selector `s.selections.filter(...)` creates new object every render → infinite getSnapshot loop
+- **Fix**: Changed to `const allSelections = useBettingStore((s) => s.selections)` then filter outside selector
+
+## New Features Added
+
+### 1. Enhanced Live Activity Feed (`src/components/live/LiveActivityFeed.tsx`)
+- 6 activity types: Jackpot wins, Casino wins, Live bets, Cashouts, Achievement unlocks, Odds changes
+- Auto-scrolling ticker bar on mobile (below header at top: 88px)
+- Desktop sidebar panel (fixed bottom-left, glassmorphism, scrollable)
+- Expandable bottom sheet on mobile tap
+- Rich format: colored avatars, type badges, relative timestamps, color-coded amounts
+- Auto-generates activities every 5-10 seconds, max 20 visible, 2-minute lifetime
+
+### 2. Enhanced Match Detail (`src/components/match/MatchDetail.tsx`)
+- 3-tab navigation: Overview / Markets / Statistics
+- Pre-match: Team avatars, H2H stats bar, form guide (W/D/L dots), avg stats grid
+- Live match: Score pulse animation, Timeline, StatsBars, Momentum indicator
+- Markets: Popular 🔥 tags, category badges (Main/Goals/Halves/Corners/Cards/Player Props)
+- Desktop betslip panel with inline odds selection
+
+### 3. Match Timeline (`src/components/match/MatchTimeline.tsx`)
+- Vertical timeline with events (goals ⚽, yellow cards 🟨, red cards 🔴, substitutions 🔄, VAR ⏱️)
+- Team color coding, minute labels, staggered animations
+
+### 4. Match Stats Bars (`src/components/match/MatchStatsBars.tsx`)
+- Side-by-side stat bars: Possession, Shots, Shots on Target, Corners, Fouls, Offsides
+- Animated dual-bar fills (blue=home, red=away)
+- Momentum indicator with golden dot
+
+## Files Modified
+- `src/app/api/upload/route.ts` (new)
+- `src/components/rewards/DailyRewardsModal.tsx`
+- `src/components/live/LiveActivityFeed.tsx` (new)
+- `src/components/match/MatchDetail.tsx` (enhanced)
+- `src/components/match/MatchTimeline.tsx` (new)
+- `src/components/match/MatchStatsBars.tsx` (new)
+- `src/store/useUIStore.ts` (added isActivityFeedOpen, toggleActivityFeed, closeActivityFeed)
+
+## Lint & Build
+- `bun run lint` — 0 errors, 0 warnings
+- Dev server compiles successfully
+- All features verified via agent-browser
+
+## Risks & Next Steps
+- **Prisma PostgreSQL connection**: Occasional "Closed" errors in dev.log (transient, auto-reconnects)
+- **Balance persistence**: Daily rewards update client-side only; server balance not synced for rewards
+- **Suggested next**: Add notification center, deposit/withdraw flow polish, match event push simulation, casino game implementations

@@ -12,6 +12,10 @@ import {
   X,
   Minus,
   Receipt,
+  Flame,
+  Trophy,
+  Zap,
+  Clock,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import { useMatchStore } from '@/store/useMatchStore';
@@ -32,6 +36,8 @@ import {
 import type { BetSelection } from '@/types';
 import ClientTime from '@/components/ui/ClientTime';
 import MatchStatsPanel from '@/components/match/MatchStatsPanel';
+import MatchTimeline from '@/components/match/MatchTimeline';
+import MatchStatsBars from '@/components/match/MatchStatsBars';
 
 // ─── Animation Variants ─────────────────────────────────────────────────────────
 
@@ -61,7 +67,27 @@ function formatCurrency(v: number): string {
   return `₹${v.toLocaleString('en-IN', { maximumFractionDigits: 2 })}`;
 }
 
-// formatDate removed — replaced by ClientTime + useMemo formatters inside MatchHeader
+// Team colors for avatar backgrounds
+const TEAM_COLORS = [
+  '#1C6FBF', '#E53E3E', '#38A169', '#D69E2E', '#805AD5',
+  '#DD6B20', '#319795', '#B83280', '#2B6CB0', '#C53030',
+];
+
+function getTeamColor(name: string): string {
+  let hash = 0;
+  for (let i = 0; i < name.length; i++) {
+    hash = name.charCodeAt(i) + ((hash << 5) - hash);
+  }
+  return TEAM_COLORS[Math.abs(hash) % TEAM_COLORS.length];
+}
+
+function getTeamInitials(name: string): string {
+  const parts = name.replace(/[^a-zA-Z\s]/g, '').split(/\s+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+  return name.slice(0, 2).toUpperCase();
+}
 
 // ═══════════════════════════════════════════════════════════════════════════════
 // DETAIL ODDS BUTTON
@@ -92,7 +118,7 @@ function DetailOddsButton({
   const isSelected = selections.some((s: BetSelection) => s.id === selectionId);
   const [flash, setFlash] = useState<'up' | 'down' | null>(null);
 
-  // Simulate odds change flash after random 3-6s delay
+  // Simulate odds change flash
   useEffect(() => {
     const delay = 3000 + Math.random() * 3000;
     const timer = setTimeout(() => {
@@ -108,7 +134,6 @@ function DetailOddsButton({
     if (isSelected) {
       removeSelection(selectionId);
     } else {
-      // Remove any existing selection from the same market
       const existingFromMarket = selections.find(
         (s: BetSelection) => s.id.startsWith(`${matchId}-${marketId}-`)
       );
@@ -185,7 +210,7 @@ function DetailOddsButton({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// PAIRED OUTCOME ROW (Over/Under, Handicap)
+// PAIRED OUTCOME ROW
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function PairedOutcomeRow({
@@ -201,7 +226,6 @@ function PairedOutcomeRow({
   matchId: string;
   matchName: string;
 }) {
-  // Group into pairs (Over/Under)
   const rows: DetailOutcome[][] = [];
   for (let i = 0; i < outcomes.length; i += 2) {
     rows.push(outcomes.slice(i, i + 2));
@@ -294,7 +318,7 @@ function PlayerMarketRow({
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MARKET ACCORDION
+// MARKET ACCORDION (Enhanced with Popular tag and category badges)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 interface MarketAccordionProps {
@@ -304,6 +328,8 @@ interface MarketAccordionProps {
   forceOpen?: boolean;
 }
 
+const POPULAR_MARKETS = new Set(['match-result', 'total-goals', 'btts', 'double-chance']);
+
 function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccordionProps) {
   const [internalOpen, setInternalOpen] = useState(market.defaultOpen);
   const isOpen = forceOpen !== undefined ? forceOpen : internalOpen;
@@ -311,12 +337,24 @@ function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccord
   const columns = getMarketColumns(market.id);
   const isPlayer = isPlayerMarket(market.id);
   const isPaired = isPairedMarket(market.id);
+  const isPopular = POPULAR_MARKETS.has(market.id);
 
   const toggleOpen = useCallback(() => {
     if (forceOpen === undefined) {
       setInternalOpen((prev) => !prev);
     }
   }, [forceOpen]);
+
+  // Category label
+  const categoryLabels: Record<string, { label: string; color: string }> = {
+    main: { label: 'Main', color: 'bg-[#1C6FBF]/15 text-[#1C6FBF]' },
+    goals: { label: 'Goals', color: 'bg-[#22C55E]/15 text-[#22C55E]' },
+    halves: { label: 'Halves', color: 'bg-[#FFB800]/15 text-[#FFB800]' },
+    corners: { label: 'Corners', color: 'bg-[#805AD5]/15 text-[#805AD5]' },
+    cards: { label: 'Cards', color: 'bg-[#F85149]/15 text-[#F85149]' },
+    players: { label: 'Player Props', color: 'bg-[#319795]/15 text-[#319795]' },
+  };
+  const catInfo = categoryLabels[market.category];
 
   return (
     <div className="bg-[#161827] rounded-lg overflow-hidden border border-[#2A2D42]">
@@ -325,7 +363,20 @@ function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccord
         onClick={toggleOpen}
         className="w-full flex items-center justify-between px-4 py-3 hover:bg-[#334155] transition-colors cursor-pointer"
       >
-        <span className="text-sm font-semibold text-white">{market.label}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-sm font-semibold text-white truncate">{market.label}</span>
+          {isPopular && (
+            <span className="flex items-center gap-0.5 bg-[#FFB800]/15 text-[#FFB800] text-[8px] font-bold px-1.5 py-0.5 rounded-full shrink-0 uppercase tracking-wider">
+              <Flame className="w-2.5 h-2.5" />
+              Popular
+            </span>
+          )}
+          {catInfo && (
+            <span className={`text-[8px] font-bold px-1.5 py-0.5 rounded-full shrink-0 uppercase tracking-wider ${catInfo.color}`}>
+              {catInfo.label}
+            </span>
+          )}
+        </div>
         <div className="flex items-center gap-2">
           <span className="text-[10px] font-bold text-[#8A8FA8] bg-[#252839] px-2 py-0.5 rounded-full tabular-nums">
             {market.outcomes.length}
@@ -392,14 +443,27 @@ function MarketAccordion({ market, matchId, matchName, forceOpen }: MarketAccord
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MATCH HEADER BANNER
+// ENHANCED MATCH HEADER BANNER
 // ═══════════════════════════════════════════════════════════════════════════════
+
+function TeamAvatar({ name }: { name: string }) {
+  const color = getTeamColor(name);
+  const initials = getTeamInitials(name);
+
+  return (
+    <div
+      className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 border-2 border-white/10"
+      style={{ backgroundColor: color }}
+    >
+      <span className="text-xs font-black text-white tracking-wide">{initials}</span>
+    </div>
+  );
+}
 
 function MatchHeader({ matchId }: { matchId: string }) {
   const matches = useMatchStore((s) => s.matches);
   const match = matches[matchId];
 
-  // Fallback to detailMatch mock data if store doesn't have the match
   const homeTeam = match?.homeTeam.shortName ?? detailMatch.homeTeam.shortName;
   const awayTeam = match?.awayTeam.shortName ?? detailMatch.awayTeam.shortName;
   const leagueName = match?.leagueName ?? detailMatch.league;
@@ -412,8 +476,9 @@ function MatchHeader({ matchId }: { matchId: string }) {
 
   const isLive = status === 'live';
   const isPreMatch = status === 'upcoming';
+  const homeTeamColor = getTeamColor(homeTeam);
+  const awayTeamColor = getTeamColor(awayTeam);
 
-  // Memoized client-side formatters to avoid hydration mismatch (server UTC vs client timezone)
   const formatTime = useMemo(() => (iso: string) => {
     return new Date(iso).toLocaleTimeString('en-GB', {
       hour: '2-digit',
@@ -455,12 +520,13 @@ function MatchHeader({ matchId }: { matchId: string }) {
         )}
       </div>
 
-      {/* Teams & Score */}
+      {/* Teams & Score with Avatars */}
       <div className="flex items-center justify-between py-1">
-        {/* Home Team (right-aligned) */}
-        <div className="flex-1 text-right pr-4">
-          <p className="text-base font-bold text-white leading-tight">{homeTeam}</p>
-          <p className="text-[10px] text-[#64748B] mt-0.5">Home</p>
+        {/* Home Team */}
+        <div className="flex-1 text-right pr-3 flex flex-col items-end gap-1.5">
+          <TeamAvatar name={homeTeam} />
+          <p className="text-sm font-bold text-white leading-tight">{homeTeam}</p>
+          <p className="text-[10px] text-[#64748B]">Home</p>
         </div>
 
         {/* Score / Time */}
@@ -468,18 +534,35 @@ function MatchHeader({ matchId }: { matchId: string }) {
           {isLive ? (
             <>
               <div className="flex items-center gap-2">
-                <span className="text-3xl font-extrabold text-white tabular-nums">
+                <motion.span
+                  key={`home-${homeScore}`}
+                  initial={{ scale: 1.3, color: '#4ADE80' }}
+                  animate={{ scale: 1, color: '#FFFFFF' }}
+                  transition={{ duration: 0.4, type: 'spring', stiffness: 300 }}
+                  className="text-3xl font-extrabold text-white tabular-nums"
+                >
                   {homeScore}
-                </span>
+                </motion.span>
                 <span className="text-xl font-bold text-[#64748B]">:</span>
-                <span className="text-3xl font-extrabold text-white tabular-nums">
+                <motion.span
+                  key={`away-${awayScore}`}
+                  initial={{ scale: 1.3, color: '#4ADE80' }}
+                  animate={{ scale: 1, color: '#FFFFFF' }}
+                  transition={{ duration: 0.4, type: 'spring', stiffness: 300 }}
+                  className="text-3xl font-extrabold text-white tabular-nums"
+                >
                   {awayScore}
-                </span>
+                </motion.span>
               </div>
               {liveMinute !== undefined && (
-                <p className="text-[10px] font-bold text-[#F85149] tabular-nums mt-0.5">
+                <motion.p
+                  key={`minute-${liveMinute}`}
+                  initial={{ opacity: 0, y: -4 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="text-[10px] font-bold text-[#F85149] tabular-nums mt-0.5"
+                >
                   {liveMinute}&apos; {livePeriod ?? ''}
-                </p>
+                </motion.p>
               )}
             </>
           ) : (
@@ -496,10 +579,11 @@ function MatchHeader({ matchId }: { matchId: string }) {
           )}
         </div>
 
-        {/* Away Team (left-aligned) */}
-        <div className="flex-1 text-left pl-4">
-          <p className="text-base font-bold text-white leading-tight">{awayTeam}</p>
-          <p className="text-[10px] text-[#64748B] mt-0.5">Away</p>
+        {/* Away Team */}
+        <div className="flex-1 text-left pl-3 flex flex-col items-start gap-1.5">
+          <TeamAvatar name={awayTeam} />
+          <p className="text-sm font-bold text-white leading-tight">{awayTeam}</p>
+          <p className="text-[10px] text-[#64748B]">Away</p>
         </div>
       </div>
 
@@ -512,20 +596,195 @@ function MatchHeader({ matchId }: { matchId: string }) {
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
+// PRE-MATCH SECTION (H2H, Form Guide, Stats Preview)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+function PreMatchSection({ matchId }: { matchId: string }) {
+  const matches = useMatchStore((s) => s.matches);
+  const match = matches[matchId];
+
+  const seed = matchId.charCodeAt(matchId.length - 1) + (matchId.charCodeAt(0) * 3);
+
+  // Form guide: last 5 results (deterministic)
+  const homeForm = useMemo(() => {
+    const results: ('W' | 'D' | 'L')[] = [];
+    const formSeed = seed % 50;
+    const patterns = ['WWWDW', 'WLWDW', 'DWLWW', 'WDWDW', 'LWDWL', 'WDLWL', 'WWLDW', 'WDWDL'];
+    const pattern = patterns[formSeed % patterns.length];
+    for (let i = 0; i < 5; i++) results.push(pattern[i] as 'W' | 'D' | 'L');
+    return results;
+  }, [seed]);
+
+  const awayForm = useMemo(() => {
+    const results: ('W' | 'D' | 'L')[] = [];
+    const formSeed = (seed + 7) % 50;
+    const patterns = ['WDWLW', 'WWDWL', 'DLWWD', 'LDWDW', 'WWDWL', 'WLWDL', 'DWWLW', 'LDLWL'];
+    const pattern = patterns[formSeed % patterns.length];
+    for (let i = 0; i < 5; i++) results.push(pattern[i] as 'W' | 'D' | 'L');
+    return results;
+  }, [seed]);
+
+  // H2H stats
+  const h2h = useMemo(() => {
+    const homeWins = 1 + (seed % 4);
+    const draws = seed % 3;
+    const awayWins = 1 + ((seed + 2) % 3);
+    return { homeWins, draws, awayWins };
+  }, [seed]);
+
+  // Stats preview
+  const statsPreview = useMemo(() => {
+    const variation = (seed % 10) - 5;
+    return {
+      avgGoals: (2.3 + (seed % 5) * 0.2).toFixed(1),
+      avgCorners: (8.5 + (seed % 4) * 0.5).toFixed(1),
+      avgCards: (3.2 + (seed % 3) * 0.3).toFixed(1),
+    };
+  }, [seed]);
+
+  const formColors = { W: 'bg-[#22C55E]', D: 'bg-[#FFB800]', L: 'bg-[#F85149]' };
+  const formLabels = { W: 'W', D: 'D', L: 'L' };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className="bg-[#161827] border-b border-[#2A2D42]"
+    >
+      <div className="px-4 py-3">
+        <h3 className="text-[11px] font-bold text-white uppercase tracking-wider mb-3">
+          Match Preview
+        </h3>
+
+        {/* Form Guide */}
+        <div className="mb-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Trophy className="w-3.5 h-3.5 text-[#FFB800]" />
+            <span className="text-[10px] text-[#8A8FA8] font-semibold uppercase tracking-wider">Recent Form</span>
+          </div>
+          <div className="flex items-center justify-between">
+            {/* Home form */}
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] text-[#94A3B8] w-6 text-right">Home</span>
+              <div className="flex gap-1">
+                {homeForm.map((result, i) => (
+                  <motion.div
+                    key={`hf-${i}`}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: i * 0.06, type: 'spring', stiffness: 400, damping: 15 }}
+                    className={`w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-black text-white ${formColors[result]}`}
+                    title={formLabels[result]}
+                  >
+                    {formLabels[result]}
+                  </motion.div>
+                ))}
+              </div>
+            </div>
+
+            <span className="text-[9px] text-[#64748B] font-bold">LAST 5</span>
+
+            {/* Away form */}
+            <div className="flex items-center gap-2">
+              <div className="flex gap-1">
+                {awayForm.map((result, i) => (
+                  <motion.div
+                    key={`af-${i}`}
+                    initial={{ scale: 0 }}
+                    animate={{ scale: 1 }}
+                    transition={{ delay: i * 0.06 + 0.3, type: 'spring', stiffness: 400, damping: 15 }}
+                    className={`w-6 h-6 rounded-md flex items-center justify-center text-[9px] font-black text-white ${formColors[result]}`}
+                    title={formLabels[result]}
+                  >
+                    {formLabels[result]}
+                  </motion.div>
+                ))}
+              </div>
+              <span className="text-[10px] text-[#94A3B8] w-6 text-left">Away</span>
+            </div>
+          </div>
+        </div>
+
+        {/* H2H Stats */}
+        <div className="mb-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Zap className="w-3.5 h-3.5 text-[#1C6FBF]" />
+            <span className="text-[10px] text-[#8A8FA8] font-semibold uppercase tracking-wider">Head to Head</span>
+            <span className="text-[9px] text-[#64748B] ml-auto">Last 5 meetings</span>
+          </div>
+          <div className="flex items-center gap-1 h-5 bg-[#0F1120] rounded-full overflow-hidden">
+            <motion.div
+              className="h-full bg-[#1C6FBF] rounded-l-full flex items-center justify-center"
+              initial={{ width: 0 }}
+              animate={{ width: `${(h2h.homeWins / 5) * 100}%` }}
+              transition={{ duration: 0.6, delay: 0.2 }}
+            >
+              <span className="text-[9px] font-bold text-white pl-2">{h2h.homeWins}W</span>
+            </motion.div>
+            <motion.div
+              className="h-full bg-[#FFB800] flex items-center justify-center"
+              initial={{ width: 0 }}
+              animate={{ width: `${(h2h.draws / 5) * 100}%` }}
+              transition={{ duration: 0.6, delay: 0.3 }}
+            >
+              <span className="text-[9px] font-bold text-black">{h2h.draws}D</span>
+            </motion.div>
+            <motion.div
+              className="h-full bg-[#F85149] rounded-r-full flex items-center justify-center"
+              initial={{ width: 0 }}
+              animate={{ width: `${(h2h.awayWins / 5) * 100}%` }}
+              transition={{ duration: 0.6, delay: 0.4 }}
+            >
+              <span className="text-[9px] font-bold text-white pr-2">{h2h.awayWins}W</span>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Stats Preview */}
+        <div>
+          <div className="flex items-center gap-2 mb-2">
+            <Clock className="w-3.5 h-3.5 text-[#319795]" />
+            <span className="text-[10px] text-[#8A8FA8] font-semibold uppercase tracking-wider">Avg. Stats</span>
+          </div>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { label: 'Goals', value: statsPreview.avgGoals },
+              { label: 'Corners', value: statsPreview.avgCorners },
+              { label: 'Cards', value: statsPreview.avgCards },
+            ].map((item) => (
+              <div key={item.label} className="bg-[#0F1120] rounded-lg px-2 py-1.5 text-center">
+                <p className="text-sm font-bold text-white tabular-nums">{item.value}</p>
+                <p className="text-[8px] text-[#64748B] uppercase tracking-wider">{item.label}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
 // FEATURED MARKET (Pinned 1X2)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function FeaturedMarket({ matchId, matchName }: { matchId: string; matchName: string }) {
-  // Use the first market from allDetailMarkets as the featured 1X2
   const primaryMarket = allDetailMarkets.find((m) => m.id === 'match-result');
   if (!primaryMarket) return null;
 
   return (
     <div className="bg-[#161827] border-b border-[#2A2D42]">
       <div className="flex items-center justify-between px-4 py-2.5">
-        <span className="text-xs font-semibold text-[#8A8FA8]">
-          {primaryMarket.label}
-        </span>
+        <div className="flex items-center gap-2">
+          <span className="text-xs font-semibold text-[#8A8FA8]">
+            {primaryMarket.label}
+          </span>
+          <span className="flex items-center gap-0.5 bg-[#FFB800]/15 text-[#FFB800] text-[8px] font-bold px-1.5 py-0.5 rounded-full uppercase tracking-wider">
+            <Flame className="w-2.5 h-2.5" />
+            Popular
+          </span>
+        </div>
         <span className="text-[10px] text-[#64748B] tabular-nums">
           {primaryMarket.outcomes.length} outcomes
         </span>
@@ -547,7 +806,7 @@ function FeaturedMarket({ matchId, matchName }: { matchId: string; matchName: st
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MARKET TAB BAR
+// MARKET TAB BAR (Enhanced with category count badges)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function MarketTabBar({
@@ -565,31 +824,48 @@ function MarketTabBar({
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  // Count markets per category
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const m of allDetailMarkets) {
+      counts[m.category] = (counts[m.category] || 0) + 1;
+    }
+    return counts;
+  }, []);
+
   return (
     <div className="sticky top-0 z-10 bg-[#0F1120] border-b border-[#2A2D42]">
       <div
         ref={scrollRef}
         className="flex overflow-x-auto px-3 gap-1 pt-2 pb-2 no-scrollbar"
       >
-        {marketTabs.map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => onTabChange(tab.id)}
-            className={`
-              relative shrink-0 px-3.5 py-1.5 rounded-md text-[11px] font-semibold
-              transition-all cursor-pointer whitespace-nowrap
-              ${
-                activeTab === tab.id
-                  ? 'text-white bg-[#1E90FF]'
-                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#334155]'
-              }
-            `}
-          >
-            {tab.label}
-          </button>
-        ))}
+        {marketTabs.map((tab) => {
+          const count = tab.id === 'all' ? allDetailMarkets.length : (categoryCounts[tab.id] || 0);
+          return (
+            <button
+              key={tab.id}
+              onClick={() => onTabChange(tab.id)}
+              className={`
+                relative shrink-0 flex items-center gap-1.5 px-3.5 py-1.5 rounded-md text-[11px] font-semibold
+                transition-all cursor-pointer whitespace-nowrap
+                ${
+                  activeTab === tab.id
+                    ? 'text-white bg-[#1E90FF]'
+                    : 'text-[#8A8FA8] hover:text-white hover:bg-[#334155]'
+                }
+              `}
+            >
+              {tab.label}
+              <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full tabular-nums ${
+                activeTab === tab.id ? 'bg-white/20 text-white' : 'bg-[#252839] text-[#64748B]'
+              }`}>
+                {count}
+              </span>
+            </button>
+          );
+        })}
       </div>
-      {/* Bottom row: market count + expand/collapse */}
+      {/* Bottom row */}
       <div className="flex items-center justify-between px-4 py-1.5 border-t border-[#2A2D42]/50">
         <span className="text-[10px] text-[#64748B] tabular-nums">
           {marketCount} market{marketCount !== 1 ? 's' : ''}
@@ -610,9 +886,8 @@ function MarketTabBar({
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function DetailBetslip({ matchId }: { matchId: string }) {
-  const selections = useBettingStore((s) =>
-    s.selections.filter((sel: BetSelection) => sel.matchId === matchId)
-  );
+  const allSelections = useBettingStore((s) => s.selections);
+  const selections = allSelections.filter((sel: BetSelection) => sel.matchId === matchId);
   const removeSelection = useBettingStore((s) => s.removeSelection);
   const globalStake = useBettingStore((s) => s.globalStake);
   const setGlobalStake = useBettingStore((s) => s.setGlobalStake);
@@ -628,7 +903,6 @@ function DetailBetslip({ matchId }: { matchId: string }) {
 
   const potentialWin = totalOdds * globalStake;
 
-  // Empty state
   if (selections.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center py-12 text-center">
@@ -643,7 +917,6 @@ function DetailBetslip({ matchId }: { matchId: string }) {
 
   return (
     <div className="flex flex-col gap-3">
-      {/* Selection cards */}
       <AnimatePresence mode="popLayout">
         {selections.map((sel: BetSelection) => (
           <motion.div
@@ -657,12 +930,8 @@ function DetailBetslip({ matchId }: { matchId: string }) {
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] text-[#8A8FA8] font-medium">
-                  {sel.marketName}
-                </p>
-                <p className="text-xs font-semibold text-white truncate mt-0.5">
-                  {sel.outcomeName}
-                </p>
+                <p className="text-[10px] text-[#8A8FA8] font-medium">{sel.marketName}</p>
+                <p className="text-xs font-semibold text-white truncate mt-0.5">{sel.outcomeName}</p>
               </div>
               <button
                 onClick={() => removeSelection(sel.id)}
@@ -673,42 +942,32 @@ function DetailBetslip({ matchId }: { matchId: string }) {
               </button>
             </div>
             <div className="flex items-center justify-between mt-2 pt-2 border-t border-[#2A2D42]/60">
-              <span className="text-[10px] text-[#64748B] truncate max-w-[60%]">
-                {sel.matchName}
-              </span>
-              <span className="text-sm font-bold text-[#1E90FF] tabular-nums">
-                {sel.currentOdds.toFixed(2)}
-              </span>
+              <span className="text-[10px] text-[#64748B] truncate max-w-[60%]">{sel.matchName}</span>
+              <span className="text-sm font-bold text-[#1E90FF] tabular-nums">{sel.currentOdds.toFixed(2)}</span>
             </div>
           </motion.div>
         ))}
       </AnimatePresence>
 
-      {/* Stake Input */}
       <div>
         <label className="block text-[10px] text-[#8A8FA8] mb-1.5 font-semibold uppercase tracking-wide">
           Stake Amount
         </label>
         <div className="relative">
-          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B] font-medium">
-            ₹
-          </span>
+          <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B] font-medium">₹</span>
           <input
             type="number"
             inputMode="decimal"
             placeholder="0"
             value={globalStake || ''}
             onChange={(e) =>
-              setGlobalStake(
-                parseFloat(e.target.value.replace(/[^0-9.]/g, '')) || 0
-              )
+              setGlobalStake(parseFloat(e.target.value.replace(/[^0-9.]/g, '')) || 0)
             }
             className="w-full h-11 pl-7 pr-3 bg-[#0F1120] border border-[#2A2D42] rounded-lg text-sm font-semibold text-white tabular-nums focus:outline-none focus:border-[#1E90FF] focus:ring-1 focus:ring-[#1E90FF]/30 transition-colors [appearance:textfield] [&::-webkit-outer-spin-button]:appearance:none [&::-webkit-inner-spin-button]:appearance:none"
           />
         </div>
       </div>
 
-      {/* Quick Stake Buttons */}
       <div className="flex gap-1">
         {[100, 500, 1000, 2500].map((amt) => (
           <button
@@ -721,13 +980,10 @@ function DetailBetslip({ matchId }: { matchId: string }) {
         ))}
       </div>
 
-      {/* Summary */}
       <div className="space-y-2 py-3 border-t border-[#2A2D42]">
         <div className="flex justify-between items-center">
           <span className="text-[11px] text-[#8A8FA8]">Combined Odds</span>
-          <span className="text-sm font-bold text-[#1E90FF] tabular-nums">
-            {totalOdds.toFixed(2)}
-          </span>
+          <span className="text-sm font-bold text-[#1E90FF] tabular-nums">{totalOdds.toFixed(2)}</span>
         </div>
         <div className="flex justify-between items-center">
           <span className="text-[11px] text-[#8A8FA8]">Potential Win</span>
@@ -737,7 +993,6 @@ function DetailBetslip({ matchId }: { matchId: string }) {
         </div>
       </div>
 
-      {/* Bet Result Message */}
       <AnimatePresence>
         {lastBetResult && (
           <motion.div
@@ -755,7 +1010,6 @@ function DetailBetslip({ matchId }: { matchId: string }) {
         )}
       </AnimatePresence>
 
-      {/* Place Bet Button */}
       <button
         onClick={async () => {
           if (!isAuthenticated) {
@@ -797,11 +1051,7 @@ function DetailBetslip({ matchId }: { matchId: string }) {
 // MOBILE BOTTOM BET BAR
 // ═══════════════════════════════════════════════════════════════════════════════
 
-function MobileBottomBar({
-  selectionCount,
-}: {
-  selectionCount: number;
-}) {
+function MobileBottomBar({ selectionCount }: { selectionCount: number }) {
   return (
     <div className="lg:hidden fixed bottom-0 left-0 right-0 bg-[#161827] border-t border-[#2A2D42] px-4 py-3 flex items-center justify-between z-20 pb-[max(12px,env(safe-area-inset-bottom))]">
       <div className="flex items-center gap-2.5">
@@ -823,155 +1073,34 @@ function MobileBottomBar({
         onClick={() => useUIStore.getState().openBetslip()}
         className="h-9 px-5 rounded-lg bg-[#1E90FF] text-white text-xs font-bold hover:bg-[#1E90FF]/90 active:scale-[0.97] transition-all cursor-pointer"
       >
-        {selectionCount > 0 ? `Open Slip` : 'View'}
+        {selectionCount > 0 ? 'Open Slip' : 'View'}
       </button>
     </div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MATCH STATISTICS MINI-WIDGET (for LIVE matches)
+// LIVE SECTION (Events + Stats)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-interface StatRowProps {
-  label: string;
-  home: number;
-  away: number;
-  isBar?: boolean;
-}
-
-function StatRow({ label, home, away, isBar = false }: StatRowProps) {
-  const total = home + away || 1;
-  const homePct = (home / total) * 100;
-
-  return (
-    <div className="flex items-center gap-3">
-      <span className="text-sm font-bold text-white tabular-nums w-6 text-right shrink-0">
-        {home}
-      </span>
-      {isBar ? (
-        <div className="flex-1 flex flex-col gap-0.5">
-          <div className="h-1 bg-[#2A2D42] rounded-full overflow-hidden flex">
-            <motion.div
-              className="h-full bg-[#1C6FBF] rounded-full"
-              initial={{ width: 0 }}
-              animate={{ width: `${homePct}%` }}
-              transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: 0.3 }}
-            />
-            <motion.div
-              className="h-full bg-[#F85149] rounded-full"
-              initial={{ width: 0 }}
-              animate={{ width: `${100 - homePct}%` }}
-              transition={{ duration: 0.6, ease: [0.32, 0.72, 0, 1], delay: 0.3 }}
-            />
-          </div>
-          <span className="text-[9px] text-[#64748B] text-center">{label}</span>
-        </div>
-      ) : (
-        <div className="flex-1 flex flex-col items-center">
-          <span className="text-[9px] text-[#64748B]">{label}</span>
-        </div>
-      )}
-      <span className="text-sm font-bold text-white tabular-nums w-6 text-left shrink-0">
-        {away}
-      </span>
-    </div>
-  );
-}
-
-interface CardsDisplayProps {
-  yellow: { home: number; away: number };
-  red: { home: number; away: number };
-}
-
-function CardsDisplay({ yellow, red }: CardsDisplayProps) {
-  return (
-    <div className="flex items-center gap-3">
-      {/* Home cards */}
-      <div className="w-6 flex justify-end gap-0.5 shrink-0">
-        {Array.from({ length: yellow.home }).map((_, i) => (
-          <div key={`yh-${i}`} className="w-2 h-2.5 rounded-sm bg-yellow-400" />
-        ))}
-        {Array.from({ length: red.home }).map((_, i) => (
-          <div key={`rh-${i}`} className="w-2 h-2.5 rounded-sm bg-red-500" />
-        ))}
-      </div>
-      <div className="flex-1 text-center">
-        <span className="text-[9px] text-[#64748B]">Cards</span>
-      </div>
-      {/* Away cards */}
-      <div className="w-6 flex justify-start gap-0.5 shrink-0">
-        {Array.from({ length: yellow.away }).map((_, i) => (
-          <div key={`ya-${i}`} className="w-2 h-2.5 rounded-sm bg-yellow-400" />
-        ))}
-        {Array.from({ length: red.away }).map((_, i) => (
-          <div key={`ra-${i}`} className="w-2 h-2.5 rounded-sm bg-red-500" />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function MatchStatsWidget({ matchId }: { matchId: string }) {
+function LiveMatchSection({ matchId }: { matchId: string }) {
   const matches = useMatchStore((s) => s.matches);
   const match = matches[matchId];
-
-  const homeTeam = match?.homeTeam.shortName ?? '';
-  const awayTeam = match?.awayTeam.shortName ?? '';
-
-  // Static mock stats with slight variation
-  const mockStats = useMemo(() => {
-    const seed = matchId.charCodeAt(matchId.length - 1) + matchId.charCodeAt(0);
-    const variation = (seed % 10) - 5; // -5 to +4
-    const baseHome = 52 + variation;
-    const homePoss = Math.min(70, Math.max(30, baseHome));
-    return {
-      possession: { home: homePoss, away: 100 - homePoss },
-      shotsOnTarget: { home: 3 + (seed % 5), away: 2 + ((seed + 2) % 4) },
-      corners: { home: 2 + (seed % 4), away: 1 + ((seed + 1) % 3) },
-      yellowCards: { home: Math.min(3, (seed % 3)), away: Math.min(3, ((seed + 2) % 3)) },
-      redCards: { home: seed % 5 === 0 ? 1 : 0, away: (seed + 3) % 5 === 0 ? 1 : 0 },
-    };
-  }, [matchId]);
 
   if (!match || match.status !== 'live') return null;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3, delay: 0.1 }}
-      className="bg-[#1A1D2E] border-b border-[#2A2D42]"
-    >
-      {/* Header */}
-      <div className="flex items-center justify-between px-4 pt-3 pb-2">
-        <div className="flex items-center gap-1.5">
-          <div className="w-1.5 h-1.5 rounded-full bg-[#F85149] animate-pulse" />
-          <span className="text-[11px] font-bold text-white uppercase tracking-wider">Match Stats</span>
-        </div>
-        <span className="text-[9px] text-[#64748B]">Live Statistics</span>
-      </div>
-
-      {/* Team names row */}
-      <div className="flex items-center gap-3 px-4 mb-2">
-        <span className="text-[10px] font-semibold text-[#8A8FA8] w-6 text-right truncate shrink-0">{homeTeam}</span>
-        <div className="flex-1" />
-        <span className="text-[10px] font-semibold text-[#8A8FA8] w-6 text-left truncate shrink-0">{awayTeam}</span>
-      </div>
-
-      {/* Stats rows */}
-      <div className="px-4 pb-3 flex flex-col gap-3">
-        <StatRow label="Possession" home={mockStats.possession.home} away={mockStats.possession.away} isBar />
-        <StatRow label="Shots on Target" home={mockStats.shotsOnTarget.home} away={mockStats.shotsOnTarget.away} />
-        <StatRow label="Corners" home={mockStats.corners.home} away={mockStats.corners.away} />
-        <CardsDisplay yellow={mockStats.yellowCards} red={mockStats.redCards} />
-      </div>
-    </motion.div>
+    <div className="flex flex-col gap-3 px-3 pt-3">
+      {/* Timeline */}
+      <MatchTimeline matchId={matchId} />
+      {/* Stats Bars with Momentum */}
+      <MatchStatsBars matchId={matchId} />
+    </div>
   );
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MATCH DETAIL CONTENT (keyed by matchId — remounts on match change)
+// MATCH DETAIL CONTENT
 // ═══════════════════════════════════════════════════════════════════════════════
 
 function MatchDetailContent({
@@ -987,23 +1116,21 @@ function MatchDetailContent({
     s.selections.filter((sel: BetSelection) => sel.matchId === matchId).length
   );
 
-  // Match-specific state — resets when this component remounts (new key)
   const [activeTab, setActiveTab] = useState<MarketTab>('all');
   const [allExpanded, setAllExpanded] = useState(false);
-  const [sectionMode, setSectionMode] = useState<'markets' | 'stats'>('markets');
+  const [sectionMode, setSectionMode] = useState<'overview' | 'markets' | 'stats'>('overview');
 
-  // Filtered markets by active tab
   const filteredMarkets = useMemo(() => {
     if (activeTab === 'all') return allDetailMarkets;
-    return allDetailMarkets.filter(
-      (m: DetailMarket) => m.category === activeTab
-    );
+    return allDetailMarkets.filter((m: DetailMarket) => m.category === activeTab);
   }, [activeTab]);
 
-  // Determine match display name
   const matchName = match
     ? `${match.homeTeam.shortName} vs ${match.awayTeam.shortName}`
     : `${detailMatch.homeTeam.shortName} vs ${detailMatch.awayTeam.shortName}`;
+
+  const isLive = match?.status === 'live';
+  const isPreMatch = match?.status === 'upcoming';
 
   const handleTabChange = useCallback((tab: MarketTab) => {
     setActiveTab(tab);
@@ -1029,7 +1156,6 @@ function MatchDetailContent({
           <div className="flex-1 min-w-0">
             <p className="text-sm font-bold text-white truncate">{matchName}</p>
           </div>
-          {/* Betslip counter button (mobile) */}
           <button
             onClick={() => useUIStore.getState().openBetslip()}
             className="relative flex items-center justify-center w-9 h-9 rounded-full bg-[#1E90FF] hover:bg-[#1E90FF]/90 transition-colors cursor-pointer lg:hidden"
@@ -1053,13 +1179,23 @@ function MatchDetailContent({
           {/* Match Header Banner */}
           <MatchHeader matchId={matchId} />
 
-          {/* Section Toggle: Markets / Stats */}
-          <div className="flex gap-1 px-3 py-2 border-b border-[#2A2D42]/60">
+          {/* Section Tabs: Overview / Markets / Stats */}
+          <div className="flex gap-1 px-3 py-2 border-b border-[#2A2D42]/60 bg-[#0F1120]">
+            <button
+              onClick={() => setSectionMode('overview')}
+              className={`flex-1 h-8 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
+                sectionMode === 'overview'
+                  ? 'text-white bg-[#1C6FBF]'
+                  : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
+              }`}
+            >
+              Overview
+            </button>
             <button
               onClick={() => setSectionMode('markets')}
               className={`flex-1 h-8 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                 sectionMode === 'markets'
-                  ? 'text-white bg-[#1E90FF]'
+                  ? 'text-white bg-[#1C6FBF]'
                   : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
               }`}
             >
@@ -1069,71 +1205,117 @@ function MatchDetailContent({
               onClick={() => setSectionMode('stats')}
               className={`flex-1 h-8 rounded-md text-[11px] font-semibold transition-all cursor-pointer ${
                 sectionMode === 'stats'
-                  ? 'text-white bg-[#1E90FF]'
+                  ? 'text-white bg-[#1C6FBF]'
                   : 'text-[#8A8FA8] hover:text-white hover:bg-[#252839]'
               }`}
             >
-              Stats
+              Statistics
             </button>
           </div>
 
           <AnimatePresence mode="wait">
-          {sectionMode === 'markets' ? (
-            <motion.div
-              key="markets-section"
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: 10 }}
-              transition={{ duration: 0.2 }}
-            >
-              {/* Featured 1X2 Market */}
-              <FeaturedMarket matchId={matchId} matchName={matchName} />
+            {/* ── Overview Section ── */}
+            {sectionMode === 'overview' && (
+              <motion.div
+                key="overview-section"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {/* Pre-match info */}
+                <PreMatchSection matchId={matchId} />
 
-              {/* Match Stats Widget (Live only — compact inline) */}
-              <MatchStatsWidget matchId={matchId} />
+                {/* Featured 1X2 Market */}
+                <FeaturedMarket matchId={matchId} matchName={matchName} />
 
-              {/* Market Tab Bar */}
-              <MarketTabBar
-                activeTab={activeTab}
-                onTabChange={handleTabChange}
-                marketCount={filteredMarkets.length}
-                allExpanded={allExpanded}
-                onToggleAll={handleToggleAll}
-              />
+                {/* Live match details: Timeline + Stats + Momentum */}
+                <LiveMatchSection matchId={matchId} />
 
-              {/* Market Accordion List */}
-              <div className="flex flex-col gap-2 p-3 pb-40 lg:pb-6">
-                {filteredMarkets.map((market: DetailMarket) => (
-                  <MarketAccordion
-                    key={market.id}
-                    market={market}
-                    matchId={matchId}
-                    matchName={matchName}
-                    forceOpen={allExpanded ? true : undefined}
-                  />
-                ))}
-                {filteredMarkets.length === 0 && (
-                  <div className="flex flex-col items-center justify-center py-16 text-center">
-                    <Minus className="w-8 h-8 text-[#64748B] mb-3" />
-                    <p className="text-sm text-[#8A8FA8]">
-                      No markets in this category
-                    </p>
+                {/* Quick market summary for overview */}
+                <div className="px-3 pt-3 pb-40 lg:pb-6">
+                  <div className="flex items-center justify-between mb-2">
+                    <span className="text-[11px] font-bold text-white uppercase tracking-wider">Quick Markets</span>
+                    <button
+                      onClick={() => setSectionMode('markets')}
+                      className="text-[10px] font-semibold text-[#1E90FF] hover:text-[#4da6ff] transition-colors cursor-pointer"
+                    >
+                      View All →
+                    </button>
                   </div>
-                )}
-              </div>
-            </motion.div>
-          ) : (
-            <motion.div
-              key="stats-section"
-              initial={{ opacity: 0, x: 10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ duration: 0.2 }}
-              className="p-3 pb-40 lg:pb-6"
-            >
-              <MatchStatsPanel matchId={matchId} />
-            </motion.div>
-          )}
+                  <div className="flex flex-col gap-2">
+                    {allDetailMarkets.slice(0, 4).map((market: DetailMarket) => (
+                      <MarketAccordion
+                        key={market.id}
+                        market={market}
+                        matchId={matchId}
+                        matchName={matchName}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {/* ── Markets Section ── */}
+            {sectionMode === 'markets' && (
+              <motion.div
+                key="markets-section"
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: 10 }}
+                transition={{ duration: 0.2 }}
+              >
+                {/* Featured 1X2 Market */}
+                <FeaturedMarket matchId={matchId} matchName={matchName} />
+
+                {/* Market Tab Bar */}
+                <MarketTabBar
+                  activeTab={activeTab}
+                  onTabChange={handleTabChange}
+                  marketCount={filteredMarkets.length}
+                  allExpanded={allExpanded}
+                  onToggleAll={handleToggleAll}
+                />
+
+                {/* Market Accordion List */}
+                <div className="flex flex-col gap-2 p-3 pb-40 lg:pb-6">
+                  {filteredMarkets.map((market: DetailMarket) => (
+                    <MarketAccordion
+                      key={market.id}
+                      market={market}
+                      matchId={matchId}
+                      matchName={matchName}
+                      forceOpen={allExpanded ? true : undefined}
+                    />
+                  ))}
+                  {filteredMarkets.length === 0 && (
+                    <div className="flex flex-col items-center justify-center py-16 text-center">
+                      <Minus className="w-8 h-8 text-[#64748B] mb-3" />
+                      <p className="text-sm text-[#8A8FA8]">No markets in this category</p>
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            )}
+
+            {/* ── Stats Section ── */}
+            {sectionMode === 'stats' && (
+              <motion.div
+                key="stats-section"
+                initial={{ opacity: 0, x: 10 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -10 }}
+                transition={{ duration: 0.2 }}
+                className="p-3 pb-40 lg:pb-6"
+              >
+                <MatchStatsPanel matchId={matchId} />
+
+                {/* Timeline for stats section too */}
+                {isLive && <div className="mt-3"><MatchTimeline matchId={matchId} /></div>}
+                {isLive && <div className="mt-3"><MatchStatsBars matchId={matchId} /></div>}
+              </motion.div>
+            )}
           </AnimatePresence>
         </div>
 
@@ -1143,7 +1325,6 @@ function MatchDetailContent({
 
       {/* Right: Desktop Betslip Panel */}
       <div className="hidden lg:flex flex-col w-[320px] border-l border-[#2A2D42] bg-[#161827] shrink-0">
-        {/* Betslip Header */}
         <div className="flex items-center justify-between px-4 h-[52px] border-b border-[#2A2D42] shrink-0">
           <div className="flex items-center gap-2">
             <Receipt className="w-4 h-4 text-[#1E90FF]" />
@@ -1161,8 +1342,6 @@ function MatchDetailContent({
             View Full Slip
           </button>
         </div>
-
-        {/* Betslip Content */}
         <div className="flex-1 overflow-y-auto p-4">
           <DetailBetslip matchId={matchId} />
         </div>
@@ -1179,17 +1358,11 @@ export default function MatchDetail() {
   const selectedMatchId = useUIStore((s) => s.selectedMatchId);
   const closeMatchDetail = useUIStore((s) => s.closeMatchDetail);
 
-  // Debug: log re-renders
-  useEffect(() => {
-    console.log('[MatchDetail] render, selectedMatchId:', selectedMatchId);
-  }, [selectedMatchId]);
-
-  // Body scroll lock when overlay is open
   useEffect(() => {
     if (selectedMatchId) {
       document.body.style.overflow = 'hidden';
     } else {
-      document.documentElement.style.overflow = '';
+      document.body.style.overflow = '';
     }
     return () => {
       document.body.style.overflow = '';

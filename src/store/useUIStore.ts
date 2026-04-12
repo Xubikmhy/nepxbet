@@ -34,6 +34,7 @@ interface UIState {
   isSimulatingLive: boolean;
   matchFilter: MatchFilter;
   activeCasinoGame: CasinoGameType;
+  isActivityFeedOpen: boolean;
 }
 
 // ─── UI Store Actions ─────────────────────────────────────────────────────────
@@ -75,6 +76,8 @@ interface UIActions {
   setMatchFilter: (filter: MatchFilter) => void;
   openCasinoGame: (game: CasinoGameType) => void;
   closeCasinoGame: () => void;
+  toggleActivityFeed: () => void;
+  closeActivityFeed: () => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -100,6 +103,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isSimulatingLive: false,
   matchFilter: 'all' as MatchFilter,
   activeCasinoGame: null as CasinoGameType,
+  isActivityFeedOpen: false,
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -173,4 +177,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   openCasinoGame: (game) => set({ activeCasinoGame: game }),
   closeCasinoGame: () => set({ activeCasinoGame: null }),
+
+  toggleActivityFeed: () => set((s) => ({ isActivityFeedOpen: !s.isActivityFeedOpen })),
+  closeActivityFeed: () => set({ isActivityFeedOpen: false }),
 }));
