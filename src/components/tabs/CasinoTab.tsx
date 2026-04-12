@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight, Sparkle } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import { useUIStore } from '@/store/useUIStore';
+import { LiveActivityTicker } from '@/components/live/LiveActivityFeed';
 import type { CasinoGame } from '@/types';
 
 // ─── Category Types ─────────────────────────────────────────────────────────
@@ -65,10 +66,15 @@ function ProvidersSection() {
 
 // ─── localStorage helper for recently played games ──────────────────────────
 
-const RECENT_KEY = 'nepxbet_recent_casino';
-const MAX_RECENT = 4;
+const RECENT_KEY = 'nepxbet_recently_played';
+const MAX_RECENT = 8;
 
-function getRecentGameIds(): string[] {
+interface RecentGameEntry {
+  id: string;
+  timestamp: number;
+}
+
+function getRecentGames(): RecentGameEntry[] {
   try {
     if (typeof window === 'undefined') return [];
     const raw = localStorage.getItem(RECENT_KEY);
@@ -83,14 +89,25 @@ function getRecentGameIds(): string[] {
 function addRecentGameId(gameId: string) {
   try {
     if (typeof window === 'undefined') return;
-    const existing = getRecentGameIds();
+    const existing = getRecentGames();
     // Remove if already exists (move to front)
-    const filtered = existing.filter((id: string) => id !== gameId);
-    const updated = [gameId, ...filtered].slice(0, MAX_RECENT);
+    const filtered = existing.filter((entry: RecentGameEntry) => entry.id !== gameId);
+    const updated = [{ id: gameId, timestamp: Date.now() }, ...filtered].slice(0, MAX_RECENT);
     localStorage.setItem(RECENT_KEY, JSON.stringify(updated));
   } catch {
     // Silently fail
   }
+}
+
+function formatTimeAgo(timestamp: number): string {
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  if (seconds < 60) return 'Just now';
+  const minutes = Math.floor(seconds / 60);
+  if (minutes < 60) return `Last played ${minutes} min ago`;
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) return `Last played ${hours}h ago`;
+  const days = Math.floor(hours / 24);
+  return `Last played ${days}d ago`;
 }
 
 // ─── Mock RTP & rating data ───────────────────────────────────────────────
@@ -174,34 +191,51 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-// ─── Jackpot Banner ────────────────────────────────────────────────────────
+// ─── Jackpot Banner (Live Ticking) ──────────────────────────────────────────
+
+function formatINR(num: number): string {
+  return '₹' + num.toLocaleString('en-IN');
+}
 
 function JackpotBanner() {
-  const targetValue = 1245678;
-  const [displayValue, setDisplayValue] = useState(1000000);
-  const frameRef = useRef<number | null>(null);
+  const BASE_JACKPOT = 1000000;
+  const WIN_THRESHOLD_BASE = 1500000; // Reset range starts here
+  const [jackpotValue, setJackpotValue] = useState(BASE_JACKPOT);
+  const [isPulse, setIsPulse] = useState(false);
+  const jackpotRef = useRef(BASE_JACKPOT);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    let current = 1000000;
-    const increment = Math.ceil((targetValue - current) / 120);
-
-    function animate() {
-      current = Math.min(current + increment, targetValue);
-      setDisplayValue(current);
-      if (current < targetValue) {
-        frameRef.current = requestAnimationFrame(animate);
-      }
+    function tick() {
+      const delay = Math.floor(Math.random() * 5000) + 3000; // 3-8 seconds
+      timerRef.current = setTimeout(() => {
+        // 5% chance of win threshold
+        if (Math.random() < 0.05 && jackpotRef.current > WIN_THRESHOLD_BASE) {
+          const wonAmount = jackpotRef.current;
+          useUIStore.getState().addToast({
+            type: 'success',
+            title: `🎉 ${formatINR(wonAmount)} WON!`,
+            message: 'Someone just hit the jackpot! A new pool is starting...',
+          });
+          jackpotRef.current = BASE_JACKPOT;
+          setJackpotValue(BASE_JACKPOT);
+        } else {
+          const increment = Math.floor(Math.random() * 1500) + 500; // ₹500-₹2,000
+          jackpotRef.current += increment;
+          setJackpotValue(jackpotRef.current);
+          // Trigger pulse animation
+          setIsPulse(true);
+          setTimeout(() => setIsPulse(false), 300);
+        }
+        tick();
+      }, delay);
     }
 
-    frameRef.current = requestAnimationFrame(animate);
+    tick();
     return () => {
-      if (frameRef.current) cancelAnimationFrame(frameRef.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
-
-  function formatINR(num: number): string {
-    return '₹' + num.toLocaleString('en-IN');
-  }
 
   return (
     <motion.div
@@ -228,9 +262,15 @@ function JackpotBanner() {
             <p className="text-[10px] font-semibold text-[#3B9EFF]/80 uppercase tracking-wider">
               Current Jackpot
             </p>
-            <p className="text-xl font-bold text-[#3B9EFF] tabular-nums tracking-tight">
-              {formatINR(displayValue)}
-            </p>
+            <motion.p
+              key={jackpotValue}
+              initial={isPulse ? { scale: 1.08 } : { scale: 1 }}
+              animate={{ scale: 1 }}
+              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+              className="text-xl font-bold text-[#3B9EFF] tabular-nums tracking-tight"
+            >
+              {formatINR(jackpotValue)}
+            </motion.p>
           </div>
         </div>
 
@@ -396,9 +436,9 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
   );
 }
 
-// ─── Recently Played Card (localStorage-backed) ────────────────────────────
+// ─── Recently Played Card (localStorage-backed with time ago) ──────────────
 
-function RecentlyPlayedCard({ game, onPlay }: { game: CasinoGame; onPlay: (game: CasinoGame) => void }) {
+function RecentlyPlayedCard({ game, timeAgo, onPlay }: { game: CasinoGame; timeAgo: string; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
   const rating = gameRatings[game.name] || 4;
@@ -428,7 +468,10 @@ function RecentlyPlayedCard({ game, onPlay }: { game: CasinoGame; onPlay: (game:
       {/* Game Info */}
       <div className="p-2">
         <p className="text-[11px] font-semibold text-white truncate">{game.name}</p>
-        <p className="text-[9px] text-[#64748B] mt-0.5">{game.provider}</p>
+        <div className="flex items-center gap-1 mt-0.5">
+          <Clock className="w-2.5 h-2.5 text-[#64748B] shrink-0" />
+          <p className="text-[9px] text-[#64748B] truncate">{timeAgo}</p>
+        </div>
         <div className="flex items-center justify-between mt-1">
           <StarRating rating={rating} />
         </div>
@@ -437,54 +480,60 @@ function RecentlyPlayedCard({ game, onPlay }: { game: CasinoGame; onPlay: (game:
   );
 }
 
-// ─── Recently Played Section (localStorage-backed) ─────────────────────────
+// ─── Recently Played Section (localStorage-backed with timestamps) ──────────
 
 function RecentlyPlayedSection({ onPlay }: { onPlay: (game: CasinoGame) => void }) {
-  const [recentIds, setRecentIds] = useState<string[]>(() => getRecentGameIds());
+  const [recentEntries, setRecentEntries] = useState<RecentGameEntry[]>(() => getRecentGames());
 
-  // Find the actual game objects for the recent IDs
-  const recentGames = useMemo(() => {
-    return recentIds
-      .map((id) => casinoGames.find((g) => g.id === id))
-      .filter((g): g is CasinoGame => g !== undefined);
-  }, [recentIds]);
+  // Refresh time-ago text every 30 seconds
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setRecentEntries(getRecentGames());
+    }, 30000);
+    // Listen for custom event when games are played
+    const handler = () => setRecentEntries(getRecentGames());
+    window.addEventListener('nepxbet-recent-played', handler);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('nepxbet-recent-played', handler);
+    };
+  }, []);
 
-  // Empty state
-  if (recentGames.length === 0) {
-    return (
-      <div>
-        <div className="flex items-center gap-2 mb-2 px-1">
-          <History className="w-4 h-4 text-[#64748B]" />
-          <h3 className="text-sm font-bold text-white">Recently Played</h3>
-        </div>
-        <div className="flex items-center justify-center py-6 bg-[#1E293B]/50 rounded-xl border border-white/5">
-          <div className="flex flex-col items-center text-center">
-            <div className="w-10 h-10 rounded-full bg-[#0F172A] flex items-center justify-center mb-2">
-              <History className="w-4 h-4 text-[#475569]" />
-            </div>
-            <p className="text-xs text-[#64748B]">No games played yet</p>
-            <p className="text-[10px] text-[#475569] mt-0.5">Play a game to see it here</p>
-          </div>
-        </div>
-      </div>
-    );
+  // Build {game, timeAgo} pairs
+  const recentGamePairs = useMemo(() => {
+    return recentEntries
+      .map((entry) => {
+        const game = casinoGames.find((g) => g.id === entry.id);
+        if (!game) return null;
+        return { game, timeAgo: formatTimeAgo(entry.timestamp) };
+      })
+      .filter((p): p is { game: CasinoGame; timeAgo: string } => p !== null);
+  }, [recentEntries]);
+
+  // Only show when there are recently played games
+  if (recentGamePairs.length === 0) {
+    return null;
   }
 
   return (
-    <div>
+    <motion.div
+      initial={{ opacity: 0, y: 8 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
       <div className="flex items-center gap-2 mb-2 px-1">
         <History className="w-4 h-4 text-[#94A3B8]" />
         <h3 className="text-sm font-bold text-white">Recently Played</h3>
         <span className="text-[10px] font-bold text-[#64748B] bg-[#0F172A] px-1.5 py-0.5 rounded-full tabular-nums">
-          {recentGames.length}
+          {recentGamePairs.length}
         </span>
       </div>
       <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
-        {recentGames.map((game, i) => (
-          <RecentlyPlayedCard key={game.id} game={game} onPlay={onPlay} />
+        {recentGamePairs.map(({ game, timeAgo }) => (
+          <RecentlyPlayedCard key={game.id} game={game} timeAgo={timeAgo} onPlay={onPlay} />
         ))}
       </div>
-    </div>
+    </motion.div>
   );
 }
 
@@ -672,6 +721,9 @@ export default function CasinoTab() {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Live Activity Ticker (mobile) */}
+      <LiveActivityTicker />
+
       {/* Section Header */}
       <div className="flex items-center gap-2">
         <Gamepad2 className="w-5 h-5 text-[#1C6FBF]" />

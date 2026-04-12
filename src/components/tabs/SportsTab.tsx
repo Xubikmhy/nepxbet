@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Trophy, X } from 'lucide-react';
+import { motion } from 'framer-motion';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useUIStore } from '@/store/useUIStore';
 import MatchCard from '@/components/betting/MatchCard';
@@ -20,8 +20,26 @@ import VirtualSportsSection from '@/components/home/VirtualSportsSection';
 import BetStatsSection from '@/components/home/BetStatsSection';
 import CashOutSection from '@/components/home/CashOutSection';
 import { promoBanners } from '@/lib/mockData';
-import { useUserStore } from '@/store/useUserStore';
+import { Trophy, List, Radio, TrendingUp, ArrowUpRight } from 'lucide-react';
+import { useCallback } from 'react';
 import type { Match } from '@/types';
+import type { LucideIcon } from 'lucide-react';
+
+// ─── Match Filter definitions ──────────────────────────────────────────────
+
+interface MatchFilterDef {
+  id: 'all' | 'live' | 'popular' | 'high-odds';
+  label: string;
+  icon: LucideIcon;
+  accent: string;
+}
+
+const MATCH_FILTERS: MatchFilterDef[] = [
+  { id: 'all', label: 'All', icon: List, accent: '#1C6FBF' },
+  { id: 'live', label: 'Live', icon: Radio, accent: '#FF4444' },
+  { id: 'popular', label: 'Popular', icon: TrendingUp, accent: '#3B9EFF' },
+  { id: 'high-odds', label: 'High Odds', icon: ArrowUpRight, accent: '#22C55E' },
+];
 
 // ─── Group matches by league ────────────────────────────────────────────────
 
@@ -41,6 +59,17 @@ export default function SportsTab() {
   const matchFilter = useUIStore((s) => s.matchFilter);
   const setMatchFilter = useUIStore((s) => s.setMatchFilter);
   const matches = useMatchStore((s) => s.matches);
+
+  // Count matches per filter for badges
+  const getFilterCount = useCallback((filterId: string) => {
+    const base = Object.values(matches).filter((m) => m.sportId === activeSport);
+    switch (filterId) {
+      case 'live': return base.filter((m) => m.status === 'live').length;
+      case 'popular': return base.filter((m) => m.featured === true).length;
+      case 'high-odds': return base.filter((m) => m.markets.some((market) => market.outcomes.some((o) => o.odds >= 5.0 && !o.suspended))).length;
+      default: return base.length;
+    }
+  }, [matches, activeSport]);
 
   // Derive matches from the raw store object so React re-renders when matches load
   const sportMatches = useMemo(() => {
@@ -62,10 +91,6 @@ export default function SportsTab() {
     }
   }, [matches, activeSport, matchFilter]);
   const leagueGroups = useMemo(() => groupByLeague(sportMatches), [sportMatches]);
-
-  const filterLabel = matchFilter !== 'all'
-    ? { live: '🔍 Showing Live matches only', popular: '🔍 Showing Popular matches only', 'high-odds': '🔍 Showing High Odds matches only' }[matchFilter]
-    : null;
 
   return (
     <div className="flex flex-col">
@@ -108,21 +133,42 @@ export default function SportsTab() {
             </span>
           </div>
 
-          {/* Filter indicator pill */}
-          {filterLabel && (
-            <div className="flex items-center gap-2 px-1">
-              <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#3B9EFF] bg-[#3B9EFF]/10 border border-[#3B9EFF]/20 px-3 py-1.5 rounded-full">
-                {filterLabel}
-                <button
-                  onClick={() => setMatchFilter('all')}
-                  className="hover:text-white transition-colors cursor-pointer"
-                  aria-label="Clear filter"
+          {/* Filter Chips */}
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+            {MATCH_FILTERS.map((filter) => {
+              const isActive = matchFilter === filter.id;
+              return (
+                <motion.button
+                  key={filter.id}
+                  whileTap={{ scale: 0.95 }}
+                  onClick={() => setMatchFilter(isActive ? 'all' : filter.id)}
+                  className={`
+                    flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold
+                    whitespace-nowrap shrink-0 transition-all duration-200 cursor-pointer border
+                    ${isActive
+                      ? 'text-white shadow-md border-white/10'
+                      : 'bg-[#1E293B] text-[#94A3B8] hover:bg-[#253040] hover:text-white border-white/5'
+                    }
+                  `}
+                  style={isActive ? {
+                    background: `${filter.accent}25`,
+                    borderColor: `${filter.accent}40`,
+                    boxShadow: `0 2px 8px -2px ${filter.accent}50`,
+                  } : undefined}
                 >
-                  <X className="w-3 h-3" />
-                </button>
-              </span>
-            </div>
-          )}
+                  <filter.icon className="w-3.5 h-3.5" />
+                  {filter.label}
+                  {filter.id !== 'all' && (
+                    <span className={`text-[10px] font-bold tabular-nums rounded-full px-1.5 py-px ${
+                      isActive ? 'bg-white/15' : 'bg-white/5'
+                    }`}>
+                      {getFilterCount(filter.id)}
+                    </span>
+                  )}
+                </motion.button>
+              );
+            })}
+          </div>
 
           {/* Leagues */}
           {Object.entries(leagueGroups).map(([leagueId, leagueMatches]) => {
