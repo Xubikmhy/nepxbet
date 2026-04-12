@@ -139,7 +139,18 @@ export async function POST(request: NextRequest) {
       return { bet, newBalance: Number(updatedUser.balance) };
     });
 
-    return NextResponse.json({ success: true, bet: result.bet, newBalance: result.newBalance });
+    return NextResponse.json({
+      success: true,
+      bet: {
+        ...result.bet,
+        totalStake: Number(result.bet.totalStake),
+        totalOdds: Number(result.bet.totalOdds),
+        potentialPayout: Number(result.bet.potentialPayout),
+        crashPoint: result.bet.crashPoint ? Number(result.bet.crashPoint) : null,
+        cashedOutAt: result.bet.cashedOutAt ? Number(result.bet.cashedOutAt) : null,
+      },
+      newBalance: result.newBalance,
+    });
   } catch (error: unknown) {
     if (error instanceof Error) {
       if (error.message === 'USER_NOT_FOUND') {

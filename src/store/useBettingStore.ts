@@ -71,10 +71,10 @@ function mapApiBet(apiBet: ApiBet): StoredBet {
     betType: BET_TYPE_MAP[apiBet.betType] || 'single',
     selections,
     stakes: {},
-    globalStake: apiBet.totalStake,
-    totalStake: apiBet.totalStake,
-    totalOdds: apiBet.totalOdds,
-    potentialWin: apiBet.potentialPayout,
+    globalStake: Number(apiBet.totalStake) || 0,
+    totalStake: Number(apiBet.totalStake) || 0,
+    totalOdds: Number(apiBet.totalOdds) || 1,
+    potentialWin: Number(apiBet.potentialPayout) || 0,
     status: STATUS_MAP[apiBet.status] || 'pending',
     createdAt: apiBet.createdAt,
   };
@@ -336,9 +336,9 @@ export const useBettingStore = create<BettingState & BettingActions & BettingGet
         return;
       }
 
-      const { data } = await apiFetch<ApiBet[]>('/api/bets');
-      if (Array.isArray(data)) {
-        const bets = data.map(mapApiBet);
+      const { data } = await apiFetch<{ bets: ApiBet[] }>('/api/bets');
+      if (data && Array.isArray(data.bets)) {
+        const bets = data.bets.map(mapApiBet);
         set({ betHistory: bets });
       }
     },

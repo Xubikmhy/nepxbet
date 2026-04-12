@@ -62,12 +62,15 @@ function CashOutCard({
   currentOdds: number;
   potentialReturn: number;
 }) {
+  const safeOdds = Number(currentOdds) || 1;
+  const safeReturn = Number(potentialReturn) || 0;
+
   const handleCashOut = () => {
     // Mock cash out action
     useUIStore.getState().addToast({
       type: 'success',
       title: 'Cash Out Successful!',
-      message: `₹${potentialReturn.toLocaleString('en-IN')} credited to your balance`,
+      message: `₹${safeReturn.toLocaleString('en-IN')} credited to your balance`,
     });
   };
 
@@ -86,10 +89,10 @@ function CashOutCard({
           <p className="text-xs font-semibold text-white truncate">{matchName}</p>
           <div className="flex items-center gap-2 mt-1">
             <span className="text-[10px] text-[#94A3B8]">Current odds:</span>
-            <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">{currentOdds.toFixed(2)}</span>
+            <span className="text-xs font-bold text-[#3B9EFF] tabular-nums">{safeOdds.toFixed(2)}</span>
           </div>
           <p className="text-[10px] text-[#64748B] mt-0.5">
-            Potential: <span className="text-[#22C55E] font-semibold">{formatINR(potentialReturn)}</span>
+            Potential: <span className="text-[#22C55E] font-semibold">{formatINR(safeReturn)}</span>
           </p>
         </div>
 
@@ -104,7 +107,7 @@ function CashOutCard({
           }}
         >
           <Wallet className="w-3.5 h-3.5" />
-          {formatINR(potentialReturn)}
+          {formatINR(safeReturn)}
         </button>
       </div>
     </motion.div>
@@ -227,14 +230,14 @@ export default function CashOutSection() {
         <AnimatePresence mode="popLayout">
           {pendingBets.slice(0, 3).map((bet) => {
             const firstSelection = bet.selections[0];
-            const cashOutAmount = Math.round(bet.potentialWin * 0.65); // Mock: 65% of potential
+            const cashOutAmount = Math.round((Number(bet.potentialWin) || 0) * 0.65); // Mock: 65% of potential
 
             return (
               <CashOutCard
                 key={bet.id}
                 betId={bet.id}
                 matchName={firstSelection?.matchName || 'Active Bet'}
-                currentOdds={bet.totalOdds}
+                currentOdds={Number(bet.totalOdds) || 1}
                 potentialReturn={cashOutAmount}
               />
             );

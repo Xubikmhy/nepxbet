@@ -587,7 +587,7 @@ export default function BetslipDrawer() {
                               {bet.selections.length > 1 && ` +${bet.selections.length - 1}`}
                             </p>
                             <p className="text-[10px] text-[#64748B] mt-0.5">
-                              Odds {bet.totalOdds.toFixed(2)} · Stake ₹{bet.totalStake.toLocaleString('en-IN')}
+                              Odds {Number(bet.totalOdds).toFixed(2)} · Stake ₹{Number(bet.totalStake).toLocaleString('en-IN')}
                             </p>
                           </div>
                           <button

@@ -3447,3 +3447,25 @@ Stage Summary:
 - File modified: src/components/casino/CrashGame.tsx
 - Lint: 0 errors, 0 warnings
 - Dev server: compiles successfully, no runtime errors
+
+---
+Task ID: Bug-Fix
+Agent: main
+Task: Fix runtime TypeError - currentOdds.toFixed is not a function
+
+Work Log:
+- Diagnosed root cause: Prisma Decimal fields serialize to strings in JSON, and `mapApiBet` was not converting them to numbers
+- Also found that `loadBets` was parsing API response as array but the API returns `{ bets: [...] }` object shape
+- Fixed `mapApiBet` in useBettingStore.ts to use `Number()` conversion for totalStake, totalOdds, potentialPayout
+- Fixed `loadBets` in useBettingStore.ts to correctly parse `{ bets: ApiBet[] }` response shape
+- Fixed POST /api/bets endpoint to convert Decimal fields to Number before returning
+- Added defensive `Number()` guards in CashOutSection.tsx CashOutCard component
+- Added defensive `Number()` guards in MyBetsTab.tsx (2 locations)
+- Added defensive `Number()` guards in BetslipDrawer.tsx (1 location)
+- Verified: lint clean, dev server compiles successfully
+
+Stage Summary:
+- Root cause: Prisma Decimal fields (totalOdds, totalStake, potentialPayout) serialized as strings in JSON responses
+- Fixed in 4 files: useBettingStore.ts, CashOutSection.tsx, MyBetsTab.tsx, BetslipDrawer.tsx, api/bets/route.ts
+- Both GET and POST /api/bets endpoints now properly convert Decimal fields to Number
+- All .toFixed() and .toLocaleString() calls on bet numeric fields now have Number() guards

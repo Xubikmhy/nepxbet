@@ -535,7 +535,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
                   {bet.betType === 'accumulator' ? ' · ACCA' : ''}
                 </span>
                 <span className="text-[10px] font-bold text-[#94A3B8]">
-                  Combined odds: {bet.totalOdds.toFixed(2)}
+                  Combined odds: {Number(bet.totalOdds).toFixed(2)}
                 </span>
               </div>
             </div>
@@ -553,7 +553,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
         {bet.betType === 'accumulator' && (
           <div className="text-center">
             <p className="text-[10px] text-[#64748B]">Total Odds</p>
-            <p className="text-sm font-bold text-[#94A3B8] tabular-nums">{bet.totalOdds.toFixed(2)}</p>
+            <p className="text-sm font-bold text-[#94A3B8] tabular-nums">{Number(bet.totalOdds).toFixed(2)}</p>
           </div>
         )}
 
