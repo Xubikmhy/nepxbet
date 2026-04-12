@@ -3225,3 +3225,37 @@ The Nepxbet project has been fully transformed from a localStorage-based prototy
 - Auth via JWT cookies (httpOnly, sameSite=lax)
 - Client stores (Zustand) hydrate from API endpoints
 - API helper (apiFetch) with error handling and 401 redirect
+
+---
+Task ID: 6
+Agent: Lead UI/UX Frontend Developer
+Task: Fix mobile responsiveness of Header.tsx when authenticated
+
+Work Log:
+- Read Header.tsx — identified 6 authenticated right-side elements (Daily Rewards, Referral, Bell, Balance, Top-Up, Avatar) overflowing on 320-375px screens
+- Read AppShell.tsx — confirmed no overflow-hidden breaking sticky context
+- Rewrote Header.tsx with mobile-first responsive design:
+  - Header: added `shrink-0` class, ensured `flex items-center` nowrap
+  - Logo: responsive sizing (`w-5 h-5 sm:w-6 sm:h-6`, `text-base sm:text-lg`)
+  - Search bar: aggressive flex shrink (`flex-1 min-w-[36px] sm:min-w-[60px] max-w-[200px] sm:max-w-[260px] mx-1.5 sm:mx-3`), placeholder hidden on mobile (`hidden sm:inline`)
+  - Daily Rewards button: `hidden sm:flex` (hidden below 640px)
+  - Referral button: `hidden md:flex` (hidden below 768px)
+  - Bell: smaller on mobile (`w-8 h-8 sm:w-9 sm:h-9`)
+  - Balance pill: compact on mobile (`h-7 sm:h-8 px-2 sm:px-3`), text truncated (`truncate max-w-[52px] sm:max-w-none`, `text-xs sm:text-sm`)
+  - Top-Up button: unchanged (already compact w-7 h-7)
+  - Avatar: smaller on mobile (`w-7 h-7 sm:w-8 sm:h-8`)
+  - Right container: reduced gap (`gap-1 sm:gap-2`)
+  - Header padding: reduced on mobile (`px-3 sm:px-4`)
+- Verified via agent-browser:
+  - Header computed styles: height 48px, position sticky, flex-wrap nowrap ✅
+  - Right container: flex, nowrap, shrink-0 ✅
+  - Balance truncation: text-overflow ellipsis, overflow hidden ✅
+  - ESLint: zero errors ✅
+  - Dev server: zero compilation errors ✅
+
+Stage Summary:
+- Fixed Header.tsx mobile responsiveness for authenticated state
+- Key strategy: hide low-priority buttons (Daily Rewards, Referral) on small screens, compress search and balance pill
+- Mobile width budget (~375px): Logo ~60px + Search ~40px + Bell 28px + Balance ~55px + Top-Up 28px + Avatar 28px + gaps ≈ 250px ✅
+- Desktop (1280px): all buttons visible, no visual regression
+- AppShell.tsx: no overflow-hidden, sticky context chain clean
