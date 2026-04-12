@@ -3409,3 +3409,41 @@ CLIENT (Browser)
   ├─ topup_requests (playerId, agentId, amount, method, status, proofUrl)
   └─ audit_logs (userId, action, entity, entityId, details JSON)
 ```
+
+---
+Task ID: 1
+Agent: Main Agent
+Task: Make Aviator UI best realistic — Ultra-realistic visual overhaul
+
+Work Log:
+- Analyzed existing CrashGame.tsx (523 lines) — basic canvas with emoji plane, simple grid, green/red only colors
+- Completely rewrote CrashGame.tsx (~660 lines) with major visual enhancements
+- Added dynamic gradient curve colors: green (1-1.5x) → lime (1.5-3x) → yellow (3-5x) → orange (5-10x) → red (10-20x) → pink (20x+)
+- Implemented custom canvas-drawn airplane (fuselage, nose, wings, tail) with rotation following curve path
+- Added glowing engine trail with particle system (velocity, gravity, fade, size decay)
+- Implemented crash explosion effect with 40 burst particles + screen shake animation
+- Added animated background stars (60 stars with twinkling alpha)
+- Built SoundEngine class using Web Audio API: countdown tick, cash-out chime, crash noise burst
+- Added sound toggle button in game header
+- Implemented auto cash-out feature with toggle switch and multiplier input
+- Added fake multiplayer system: 8-20 simulated players with cash-out simulation during rounds
+- Built Live Bets panel showing fake players, their bets, and cash-out multipliers
+- Enhanced countdown with circular SVG progress ring animation
+- Added Half (½) and Double (2×) bet adjustment buttons alongside MAX
+- Implemented expanded history panel with animated chip entries (show/hide toggle)
+- History panel shows crash point statistics (count > 2x out of total)
+- Added axis labels with scale markers on canvas (time on X, multiplier on Y)
+- Enhanced multiplier text display with dynamic color + text-shadow glow effects
+- Gradient fill under curve uses dynamic colors matching current multiplier
+- Added canvas blur glow overlay on the curve line for extra depth
+- Fixed ESLint immutability error (star.alpha mutation in drawCanvas)
+- Verified zero lint errors, zero runtime errors, successful compilation
+- Browser tested: game renders correctly with canvas, all UI elements present, fake players simulate, game cycle works
+
+Stage Summary:
+- CrashGame.tsx completely rewritten with ultra-realistic visuals
+- Key visual features: dynamic gradient curve, custom-drawn plane, particle trails, explosion effects, screen shake, animated stars, axis labels
+- Key UX features: auto cash-out, fake multiplayer live bets, sound effects, ½/2×/MAX bet controls, expandable history
+- File modified: src/components/casino/CrashGame.tsx
+- Lint: 0 errors, 0 warnings
+- Dev server: compiles successfully, no runtime errors
