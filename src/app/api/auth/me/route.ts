@@ -4,7 +4,6 @@ import { getAuthUser } from '@/lib/auth';
 
 export async function GET(request: NextRequest) {
   try {
-    // ── Authenticate from cookie / header ───────────────────────────────────
     const authUser = await getAuthUser(request);
 
     if (!authUser) {
@@ -14,7 +13,6 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    // ── Fetch fresh user data from DB ───────────────────────────────────────
     const user = await db.user.findUnique({
       where: { id: authUser.userId },
       select: {
@@ -24,20 +22,28 @@ export async function GET(request: NextRequest) {
         role: true,
         balance: true,
         agentId: true,
+        isActive: true,
         createdAt: true,
       },
     });
 
-    if (!user) {
+    if (!user || !user.isActive) {
       return NextResponse.json(
-        { success: false, message: 'User not found' },
+        { success: false, message: 'User not found or deactivated' },
         { status: 401 }
       );
     }
 
     return NextResponse.json({
       success: true,
-      user,
+      user: {
+        id: user.id,
+        username: user.username,
+        email: user.email,
+        role: user.role,
+        balance: Number(user.balance),
+        agentId: user.agentId,
+      },
     });
   } catch (error) {
     console.error('[ME ERROR]', error);

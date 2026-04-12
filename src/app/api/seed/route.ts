@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { hashPassword, createToken } from '@/lib/auth';
+import { hashPassword, createSession } from '@/lib/auth';
 
 const SEED_USERS = [
   {
@@ -22,7 +22,6 @@ const SEED_USERS = [
     email: 'player@nepxbet.com',
     password: 'player123',
     role: 'PLAYER' as const,
-    // agentId will be set after creating the agent
     agentId: null as string | null,
   },
 ];
@@ -58,11 +57,10 @@ export async function POST() {
           username: existing.username,
           email: existing.email,
           role: existing.role,
-          balance: existing.balance,
+          balance: Number(existing.balance),
           agentId: existing.agentId,
         });
 
-        // Track agent id for player01
         if (existing.role === 'AGENT') {
           agentId = existing.id;
         }
@@ -94,11 +92,22 @@ export async function POST() {
           amount: balance,
           type: 'DEPOSIT',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: 'Welcome bonus — starting balance (seed)',
         },
       });
 
-      // Track agent id for player01
+      // Audit log
+      await db.auditLog.create({
+        data: {
+          action: 'SEED_USER_CREATED',
+          entity: 'User',
+          entityId: user.id,
+          userId: user.id,
+          details: { role: user.role, startingBalance: balance },
+        },
+      });
+
       if (user.role === 'AGENT') {
         agentId = user.id;
       }
@@ -108,7 +117,7 @@ export async function POST() {
         username: user.username,
         email: user.email,
         role: user.role,
-        balance: user.balance,
+        balance: Number(user.balance),
         agentId: user.agentId,
       });
     }
@@ -117,6 +126,11 @@ export async function POST() {
       success: true,
       message: 'Seed data created',
       users: createdUsers,
+      credentials: {
+        superadmin: { username: 'admin', password: 'admin123' },
+        agent: { username: 'nepal_agent01', password: 'agent123' },
+        player: { username: 'player01', password: 'player123' },
+      },
     });
   } catch (error) {
     console.error('[SEED ERROR]', error);

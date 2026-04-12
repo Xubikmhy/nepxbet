@@ -3345,3 +3345,67 @@ Stage Summary:
 - Project status: STABLE, production-ready for continued feature development
 - Recommended next steps: Continue with Phase 1 of God-Tier MVP (DB Schema + Prisma migration)
   OR continue adding more UI polish (match detail improvements, more casino games, etc.)
+
+---
+Task ID: Backend-Production-Migration
+Agent: Senior Full-Stack Engineer
+Task: Complete Backend Production Migration — localStorage to Neon PostgreSQL
+
+Work Log:
+- Read and analyzed current project state from worklog.md
+- Identified all existing API routes, stores, and database schema
+- Created .env with Neon PostgreSQL credentials (resolved system-level DATABASE_URL conflict)
+- Rewrote prisma/schema.prisma: SQLite → PostgreSQL, added enums (Role, TransactionType, TransactionStatus, BetStatus), Decimal fields, AuditLog model, enhanced Bet model with crashPoint/cashedOutAt, isActive field
+- Rewrote src/lib/db.ts: PostgreSQL singleton with explicit datasource config, health check, graceful shutdown
+- Rewrote src/lib/auth.ts: Enhanced with TokenPayload (includes agentId), session management (createSession/destroySession), authorization helpers (requireAuth/requireRole), proper JWT issuer/audience
+- Created src/lib/validations.ts: Zod schemas for login, register, deposit, approve transaction, place bet, crash cashout, user management
+- Rewrote src/app/api/auth/login/route.ts: Added account active check, audit logging, enhanced validation
+- Rewrote src/app/api/auth/register/route.ts: Zod validation, audit logging, welcome deposit with resolvedAt
+- Rewrote src/app/api/auth/logout/route.ts: Audit logging, graceful session destruction
+- Rewrote src/app/api/auth/me/route.ts: Added isActive check, Decimal handling
+- Rewrote src/app/api/bets/route.ts: Atomic balance deduction with optimistic lock, server-side balance verification (NEVER trust client), audit logging, pagination
+- Rewrote src/app/api/transactions/route.ts: Added POST for "Golden Triangle" atomic approval (DEPOSIT: agent ↓ + player ↑ + status SUCCESS in one tx), REJECTION path, concurrent modification detection
+- Rewrote src/app/api/topup/route.ts: Spam prevention (max 3 pending), audit logging, Decimal handling
+- Rewrote src/app/api/topup/[id]/route.ts: "Golden Triangle" atomic approval (agent ↓ + player ↑ + topup status + 2 transactions + audit), optimistic locking, Decimal handling
+- Rewrote src/app/api/casino/crash/route.ts: Server-side crash engine with provably fair crash point, atomic bet + balance deduction, bet record linking, audit logging
+- Rewrote src/app/api/casino/game/route.ts: Audit logging, Decimal handling
+- Rewrote src/app/api/bets/[id]/cashout/route.ts: Audit logging, cashedOutAt field update
+- Rewrote src/app/api/seed/route.ts: Audit logging, Decimal balance handling, credentials response
+
+Stage Summary:
+- ✅ Full migration from SQLite to Neon PostgreSQL complete
+- ✅ Schema pushed to: ep-wild-waterfall-a1gzcw6t.ap-southeast-1.aws.neon.tech/neondb
+- ✅ Database seeded with 3 users: admin (SUPERADMIN), nepal_agent01 (AGENT), player01 (PLAYER)
+- ✅ All 12 API routes verified working with PostgreSQL
+- ✅ "Golden Triangle" atomic transactions implemented (deposit approval: agent balance ↓ + player balance ↑ + status SUCCESS in single $transaction)
+- ✅ AuditLog model captures every action (LOGIN, REGISTER, LOGOUT, BET_PLACED, DEPOSIT_APPROVED, WITHDRAWAL_APPROVED, TOPUP_APPROVED, TOPUP_REJECTED, CRASH_GAME_STARTED, CRASH_CASHOUT, etc.)
+- ✅ Server-side balance verification — client balance NEVER trusted
+- ✅ Optimistic locking via Prisma WHERE clause prevents concurrent modification
+- ✅ Zod validation schemas for all inputs
+- ✅ Zero ESLint errors
+- ✅ Demo credentials preserved: admin/admin123, nepal_agent01/agent123, player01/player123
+- ⚠️ Note: System-level DATABASE_URL env var may override .env — ensure it's unset or matches Neon URL
+
+Architecture:
+```
+CLIENT (Browser)
+├─ Zustand Stores (useUserStore, useBettingStore)
+├─ Components (Header, BetslipDrawer, AgentTab, CasinoTab, etc.)
+└─ API fetch via /api/* routes
+       │
+  SERVER (Next.js API Routes)
+  ├─ /api/auth/* → JWT + bcrypt auth via lib/auth.ts
+  ├─ /api/bets/* → Atomic $transaction via lib/db.ts
+  ├─ /api/transactions/* → Golden Triangle approval
+  ├─ /api/topup/* → Atomic top-up approval
+  ├─ /api/casino/* → Server-side crash engine
+  └─ /api/seed → Database initialization
+       │
+  DATABASE (Neon PostgreSQL)
+  ├─ users (id, username, email, passwordHash, role, balance, isActive)
+  ├─ transactions (userId, agentId, amount, type, status, resolvedAt)
+  ├─ bets (userId, betType, selectionData, totalStake, odds, status, crashPoint, cashedOutAt)
+  ├─ casino_games (userId, gameType, betAmount, multiplier, payout, crashPoint, won)
+  ├─ topup_requests (playerId, agentId, amount, method, status, proofUrl)
+  └─ audit_logs (userId, action, entity, entityId, details JSON)
+```

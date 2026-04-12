@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 
 // PATCH /api/topup/[id] - Approve or reject topup request (AGENT)
 export async function PATCH(
@@ -8,8 +9,8 @@ export async function PATCH(
   { params }: { params: Promise<{ id: string }> }
 ) {
   const user = await getAuthUser(request);
-  if (!user || user.role !== 'AGENT') {
-    return NextResponse.json({ error: 'Forbidden: AGENT only' }, { status: 403 });
+  if (!user || !['AGENT', 'SUPERADMIN'].includes(user.role)) {
+    return NextResponse.json({ error: 'Forbidden: AGENT or SUPERADMIN only' }, { status: 403 });
   }
 
   const { id } = await params;
@@ -23,6 +24,9 @@ export async function PATCH(
   // Fetch the topup request
   const topupRequest = await db.topUpRequest.findUnique({
     where: { id },
+    include: {
+      player: { select: { id: true, username: true, balance: true } },
+    },
   });
 
   if (!topupRequest) {
@@ -33,55 +37,74 @@ export async function PATCH(
     return NextResponse.json({ error: 'Request already processed' }, { status: 400 });
   }
 
-  if (topupRequest.agentId !== user.userId) {
+  if (user.role === 'AGENT' && topupRequest.agentId !== user.userId) {
     return NextResponse.json({ error: 'Not your topup request to manage' }, { status: 403 });
   }
 
   if (action === 'reject') {
-    // Simple reject: update status and set reason
-    await db.topUpRequest.update({
-      where: { id },
-      data: {
-        status: 'REJECTED',
-        rejectReason: reason || 'Rejected by agent',
-      },
+    await db.$transaction(async (tx) => {
+      await tx.topUpRequest.update({
+        where: { id },
+        data: {
+          status: 'REJECTED',
+          rejectReason: reason || 'Rejected by agent',
+        },
+      });
+
+      await tx.auditLog.create({
+        data: {
+          action: 'TOPUP_REJECTED',
+          entity: 'TopUpRequest',
+          entityId: id,
+          userId: user.userId,
+          details: {
+            playerId: topupRequest.playerId,
+            playerName: topupRequest.playerName,
+            amount: Number(topupRequest.amount),
+            reason,
+          },
+        },
+      });
     });
 
     return NextResponse.json({ success: true, message: 'Topup request rejected' });
   }
 
-  // APPROVE - atomic transaction
+  // APPROVE - THE "GOLDEN TRIANGLE" atomic transaction
   try {
-    await db.$transaction(async (tx) => {
-      // 1. Verify agent has sufficient balance
+    const result = await db.$transaction(async (tx) => {
+      // 1. PRE-CHECK: Verify agent has sufficient balance
       const agent = await tx.user.findUnique({
         where: { id: user.userId },
         select: { balance: true },
       });
 
-      if (!agent || agent.balance < topupRequest.amount) {
-        throw new Error('INSUFFICIENT_AGENT_BALANCE');
+      if (!agent || agent.balance.lessThan(topupRequest.amount)) {
+        throw new Error(`INSUFFICIENT_AGENT_BALANCE:${agent?.balance || 0}`);
       }
 
-      // 2. Decrement agent balance
-      await tx.user.update({
-        where: { id: user.userId },
+      // 2. ATOMIC: Deduct agent + Credit player + Update topup
+      const updatedAgent = await tx.user.update({
+        where: {
+          id: user.userId,
+          balance: { gte: topupRequest.amount },
+        },
         data: { balance: { decrement: topupRequest.amount } },
+        select: { balance: true },
       });
 
-      // 3. Increment player balance
-      await tx.user.update({
+      const updatedPlayer = await tx.user.update({
         where: { id: topupRequest.playerId },
         data: { balance: { increment: topupRequest.amount } },
+        select: { balance: true },
       });
 
-      // 4. Update topup request status
       await tx.topUpRequest.update({
         where: { id },
         data: { status: 'APPROVED' },
       });
 
-      // 5. Create transaction for player (DEPOSIT)
+      // 3. Create transaction for player (DEPOSIT)
       await tx.transaction.create({
         data: {
           userId: topupRequest.playerId,
@@ -90,31 +113,68 @@ export async function PATCH(
           type: 'DEPOSIT',
           status: 'APPROVED',
           method: topupRequest.method,
+          resolvedAt: new Date(),
           description: `Top-up approved by agent (${topupRequest.method})`,
           proofUrl: topupRequest.proofUrl,
         },
       });
 
-      // 6. Create transaction for agent (TRANSFER)
+      // 4. Create transaction for agent (TRANSFER)
       await tx.transaction.create({
         data: {
           userId: user.userId,
           amount: topupRequest.amount,
           type: 'TRANSFER',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: `Top-up approved for player: ${topupRequest.playerName}`,
         },
       });
+
+      // 5. Audit log
+      await tx.auditLog.create({
+        data: {
+          action: 'TOPUP_APPROVED',
+          entity: 'TopUpRequest',
+          entityId: id,
+          userId: user.userId,
+          details: {
+            playerId: topupRequest.playerId,
+            playerName: topupRequest.playerName,
+            amount: Number(topupRequest.amount),
+            agentPreviousBalance: Number(agent.balance),
+            agentNewBalance: Number(updatedAgent.balance),
+            playerPreviousBalance: topupRequest.player ? Number(topupRequest.player.balance) : 0,
+            playerNewBalance: Number(updatedPlayer.balance),
+          },
+        },
+      });
+
+      return {
+        newAgentBalance: Number(updatedAgent.balance),
+        newPlayerBalance: Number(updatedPlayer.balance),
+      };
     });
 
-    return NextResponse.json({ success: true, message: 'Topup request approved' });
+    return NextResponse.json({ success: true, message: 'Topup request approved', ...result });
   } catch (error: unknown) {
-    if (error instanceof Error && error.message === 'INSUFFICIENT_AGENT_BALANCE') {
+    if (error instanceof Error) {
+      if (error.message.startsWith('INSUFFICIENT_AGENT_BALANCE')) {
+        const available = error.message.split(':')[1];
+        return NextResponse.json(
+          { error: `Insufficient agent balance. Available: ₹${available}` },
+          { status: 400 }
+        );
+      }
+    }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
       return NextResponse.json(
-        { error: 'Insufficient agent balance to approve this topup' },
-        { status: 400 }
+        { error: 'Balance changed during approval. Please retry.' },
+        { status: 409 }
       );
     }
+
     console.error('Topup approval error:', error);
     return NextResponse.json({ error: 'Failed to process topup request' }, { status: 500 });
   }

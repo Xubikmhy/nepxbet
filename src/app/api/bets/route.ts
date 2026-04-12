@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 
 // GET /api/bets - List user's bets
 export async function GET(request: NextRequest) {
@@ -9,12 +10,34 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const bets = await db.bet.findMany({
-    where: { userId: user.userId },
-    orderBy: { createdAt: 'desc' },
-  });
+  const { searchParams } = new URL(request.url);
+  const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10));
+  const limit = Math.min(50, Math.max(1, parseInt(searchParams.get('limit') || '20', 10)));
+  const skip = (page - 1) * limit;
 
-  return NextResponse.json(bets);
+  const [bets, total] = await Promise.all([
+    db.bet.findMany({
+      where: { userId: user.userId },
+      orderBy: { createdAt: 'desc' },
+      skip,
+      take: limit,
+    }),
+    db.bet.count({ where: { userId: user.userId } }),
+  ]);
+
+  return NextResponse.json({
+    bets: bets.map((b) => ({
+      ...b,
+      totalStake: Number(b.totalStake),
+      totalOdds: Number(b.totalOdds),
+      potentialPayout: Number(b.potentialPayout),
+      crashPoint: b.crashPoint ? Number(b.crashPoint) : null,
+      cashedOutAt: b.cashedOutAt ? Number(b.cashedOutAt) : null,
+    })),
+    total,
+    page,
+    totalPages: Math.ceil(total / limit),
+  });
 }
 
 // POST /api/bets - Place a bet (SERVER-SIDE VALIDATION with atomic transaction)
@@ -44,19 +67,26 @@ export async function POST(request: NextRequest) {
 
   try {
     const result = await db.$transaction(async (tx) => {
-      // 1. Read current balance
+      // 1. Read current balance — SERVER NEVER TRUSTS CLIENT
       const userData = await tx.user.findUnique({
         where: { id: user.userId },
-        select: { balance: true },
+        select: { balance: true, isActive: true },
       });
 
-      if (!userData || userData.balance < totalStake) {
-        throw new Error('INSUFFICIENT_BALANCE');
+      if (!userData || !userData.isActive) {
+        throw new Error('USER_NOT_FOUND');
       }
 
-      // 2. Deduct balance
+      if (userData.balance.lessThan(totalStake)) {
+        throw new Error(`INSUFFICIENT_BALANCE:${userData.balance}`);
+      }
+
+      // 2. Deduct balance with optimistic lock
       const updatedUser = await tx.user.update({
-        where: { id: user.userId },
+        where: {
+          id: user.userId,
+          balance: { gte: new Prisma.Decimal(totalStake) },
+        },
         data: { balance: { decrement: totalStake } },
         select: { balance: true },
       });
@@ -71,6 +101,7 @@ export async function POST(request: NextRequest) {
           totalOdds,
           potentialPayout,
           status: 'OPEN',
+          gameType: 'sports',
         },
       });
 
@@ -81,18 +112,55 @@ export async function POST(request: NextRequest) {
           amount: totalStake,
           type: 'BET',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: `Bet placed: ${betType} - ${selections.length} selection(s)`,
         },
       });
 
-      return { bet, newBalance: updatedUser.balance };
+      // 5. Audit log
+      await tx.auditLog.create({
+        data: {
+          action: 'BET_PLACED',
+          entity: 'Bet',
+          entityId: bet.id,
+          userId: user.userId,
+          details: {
+            betType,
+            totalStake,
+            totalOdds,
+            potentialPayout,
+            selectionCount: selections.length,
+            balanceBefore: Number(userData.balance),
+            balanceAfter: Number(updatedUser.balance),
+          },
+        },
+      });
+
+      return { bet, newBalance: Number(updatedUser.balance) };
     });
 
     return NextResponse.json({ success: true, bet: result.bet, newBalance: result.newBalance });
   } catch (error: unknown) {
-    if (error instanceof Error && error.message === 'INSUFFICIENT_BALANCE') {
-      return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
+    if (error instanceof Error) {
+      if (error.message === 'USER_NOT_FOUND') {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      }
+      if (error.message.startsWith('INSUFFICIENT_BALANCE')) {
+        const available = error.message.split(':')[1];
+        return NextResponse.json(
+          { error: `Insufficient balance. Available: ₹${available}` },
+          { status: 400 }
+        );
+      }
     }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return NextResponse.json(
+        { error: 'Balance changed during bet placement. Please try again.' },
+        { status: 409 }
+      );
+    }
+
     console.error('Bet placement error:', error);
     return NextResponse.json({ error: 'Failed to place bet' }, { status: 500 });
   }

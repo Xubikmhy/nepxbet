@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 
 // POST /api/casino/crash - Start crash game or cashout
 export async function POST(request: NextRequest) {
@@ -35,24 +36,32 @@ async function handleStartGame(userId: string, betAmount: number) {
 
   try {
     const result = await db.$transaction(async (tx) => {
-      // Check user balance
+      // Check user balance — SERVER NEVER TRUSTS CLIENT
       const userData = await tx.user.findUnique({
         where: { id: userId },
+        select: { balance: true, isActive: true },
+      });
+
+      if (!userData || !userData.isActive) {
+        throw new Error('USER_NOT_FOUND');
+      }
+
+      if (userData.balance.lessThan(betAmount)) {
+        throw new Error(`INSUFFICIENT_BALANCE:${userData.balance}`);
+      }
+
+      // Deduct balance with optimistic lock
+      const updatedUser = await tx.user.update({
+        where: {
+          id: userId,
+          balance: { gte: new Prisma.Decimal(betAmount) },
+        },
+        data: { balance: { decrement: betAmount } },
         select: { balance: true },
       });
 
-      if (!userData || userData.balance < betAmount) {
-        throw new Error('INSUFFICIENT_BALANCE');
-      }
-
-      // Deduct balance
-      await tx.user.update({
-        where: { id: userId },
-        data: { balance: { decrement: betAmount } },
-      });
-
       // Generate random crash point using exponential distribution
-      // House edge of ~5% built in (multiplier of 0.05 in the log formula)
+      // House edge of ~5% built in
       const crashPoint = Math.max(1.01, -(Math.log(Math.random()) / 0.05));
 
       // Create casino game record
@@ -61,10 +70,25 @@ async function handleStartGame(userId: string, betAmount: number) {
           userId,
           gameType: 'crash',
           betAmount,
-          crashPoint,
+          crashPoint: Math.round(crashPoint * 100) / 100,
           payout: 0,
           won: false,
           multiplier: null,
+        },
+      });
+
+      // Create bet record for crash
+      await tx.bet.create({
+        data: {
+          userId,
+          betType: 'SINGLE',
+          selectionData: JSON.stringify([{ gameType: 'crash' }]),
+          totalStake: betAmount,
+          totalOdds: 1.0,
+          potentialPayout: 0,
+          status: 'OPEN',
+          gameType: 'crash',
+          crashPoint: Math.round(crashPoint * 100) / 100,
         },
       });
 
@@ -75,32 +99,61 @@ async function handleStartGame(userId: string, betAmount: number) {
           amount: betAmount,
           type: 'BET',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: `Crash game - bet ${betAmount}`,
         },
       });
 
-      // Get updated balance
-      const updatedUser = await tx.user.findUnique({
-        where: { id: userId },
-        select: { balance: true },
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          action: 'CRASH_GAME_STARTED',
+          entity: 'CasinoGame',
+          entityId: game.id,
+          userId,
+          details: {
+            betAmount,
+            crashPoint: Math.round(crashPoint * 100) / 100,
+            balanceBefore: Number(userData.balance),
+            balanceAfter: Number(updatedUser.balance),
+          },
+        },
       });
 
-      return { game, newBalance: updatedUser?.balance ?? 0 };
+      return {
+        game,
+        newBalance: Number(updatedUser.balance),
+      };
     });
 
-    // NOTE: In production, crashPoint would NOT be sent until game ends.
-    // For MVP, we send it so the client can animate.
     return NextResponse.json({
       success: true,
       gameId: result.game.id,
-      crashPoint: result.game.crashPoint,
-      betAmount,
+      crashPoint: Number(result.game.crashPoint),
+      betAmount: Number(result.game.betAmount),
       newBalance: result.newBalance,
     });
   } catch (error: unknown) {
-    if (error instanceof Error && error.message === 'INSUFFICIENT_BALANCE') {
-      return NextResponse.json({ error: 'Insufficient balance' }, { status: 400 });
+    if (error instanceof Error) {
+      if (error.message === 'USER_NOT_FOUND') {
+        return NextResponse.json({ error: 'User not found' }, { status: 404 });
+      }
+      if (error.message.startsWith('INSUFFICIENT_BALANCE')) {
+        const available = error.message.split(':')[1];
+        return NextResponse.json(
+          { error: `Insufficient balance. Available: ₹${available}` },
+          { status: 400 }
+        );
+      }
     }
+
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return NextResponse.json(
+        { error: 'Balance changed during bet placement. Please try again.' },
+        { status: 409 }
+      );
+    }
+
     console.error('Crash game start error:', error);
     return NextResponse.json({ error: 'Failed to start crash game' }, { status: 500 });
   }
@@ -122,29 +175,14 @@ async function handleCashout(userId: string, gameId: string, cashoutMultiplier: 
         where: { id: gameId },
       });
 
-      if (!game) {
-        throw new Error('GAME_NOT_FOUND');
-      }
-
-      if (game.userId !== userId) {
-        throw new Error('NOT_YOUR_GAME');
-      }
-
-      if (game.won) {
-        throw new Error('GAME_ALREADY_RESOLVED');
-      }
-
-      // Verify cashoutMultiplier < crashPoint
-      if (!game.crashPoint) {
-        throw new Error('CRASH_POINT_MISSING');
-      }
-
-      if (cashoutMultiplier >= game.crashPoint) {
-        throw new Error('INVALID_CASHOUT');
-      }
+      if (!game) throw new Error('GAME_NOT_FOUND');
+      if (game.userId !== userId) throw new Error('NOT_YOUR_GAME');
+      if (game.won) throw new Error('GAME_ALREADY_RESOLVED');
+      if (!game.crashPoint) throw new Error('CRASH_POINT_MISSING');
+      if (cashoutMultiplier >= Number(game.crashPoint)) throw new Error('INVALID_CASHOUT');
 
       // Calculate payout
-      const payout = Math.round(game.betAmount * cashoutMultiplier * 100) / 100;
+      const payout = Math.round(Number(game.betAmount) * cashoutMultiplier * 100) / 100;
 
       // Update casino game
       await tx.casinoGame.update({
@@ -155,6 +193,24 @@ async function handleCashout(userId: string, gameId: string, cashoutMultiplier: 
           payout,
         },
       });
+
+      // Update corresponding bet record
+      const bets = await tx.bet.findMany({
+        where: { userId, gameType: 'crash', status: 'OPEN' },
+      });
+
+      if (bets.length > 0) {
+        await tx.bet.updateMany({
+          where: { userId, gameType: 'crash', status: 'OPEN' },
+          data: {
+            status: 'CASHED_OUT',
+            cashedOutAt: cashoutMultiplier,
+            settledAt: new Date(),
+            totalOdds: cashoutMultiplier,
+            potentialPayout: payout,
+          },
+        });
+      }
 
       // Add payout to user balance
       const updatedUser = await tx.user.update({
@@ -170,11 +226,28 @@ async function handleCashout(userId: string, gameId: string, cashoutMultiplier: 
           amount: payout,
           type: 'WIN',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: `Crash game win - cashed out at ${cashoutMultiplier}x`,
         },
       });
 
-      return { payout, newBalance: updatedUser.balance };
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          action: 'CRASH_CASHOUT',
+          entity: 'CasinoGame',
+          entityId: gameId,
+          userId,
+          details: {
+            betAmount: Number(game.betAmount),
+            cashoutMultiplier,
+            payout,
+            crashPoint: Number(game.crashPoint),
+          },
+        },
+      });
+
+      return { payout, newBalance: Number(updatedUser.balance) };
     });
 
     return NextResponse.json({
@@ -184,17 +257,16 @@ async function handleCashout(userId: string, gameId: string, cashoutMultiplier: 
     });
   } catch (error: unknown) {
     if (error instanceof Error) {
-      switch (error.message) {
-        case 'GAME_NOT_FOUND':
-          return NextResponse.json({ error: 'Game not found' }, { status: 404 });
-        case 'NOT_YOUR_GAME':
-          return NextResponse.json({ error: 'Not your game' }, { status: 403 });
-        case 'GAME_ALREADY_RESOLVED':
-          return NextResponse.json({ error: 'Game already resolved' }, { status: 400 });
-        case 'CRASH_POINT_MISSING':
-          return NextResponse.json({ error: 'Crash point missing' }, { status: 500 });
-        case 'INVALID_CASHOUT':
-          return NextResponse.json({ error: 'Cashout multiplier exceeds crash point' }, { status: 400 });
+      const errorMap: Record<string, { status: number; error: string }> = {
+        GAME_NOT_FOUND: { status: 404, error: 'Game not found' },
+        NOT_YOUR_GAME: { status: 403, error: 'Not your game' },
+        GAME_ALREADY_RESOLVED: { status: 400, error: 'Game already resolved' },
+        CRASH_POINT_MISSING: { status: 500, error: 'Crash point missing' },
+        INVALID_CASHOUT: { status: 400, error: 'Cashout multiplier exceeds crash point' },
+      };
+      const mapped = errorMap[error.message];
+      if (mapped) {
+        return NextResponse.json({ error: mapped.error }, { status: mapped.status });
       }
     }
     console.error('Cashout error:', error);

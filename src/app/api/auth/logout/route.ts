@@ -1,26 +1,29 @@
 import { NextResponse } from 'next/server';
+import { destroySession, getAuthUser } from '@/lib/auth';
+import { db } from '@/lib/db';
 
 export async function POST() {
   try {
-    const response = NextResponse.json({
-      success: true,
-      message: 'Logged out',
-    });
+    const session = await getAuthUser();
 
-    response.cookies.set('nepxbet_token', '', {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 0,
-    });
+    if (session) {
+      await db.auditLog.create({
+        data: {
+          action: 'LOGOUT',
+          entity: 'User',
+          entityId: session.userId,
+          userId: session.userId,
+        },
+      });
+    }
 
-    return response;
+    await destroySession();
+
+    return NextResponse.json({ success: true, message: 'Logged out successfully' });
   } catch (error) {
     console.error('[LOGOUT ERROR]', error);
-    return NextResponse.json(
-      { success: false, message: 'Internal server error' },
-      { status: 500 }
-    );
+    // Still destroy session even if audit fails
+    await destroySession().catch(() => {});
+    return NextResponse.json({ success: true, message: 'Logged out' });
   }
 }

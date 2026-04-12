@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { db } from '@/lib/db';
-import { hashPassword, createToken } from '@/lib/auth';
+import { hashPassword, createSession } from '@/lib/auth';
+import { registerSchema } from '@/lib/validations';
 
 const STARTING_BALANCE: Record<string, number> = {
   SUPERADMIN: 100000,
@@ -13,44 +14,18 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { username, email, password, role, agentId } = body;
 
-    // ── Validation ──────────────────────────────────────────────────────────
-    if (!username || typeof username !== 'string' || username.trim().length < 3) {
+    // ── Validation ──────────────────────────────────────────────────────
+    const parsed = registerSchema.safeParse({ username, email, password, role, agentId });
+    if (!parsed.success) {
       return NextResponse.json(
-        { success: false, message: 'Username must be at least 3 characters' },
+        { success: false, message: parsed.error.errors[0]?.message || 'Invalid input' },
         { status: 400 }
       );
     }
 
-    if (!email || typeof email !== 'string' || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-      return NextResponse.json(
-        { success: false, message: 'A valid email address is required' },
-        { status: 400 }
-      );
-    }
+    const userRole = parsed.data.role || 'PLAYER';
 
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return NextResponse.json(
-        { success: false, message: 'Password must be at least 6 characters' },
-        { status: 400 }
-      );
-    }
-
-    // ── Role determination ──────────────────────────────────────────────────
-    const ALLOWED_ROLES = ['SUPERADMIN', 'AGENT', 'PLAYER'];
-    let userRole = 'PLAYER';
-
-    if (role && ALLOWED_ROLES.includes(role)) {
-      // Only AGENT and SUPERADMIN roles require specific flows
-      if (role === 'PLAYER') {
-        userRole = 'PLAYER';
-      } else {
-        // AGENT / SUPERADMIN — only allowed via seed or admin creation
-        // In production, protect behind admin auth middleware
-        userRole = role;
-      }
-    }
-
-    // ── Agent validation ────────────────────────────────────────────────────
+    // ── Agent validation ────────────────────────────────────────────────
     if (agentId) {
       const agent = await db.user.findUnique({ where: { id: agentId } });
       if (!agent) {
@@ -67,8 +42,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // ── Uniqueness check ────────────────────────────────────────────────────
-    const existingUsername = await db.user.findUnique({ where: { username } });
+    // ── Uniqueness check ────────────────────────────────────────────────
+    const existingUsername = await db.user.findUnique({ where: { username: username.trim().toLowerCase() } });
     if (existingUsername) {
       return NextResponse.json(
         { success: false, message: 'Username already taken' },
@@ -76,7 +51,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const existingEmail = await db.user.findUnique({ where: { email } });
+    const existingEmail = await db.user.findUnique({ where: { email: email.trim().toLowerCase() } });
     if (existingEmail) {
       return NextResponse.json(
         { success: false, message: 'Email already registered' },
@@ -84,13 +59,13 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // ── Create user ─────────────────────────────────────────────────────────
+    // ── Create user ─────────────────────────────────────────────────────
     const passwordHash = await hashPassword(password);
     const balance = STARTING_BALANCE[userRole] ?? STARTING_BALANCE.PLAYER;
 
     const user = await db.user.create({
       data: {
-        username: username.trim(),
+        username: username.trim().toLowerCase(),
         email: email.trim().toLowerCase(),
         passwordHash,
         role: userRole,
@@ -99,7 +74,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    // ── Welcome deposit transaction ─────────────────────────────────────────
+    // ── Welcome deposit transaction ─────────────────────────────────────
     await db.transaction.create({
       data: {
         userId: user.id,
@@ -107,18 +82,31 @@ export async function POST(request: NextRequest) {
         amount: balance,
         type: 'DEPOSIT',
         status: 'APPROVED',
+        resolvedAt: new Date(),
         description: 'Welcome bonus — starting balance',
       },
     });
 
-    // ── Token & cookie ──────────────────────────────────────────────────────
-    const token = await createToken({
+    // ── Audit log ───────────────────────────────────────────────────────
+    await db.auditLog.create({
+      data: {
+        action: 'REGISTER',
+        entity: 'User',
+        entityId: user.id,
+        userId: user.id,
+        details: { role: user.role, startingBalance: balance },
+      },
+    });
+
+    // ── Create session ──────────────────────────────────────────────────
+    await createSession({
       userId: user.id,
       username: user.username,
       role: user.role,
+      agentId: user.agentId,
     });
 
-    const response = NextResponse.json({
+    return NextResponse.json({
       success: true,
       message: 'Registration successful',
       user: {
@@ -126,21 +114,10 @@ export async function POST(request: NextRequest) {
         username: user.username,
         email: user.email,
         role: user.role,
-        balance: user.balance,
+        balance: Number(user.balance),
         agentId: user.agentId,
       },
-      token,
     });
-
-    response.cookies.set('nepxbet_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7, // 7 days
-    });
-
-    return response;
   } catch (error) {
     console.error('[REGISTER ERROR]', error);
     return NextResponse.json(

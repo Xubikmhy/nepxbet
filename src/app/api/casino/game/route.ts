@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getAuthUser } from '@/lib/auth';
 import { db } from '@/lib/db';
+import { Prisma } from '@prisma/client';
 
 // POST /api/casino/game - Record a casino game result + update balance
 export async function POST(request: NextRequest) {
@@ -50,7 +51,19 @@ export async function POST(request: NextRequest) {
           amount: won ? payout : betAmount,
           type: won ? 'WIN' : 'BET',
           status: 'APPROVED',
+          resolvedAt: new Date(),
           description: `${gameType}: ${won ? 'Won' : 'Lost'} ₹${won ? payout : betAmount}`,
+        },
+      });
+
+      // Audit log
+      await tx.auditLog.create({
+        data: {
+          action: won ? 'CASINO_GAME_WON' : 'CASINO_GAME_LOST',
+          entity: 'CasinoGame',
+          entityId: game.id,
+          userId: user.userId,
+          details: { gameType, betAmount, multiplier, payout, won, crashPoint },
         },
       });
 
@@ -60,7 +73,7 @@ export async function POST(request: NextRequest) {
         select: { balance: true },
       });
 
-      return { game, newBalance: updatedUser?.balance ?? 0 };
+      return { game, newBalance: Number(updatedUser?.balance ?? 0) };
     });
 
     return NextResponse.json({ success: true, newBalance: result.newBalance });
@@ -90,5 +103,13 @@ export async function GET(request: NextRequest) {
     take: Math.min(limit, 100),
   });
 
-  return NextResponse.json(games);
+  return NextResponse.json(
+    games.map((g) => ({
+      ...g,
+      betAmount: Number(g.betAmount),
+      multiplier: g.multiplier ? Number(g.multiplier) : null,
+      payout: Number(g.payout),
+      crashPoint: g.crashPoint ? Number(g.crashPoint) : null,
+    }))
+  );
 }
