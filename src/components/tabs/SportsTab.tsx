@@ -14,7 +14,9 @@ import ExpressOfDay from '@/components/home/ExpressOfDay';
 import ExpressBetBuilder from '@/components/sports/ExpressBetBuilder';
 import PopularBetsSection from '@/components/home/PopularBetsSection';
 import PromoSection from '@/components/home/PromoSection';
+import ExpressBetsSection from '@/components/home/ExpressBetsSection';
 import ResultsSection from '@/components/home/ResultsSection';
+import MatchDetailOverlay from '@/components/sports/MatchDetailOverlay';
 import SportHighlightSection from '@/components/home/SportHighlightSection';
 import VirtualSportsSection from '@/components/home/VirtualSportsSection';
 import BetStatsSection from '@/components/home/BetStatsSection';
@@ -108,6 +110,7 @@ export default function SportsTab() {
         <LiveMatchesSection />
         <PopularBetsSection />
         <PromoSection />
+        <ExpressBetsSection />
         <ResultsSection />
       </div>
       <div className="px-4">
@@ -192,6 +195,9 @@ export default function SportsTab() {
           })}
         </div>
       )}
+
+      {/* Match Detail Overlay */}
+      <MatchDetailOverlay />
 
       {/* Empty State */}
       {sportMatches.length === 0 && (
