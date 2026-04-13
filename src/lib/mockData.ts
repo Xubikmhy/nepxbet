@@ -1054,6 +1054,7 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/aviator.jpg",
     badge: "🔥 Trending",
     isHot: true,
+    rtp: 97.0,
   },
   {
     id: uid("casino"),
@@ -1064,6 +1065,7 @@ export const casinoGames: CasinoGame[] = [
     badge: "LIVE",
     isLive: true,
     isHot: true,
+    rtp: 96.5,
   },
   {
     id: uid("casino"),
@@ -1072,6 +1074,7 @@ export const casinoGames: CasinoGame[] = [
     category: "slots",
     thumbnail: "/images/casino/sweet-bonanza.jpg",
     isHot: true,
+    rtp: 96.48,
   },
   {
     id: uid("casino"),
@@ -1081,6 +1084,7 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/lightning-roulette.jpg",
     badge: "LIVE",
     isLive: true,
+    rtp: 97.3,
   },
   {
     id: uid("casino"),
@@ -1089,6 +1093,7 @@ export const casinoGames: CasinoGame[] = [
     category: "slots",
     thumbnail: "/images/casino/gates-of-olympus.jpg",
     isNew: true,
+    rtp: 96.5,
   },
   {
     id: uid("casino"),
@@ -1098,6 +1103,7 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/blackjack-vip.jpg",
     badge: "LIVE",
     isLive: true,
+    rtp: 99.5,
   },
   {
     id: uid("casino"),
@@ -1106,6 +1112,7 @@ export const casinoGames: CasinoGame[] = [
     category: "crash",
     thumbnail: "/images/casino/jetx.jpg",
     isNew: true,
+    rtp: 97.0,
   },
   {
     id: uid("casino"),
@@ -1113,6 +1120,7 @@ export const casinoGames: CasinoGame[] = [
     provider: "NetEnt",
     category: "slots",
     thumbnail: "/images/casino/starburst.jpg",
+    rtp: 96.1,
   },
   {
     id: uid("casino"),
@@ -1122,6 +1130,7 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/mega-ball.jpg",
     badge: "LIVE",
     isLive: true,
+    rtp: 96.5,
   },
   {
     id: uid("casino"),
@@ -1130,6 +1139,7 @@ export const casinoGames: CasinoGame[] = [
     category: "slots",
     thumbnail: "/images/casino/big-bass.jpg",
     isHot: true,
+    rtp: 96.71,
   },
   {
     id: uid("casino"),
@@ -1139,6 +1149,7 @@ export const casinoGames: CasinoGame[] = [
     thumbnail: "/images/casino/speed-baccarat.jpg",
     badge: "LIVE",
     isLive: true,
+    rtp: 98.76,
   },
   {
     id: uid("casino"),
@@ -1147,6 +1158,7 @@ export const casinoGames: CasinoGame[] = [
     category: "crash",
     thumbnail: "/images/casino/spaceman.jpg",
     isNew: true,
+    rtp: 96.5,
   },
   {
     id: "casino-mines",
@@ -1167,6 +1179,7 @@ export const casinoGames: CasinoGame[] = [
     isHot: true,
     isNew: true,
     thumbnail: "",
+    rtp: 97.0,
   },
 ];
 

@@ -47,11 +47,11 @@ const panelVariants = {
   hidden: { y: '100%' },
   visible: {
     y: 0,
-    transition: { type: 'spring', stiffness: 300, damping: 30 },
+    transition: { type: 'spring' as const, stiffness: 300, damping: 30 },
   },
   exit: {
     y: '100%',
-    transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] },
+    transition: { duration: 0.25, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] },
   },
 };
 

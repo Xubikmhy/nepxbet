@@ -63,7 +63,7 @@ export default function SportsNav() {
   useEffect(() => {
     const el = scrollRef.current;
     if (el) {
-      el.style.webkitOverflowScrolling = 'touch';
+      (el.style as any).webkitOverflowScrolling = 'touch';
       el.style.scrollSnapType = 'x mandatory';
     }
   }, []);

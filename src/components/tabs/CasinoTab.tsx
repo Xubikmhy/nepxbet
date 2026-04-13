@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight, Sparkle } from 'lucide-react';
+import { Gamepad2, Flame, Sparkles, Tv, Table2, Rocket, Search, Star, Play, Trophy, Clock, History, ChevronRight, Sparkle, Eye } from 'lucide-react';
 import { casinoGames } from '@/lib/mockData';
 import { useUIStore } from '@/store/useUIStore';
 import type { CasinoGame } from '@/types';
@@ -28,34 +28,63 @@ const categories: CategoryOption[] = [
 // ─── Game Providers ────────────────────────────────────────────────────────
 
 const GAME_PROVIDERS = [
-  { name: 'Evolution', color: '#E2001A' },
-  { name: 'Pragmatic Play', color: '#1A8CD8' },
-  { name: 'NetEnt', color: '#4A00E0' },
-  { name: 'Red Tiger', color: '#C62828' },
-  { name: 'Play\'n GO', color: '#00A651' },
-  { name: 'Spribe', color: '#FF6B00' },
+  { name: 'Evolution', color: '#E2001A', bg: 'rgba(226,0,26,0.15)', border: 'rgba(226,0,26,0.3)' },
+  { name: 'Pragmatic Play', color: '#1A8CD8', bg: 'rgba(26,140,216,0.15)', border: 'rgba(26,140,216,0.3)' },
+  { name: 'NetEnt', color: '#7B2FF7', bg: 'rgba(123,47,247,0.15)', border: 'rgba(123,47,247,0.3)' },
+  { name: 'Red Tiger', color: '#C62828', bg: 'rgba(198,40,40,0.15)', border: 'rgba(198,40,40,0.3)' },
+  { name: "Play'n GO", color: '#00A651', bg: 'rgba(0,166,81,0.15)', border: 'rgba(0,166,81,0.3)' },
+  { name: 'Microgaming', color: '#FF6B00', bg: 'rgba(255,107,0,0.15)', border: 'rgba(255,107,0,0.3)' },
+  { name: 'PG Soft', color: '#E91E90', bg: 'rgba(233,30,144,0.15)', border: 'rgba(233,30,144,0.3)' },
+  { name: 'Spribe', color: '#FF6B00', bg: 'rgba(255,107,0,0.15)', border: 'rgba(255,107,0,0.3)' },
 ];
 
-function ProvidersSection() {
+function ProvidersSection({
+  activeProvider,
+  onSelectProvider,
+}: {
+  activeProvider: string | null;
+  onSelectProvider: (name: string | null) => void;
+}) {
   return (
     <div>
       <div className="flex items-center gap-2 mb-3 px-1">
-        <span className="text-sm">🏢</span>
+        <span className="text-sm font-bold text-[#FFB800]">&#9670;</span>
         <h3 className="text-sm font-bold text-white">Providers</h3>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        <motion.button
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={() => onSelectProvider(null)}
+          className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold transition-all duration-200 cursor-pointer border
+            ${activeProvider === null
+              ? 'bg-white/10 text-white border-white/20'
+              : 'bg-[#1E293B] text-[#94A3B8] border-white/5 hover:text-white hover:border-white/10'
+            }`}
+        >
+          All
+        </motion.button>
         {GAME_PROVIDERS.map((provider) => (
           <motion.button
             key={provider.name}
             whileHover={{ scale: 1.03 }}
             whileTap={{ scale: 0.97 }}
-            className="glass-card flex items-center justify-center px-3 py-3 text-xs font-semibold text-[#94A3B8] hover:text-white transition-colors cursor-pointer"
+            onClick={() => onSelectProvider(provider.name)}
+            className={`shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[11px] font-semibold transition-all duration-200 cursor-pointer border
+              ${activeProvider === provider.name
+                ? 'text-white border-[#3B9EFF]/50 shadow-[0_0_8px_rgba(59,158,255,0.15)]'
+                : 'text-[#94A3B8] border-white/5 hover:text-white hover:border-white/10'
+              }`}
+            style={activeProvider === provider.name
+              ? { backgroundColor: provider.bg, borderColor: provider.border }
+              : { backgroundColor: 'rgba(30,41,59,0.8)' }
+            }
           >
             <span
-              className="w-2 h-2 rounded-full mr-2 shrink-0"
+              className="w-1.5 h-1.5 rounded-full shrink-0"
               style={{ backgroundColor: provider.color }}
             />
-            <span className="truncate">{provider.name}</span>
+            <span className="whitespace-nowrap">{provider.name}</span>
           </motion.button>
         ))}
       </div>
@@ -109,7 +138,7 @@ function formatTimeAgo(timestamp: number): string {
   return `Last played ${days}d ago`;
 }
 
-// ─── Mock RTP & rating data ───────────────────────────────────────────────
+// ─── Mock rating data ───────────────────────────────────────────────
 
 const gameRatings: Record<string, number> = {
   Aviator: 4.5,
@@ -126,19 +155,14 @@ const gameRatings: Record<string, number> = {
   Spaceman: 4.5,
 };
 
-const gameRTP: Record<string, number> = {
-  Aviator: 97.0,
-  'Crazy Time': 96.5,
-  'Sweet Bonanza': 96.48,
-  'Lightning Roulette': 97.3,
-  'Gates of Olympus': 96.5,
-  'Blackjack VIP': 99.5,
-  JetX: 97.0,
-  Starburst: 96.1,
-  'Mega Ball': 96.5,
-  'Big Bass Bonanza': 96.71,
-  'Speed Baccarat': 98.76,
-  Spaceman: 96.5,
+// ─── Mock player counts for live games ──────────────────────────────────────
+
+const gamePlayerCount: Record<string, string> = {
+  'Crazy Time': '3.2K',
+  'Lightning Roulette': '2.8K',
+  'Blackjack VIP': '1.5K',
+  'Mega Ball': '1.1K',
+  'Speed Baccarat': '890',
 };
 
 // ─── Game gradient colors based on name ─────────────────────────────────────
@@ -179,9 +203,9 @@ function StarRating({ rating }: { rating: number }) {
           key={star}
           className={`w-2.5 h-2.5 ${
             star <= Math.floor(rating)
-              ? 'fill-[#3B9EFF] text-[#3B9EFF]'
+              ? 'fill-[#FFB800] text-[#FFB800]'
               : star <= rating
-                ? 'fill-[#3B9EFF]/50 text-[#3B9EFF]'
+                ? 'fill-[#FFB800]/50 text-[#FFB800]'
                 : 'text-white/20'
           }`}
         />
@@ -190,15 +214,15 @@ function StarRating({ rating }: { rating: number }) {
   );
 }
 
-// ─── Jackpot Banner (Live Ticking) ──────────────────────────────────────────
+// ─── Jackpot Banner (Live Ticking, Golden Gradient) ──────────────────────────
 
 function formatINR(num: number): string {
   return '₹' + num.toLocaleString('en-IN');
 }
 
 function JackpotBanner() {
-  const BASE_JACKPOT = 1000000;
-  const WIN_THRESHOLD_BASE = 1500000; // Reset range starts here
+  const BASE_JACKPOT = 1245678;
+  const WIN_THRESHOLD_BASE = 2000000;
   const [jackpotValue, setJackpotValue] = useState(BASE_JACKPOT);
   const [isPulse, setIsPulse] = useState(false);
   const jackpotRef = useRef(BASE_JACKPOT);
@@ -206,7 +230,7 @@ function JackpotBanner() {
 
   useEffect(() => {
     function tick() {
-      const delay = Math.floor(Math.random() * 5000) + 3000; // 3-8 seconds
+      const delay = Math.floor(Math.random() * 5000) + 3000;
       timerRef.current = setTimeout(() => {
         // 5% chance of win threshold
         if (Math.random() < 0.05 && jackpotRef.current > WIN_THRESHOLD_BASE) {
@@ -219,10 +243,9 @@ function JackpotBanner() {
           jackpotRef.current = BASE_JACKPOT;
           setJackpotValue(BASE_JACKPOT);
         } else {
-          const increment = Math.floor(Math.random() * 1500) + 500; // ₹500-₹2,000
+          const increment = Math.floor(Math.random() * 1500) + 500;
           jackpotRef.current += increment;
           setJackpotValue(jackpotRef.current);
-          // Trigger pulse animation
           setIsPulse(true);
           setTimeout(() => setIsPulse(false), 300);
         }
@@ -241,47 +264,63 @@ function JackpotBanner() {
       initial={{ opacity: 0, y: -8, scale: 0.97 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
       transition={{ duration: 0.4 }}
-      className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#3B9EFF]/20 via-[#1E293B] to-[#3B9EFF]/20 border border-[#3B9EFF]/30 p-4"
+      className="relative overflow-hidden rounded-xl p-[1px]"
     >
-      {/* Animated shimmer background */}
-      <div className="absolute inset-0 overflow-hidden">
-        <motion.div
-          animate={{ x: ['-100%', '200%'] }}
-          transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}
-          className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#3B9EFF]/10 to-transparent"
-        />
-      </div>
+      {/* Pulsing glow effect */}
+      <motion.div
+        animate={{
+          boxShadow: [
+            '0 0 15px rgba(255,184,0,0.2), 0 0 30px rgba(255,184,0,0.1)',
+            '0 0 25px rgba(255,184,0,0.4), 0 0 50px rgba(255,184,0,0.2)',
+            '0 0 15px rgba(255,184,0,0.2), 0 0 30px rgba(255,184,0,0.1)',
+          ],
+        }}
+        transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+        className="absolute inset-0 rounded-xl"
+        style={{ background: 'linear-gradient(135deg, #FFB800, #FF8C00, #FFB800)' }}
+      />
 
-      <div className="relative flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2 shrink-0">
-          <div className="w-10 h-10 rounded-full bg-[#3B9EFF]/20 flex items-center justify-center">
-            <Trophy className="w-5 h-5 text-[#3B9EFF]" />
-          </div>
-          <div>
-            <p className="text-[10px] font-semibold text-[#3B9EFF]/80 uppercase tracking-wider">
-              Current Jackpot
-            </p>
-            <motion.p
-              key={jackpotValue}
-              initial={isPulse ? { scale: 1.08 } : { scale: 1 }}
-              animate={{ scale: 1 }}
-              transition={{ type: 'spring', stiffness: 400, damping: 15 }}
-              className="text-xl font-bold text-[#3B9EFF] tabular-nums tracking-tight"
-            >
-              {formatINR(jackpotValue)}
-            </motion.p>
-          </div>
+      <div className="relative overflow-hidden rounded-xl bg-gradient-to-r from-[#FFB800]/10 via-[#1E293B] to-[#FFB800]/10 border border-[#FFB800]/20 p-4">
+        {/* Animated shimmer background */}
+        <div className="absolute inset-0 overflow-hidden">
+          <motion.div
+            animate={{ x: ['-100%', '200%'] }}
+            transition={{ repeat: Infinity, duration: 3, ease: 'linear' }}
+            className="absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-[#FFB800]/10 to-transparent"
+          />
         </div>
 
-        <div className="flex flex-col items-end gap-1">
-          <motion.span
-            animate={{ scale: [1, 1.15, 1] }}
-            transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-            className="text-[10px] font-bold bg-[#3B9EFF] text-white px-2 py-0.5 rounded-full"
-          >
-            LIVE
-          </motion.span>
-          <span className="text-[10px] text-[#94A3B8]">Growing every second</span>
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="w-10 h-10 rounded-full bg-[#FFB800]/20 flex items-center justify-center">
+              <Trophy className="w-5 h-5 text-[#FFB800]" />
+            </div>
+            <div>
+              <p className="text-[10px] font-semibold text-[#FFB800]/80 uppercase tracking-wider">
+                Current Jackpot
+              </p>
+              <motion.p
+                key={jackpotValue}
+                initial={isPulse ? { scale: 1.08 } : { scale: 1 }}
+                animate={{ scale: 1 }}
+                transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+                className="text-xl font-bold text-[#FFB800] tabular-nums tracking-tight"
+              >
+                {formatINR(jackpotValue)}
+              </motion.p>
+            </div>
+          </div>
+
+          <div className="flex flex-col items-end gap-1">
+            <motion.span
+              animate={{ scale: [1, 1.15, 1] }}
+              transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
+              className="text-[10px] font-bold bg-[#FFB800] text-black px-2 py-0.5 rounded-full"
+            >
+              LIVE
+            </motion.span>
+            <span className="text-[10px] text-[#94A3B8]">Growing every second</span>
+          </div>
         </div>
       </div>
     </motion.div>
@@ -293,8 +332,9 @@ function JackpotBanner() {
 function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
-  const rtp = gameRTP[game.name];
+  const rtp = game.rtp;
   const rating = gameRatings[game.name] || 4;
+  const playerCount = gamePlayerCount[game.name];
 
   return (
     <motion.div
@@ -321,7 +361,8 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
             </span>
           )}
           {game.isHot && (
-            <span className="bg-[#3B9EFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
+            <span className="bg-[#FFB800] text-black text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5">
+              <Flame className="w-2.5 h-2.5" />
               HOT
             </span>
           )}
@@ -336,8 +377,16 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
         {rtp && (
           <div className="absolute top-2 right-2">
             <span className="bg-black/60 backdrop-blur-sm text-[#22C55E] text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums">
-              RTP {rtp}%
+              {rtp}% RTP
             </span>
+          </div>
+        )}
+
+        {/* Player count indicator for live games */}
+        {game.isLive && playerCount && (
+          <div className="absolute bottom-2 left-2 flex items-center gap-1 bg-black/60 backdrop-blur-sm rounded-full px-1.5 py-0.5">
+            <Eye className="w-2.5 h-2.5 text-white/70" />
+            <span className="text-[9px] font-medium text-white/80 tabular-nums">{playerCount} playing</span>
           </div>
         )}
 
@@ -346,9 +395,10 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
           <motion.div
             initial={{ scale: 0, opacity: 0 }}
             whileHover={{ scale: 1, opacity: 1 }}
-            className="w-12 h-12 rounded-full bg-[#1C6FBF] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#1C6FBF]/30"
+            className="flex items-center gap-1.5 bg-[#1C6FBF] text-white px-4 py-2 rounded-lg font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#1C6FBF]/30"
           >
-            <Play className="w-5 h-5 text-white ml-0.5" fill="white" />
+            <Play className="w-3.5 h-3.5" fill="white" />
+            PLAY
           </motion.div>
         </div>
       </div>
@@ -368,12 +418,12 @@ function GameCard({ game, index, onPlay }: { game: CasinoGame; index: number; on
   );
 }
 
-// ─── Top Game Card (larger, for horizontal row) ────────────────────────────
+// ─── Top Game Card (larger, for horizontal row with TOP badge) ────────────
 
 function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number; onPlay: (game: CasinoGame) => void }) {
   const gradient = getGameGradient(game);
   const icon = getGameIcon(game);
-  const rtp = gameRTP[game.name];
+  const rtp = game.rtp;
   const rating = gameRatings[game.name] || 4;
 
   return (
@@ -381,8 +431,8 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3, delay: index * 0.08 }}
-      className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#3B9EFF]/20 cursor-pointer
-                 hover:border-[#3B9EFF]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#3B9EFF]/10 group"
+      className="shrink-0 w-[160px] rounded-xl overflow-hidden bg-[#1E293B] border border-[#FFB800]/20 cursor-pointer
+                 hover:border-[#FFB800]/40 transition-all duration-200 hover:scale-105 hover:shadow-lg hover:shadow-[#FFB800]/10 group"
       onClick={() => onPlay(game)}
     >
       {/* Thumbnail Area */}
@@ -391,9 +441,15 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
 
         {/* Badges */}
         <div className="absolute top-2 left-2 flex gap-1">
+          {/* TOP badge */}
+          <span className="bg-gradient-to-r from-[#FFB800] to-[#FF8C00] text-black text-[10px] font-black px-2 py-0.5 rounded shadow-sm flex items-center gap-0.5">
+            <Trophy className="w-2.5 h-2.5" />
+            TOP
+          </span>
           {game.isHot && (
-            <span className="bg-[#3B9EFF] text-white text-[10px] font-bold px-1.5 py-0.5 rounded">
-              🔥 HOT
+            <span className="bg-[#FFB800] text-black text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-0.5">
+              <Flame className="w-2.5 h-2.5" />
+              HOT
             </span>
           )}
           {game.isLive && (
@@ -407,7 +463,7 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
         {rtp && (
           <div className="absolute top-2 right-2">
             <span className="bg-black/60 backdrop-blur-sm text-[#22C55E] text-[10px] font-bold px-1.5 py-0.5 rounded tabular-nums">
-              RTP {rtp}%
+              {rtp}% RTP
             </span>
           </div>
         )}
@@ -415,9 +471,10 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
         {/* Play Button Overlay on Hover */}
         <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-all duration-200">
           <motion.div
-            className="w-14 h-14 rounded-full bg-[#3B9EFF] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#3B9EFF]/30"
+            className="flex items-center gap-1.5 bg-[#FFB800] text-black px-4 py-2 rounded-lg font-bold text-xs opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#FFB800]/30"
           >
-            <Play className="w-6 h-6 text-black ml-0.5" fill="black" />
+            <Play className="w-3.5 h-3.5" fill="black" />
+            PLAY
           </motion.div>
         </div>
       </div>
@@ -425,10 +482,10 @@ function TopGameCard({ game, index, onPlay }: { game: CasinoGame; index: number;
       {/* Game Info */}
       <div className="p-3">
         <p className="text-sm font-semibold text-white truncate">{game.name}</p>
-        <p className="text-[10px] text-[#3B9EFF]/80 font-medium mt-0.5">{game.provider}</p>
+        <p className="text-[10px] text-[#FFB800]/80 font-medium mt-0.5">{game.provider}</p>
         <div className="flex items-center justify-between mt-1.5">
           <StarRating rating={rating} />
-          <span className="text-[10px] font-medium text-[#22C55E] tabular-nums">{rtp}%</span>
+          <span className="text-[10px] font-medium text-[#22C55E] tabular-nums">{rtp || '—'}%</span>
         </div>
       </div>
     </motion.div>
@@ -649,8 +706,9 @@ function NewGamesSection({ onPlay }: { onPlay: (game: CasinoGame) => void }) {
               </span>
               {/* Play overlay */}
               <div className="absolute inset-0 flex items-center justify-center bg-black/0 group-hover:bg-black/40 transition-all duration-200">
-                <div className="w-10 h-10 rounded-full bg-[#1C6FBF] flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#1C6FBF]/30">
-                  <Play className="w-4 h-4 text-white ml-0.5" fill="white" />
+                <div className="px-3 py-1.5 rounded-lg bg-[#1C6FBF] text-white text-[10px] font-semibold flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity duration-200 shadow-lg shadow-[#1C6FBF]/30">
+                  <Play className="w-3 h-3" fill="white" />
+                  PLAY
                 </div>
               </div>
             </div>
@@ -670,11 +728,15 @@ function NewGamesSection({ onPlay }: { onPlay: (game: CasinoGame) => void }) {
 export default function CasinoTab() {
   const [activeCategory, setActiveCategory] = useState<GameCategory>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeProvider, setActiveProvider] = useState<string | null>(null);
 
-  const topGames = useMemo(() => casinoGames.filter((g) => g.isHot).slice(0, 4), []);
+  const topGames = useMemo(() => casinoGames.filter((g) => g.isHot).slice(0, 5), []);
 
   const filteredGames = useMemo(() => {
     let games = activeCategory === 'all' ? casinoGames : casinoGames.filter((g) => g.category === activeCategory);
+    if (activeProvider) {
+      games = games.filter((g) => g.provider === activeProvider);
+    }
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase().trim();
       games = games.filter(
@@ -684,7 +746,7 @@ export default function CasinoTab() {
       );
     }
     return games;
-  }, [activeCategory, searchQuery]);
+  }, [activeCategory, searchQuery, activeProvider]);
 
   const openCasinoGame = useUIStore((s) => s.openCasinoGame);
 
@@ -755,14 +817,18 @@ export default function CasinoTab() {
       </div>
 
       {/* Recently Played Section (localStorage-backed) */}
-      {!searchQuery && <RecentlyPlayedSection onPlay={handlePlayGame} />}
+      {!searchQuery && !activeProvider && <RecentlyPlayedSection onPlay={handlePlayGame} />}
 
       {/* Top Games Row */}
-      {!searchQuery && (
+      {!searchQuery && !activeProvider && (
         <div>
           <div className="flex items-center gap-2 mb-2 px-1">
-            <Trophy className="w-4 h-4 text-[#3B9EFF]" />
+            <Trophy className="w-4 h-4 text-[#FFB800]" />
             <h3 className="text-sm font-bold text-white">Top Games</h3>
+            <span className="flex items-center gap-0.5 text-[10px] font-bold text-[#FFB800] bg-[#FFB800]/10 px-2 py-0.5 rounded-full">
+              <Flame className="w-2.5 h-2.5" />
+              TRENDING
+            </span>
           </div>
           <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
             {topGames.map((game, i) => (
@@ -801,19 +867,26 @@ export default function CasinoTab() {
         </div>
       </div>
 
-      {/* New Games Sub-Section */}
-      {!searchQuery && activeCategory === 'all' && (
-        <NewGamesSection onPlay={handlePlayGame} />
+      {/* Provider Filter Row */}
+      {!searchQuery && (
+        <ProvidersSection activeProvider={activeProvider} onSelectProvider={setActiveProvider} />
       )}
 
-      {/* Providers Section */}
-      {!searchQuery && <ProvidersSection />}
+      {/* New Games Sub-Section */}
+      {!searchQuery && !activeProvider && activeCategory === 'all' && (
+        <NewGamesSection onPlay={handlePlayGame} />
+      )}
 
       {/* Game Grid */}
       {filteredGames.length > 0 && (
         <div className="flex items-center gap-2 px-1">
           <h3 className="text-sm font-bold text-white">
-            {activeCategory === 'all' ? 'All Games' : categories.find((c) => c.id === activeCategory)?.label}
+            {activeProvider
+              ? activeProvider
+              : activeCategory === 'all'
+                ? 'All Games'
+                : categories.find((c) => c.id === activeCategory)?.label
+            }
           </h3>
           <span className="text-[10px] font-bold text-[#64748B] bg-[#0F172A] px-1.5 py-0.5 rounded-full tabular-nums">
             {filteredGames.length}
@@ -837,14 +910,19 @@ export default function CasinoTab() {
           >
             <Gamepad2 className="w-10 h-10 text-[#64748B] mb-3" />
             <p className="text-sm text-[#94A3B8]">
-              {searchQuery ? 'No games found for your search' : 'No games found in this category'}
+              {searchQuery
+                ? 'No games found for your search'
+                : activeProvider
+                  ? `No games from ${activeProvider} in this category`
+                  : 'No games found in this category'
+              }
             </p>
-            {searchQuery && (
+            {(searchQuery || activeProvider) && (
               <button
-                onClick={() => setSearchQuery('')}
+                onClick={() => { setSearchQuery(''); setActiveProvider(null); }}
                 className="mt-2 text-xs text-[#1C6FBF] hover:underline cursor-pointer"
               >
-                Clear search
+                Clear filters
               </button>
             )}
           </motion.div>

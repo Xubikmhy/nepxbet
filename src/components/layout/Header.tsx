@@ -14,7 +14,7 @@ function canClaimToday(): boolean {
     const key = 'nepxbet_daily_rewards';
     const raw = localStorage.getItem(key);
     if (!raw) return true;
-    const data = JSON.parse<{ lastClaimDate: string }>(raw);
+    const data = JSON.parse(raw) as { lastClaimDate: string };
     const today = new Date().toISOString().split('T')[0];
     return data.lastClaimDate !== today;
   } catch {

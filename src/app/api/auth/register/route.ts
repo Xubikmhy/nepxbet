@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const parsed = registerSchema.safeParse({ username, email, password, role, agentId });
     if (!parsed.success) {
       return NextResponse.json(
-        { success: false, message: parsed.error.errors[0]?.message || 'Invalid input' },
+        { success: false, message: parsed.error.issues[0]?.message || 'Invalid input' },
         { status: 400 }
       );
     }

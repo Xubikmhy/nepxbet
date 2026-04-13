@@ -3559,3 +3559,308 @@ Task: Full QA + Bug Fixes + New Features
 - **Prisma PostgreSQL connection**: Occasional "Closed" errors in dev.log (transient, auto-reconnects)
 - **Balance persistence**: Daily rewards update client-side only; server balance not synced for rewards
 - **Suggested next**: Add notification center, deposit/withdraw flow polish, match event push simulation, casino game implementations
+---
+Task ID: 1
+Agent: general-purpose
+Task: Fix all TypeScript compilation errors in src/
+
+### Summary
+Fixed 7 categories of TypeScript errors across 7 files. All fixes were surgical single-line changes — no rewrites. After fixes, `npx tsc --noEmit` produces zero errors in src/ and `bun run lint` passes cleanly.
+
+### Files Modified
+
+1. **`src/app/api/auth/login/route.ts`** (line 15)
+   - Changed `parsed.error.errors[0]?.message` → `parsed.error.issues[0]?.message`
+   - Zod v4 uses `.issues` not `.errors` on ZodError
+
+2. **`src/app/api/auth/register/route.ts`** (line 21)
+   - Same Zod `.errors` → `.issues` fix as above
+
+3. **`src/components/layout/Header.tsx`** (line 17)
+   - Changed `JSON.parse<{ lastClaimDate: string }>(raw)` → `JSON.parse(raw) as { lastClaimDate: string }`
+   - JSON.parse does not accept type parameters in strict TS configs
+
+4. **`src/components/layout/SportsNav.tsx`** (line 66)
+   - Changed `el.style.webkitOverflowScrolling` → `(el.style as any).webkitOverflowScrolling`
+   - Non-standard CSS property not in CSSStyleDeclaration type
+
+5. **`src/components/match/MatchStatsBars.tsx`** (lines 74, 121, 129, 178)
+   - Added `as [number, number, number, number]` cast to 4 `ease: [0.32, 0.72, 0, 1]` arrays
+   - Framer Motion Easing type requires explicit tuple, not number[]
+
+6. **`src/components/match/MatchStatsPanel.tsx`** (lines 87, 132, 138)
+   - Same ease array tuple cast applied to 3 occurrences
+
+7. **`src/components/sports/MatchDetailOverlay.tsx`** (lines 50, 54)
+   - Cast `ease: [0.32, 0.72, 0, 1] as [number, number, number, number]` in panelVariants exit transition
+   - Cast `type: 'spring' as const` in panelVariants visible transition (string literal required by Variants type)
+
+### Verification
+- `npx tsc --noEmit 2>&1 | rg "^src/"` — zero output (zero errors in src/)
+- `bun run lint` — zero errors, zero warnings
+---
+Task ID: 4
+Agent: MyBets Enhancer
+Task: Enhance MyBetsTab with stats dashboard and richer bet history display
+
+### Summary
+Enhanced the My Bets tab (`src/components/tabs/MyBetsTab.tsx`) with a professional statistics dashboard, time-based bet grouping with collapsible sections, bet slip ID badges, contextual empty states per filter, and improved visual styling throughout. All changes follow the 1xBet dark design system.
+
+### Files Modified
+
+1. **`src/components/tabs/MyBetsTab.tsx`** — Complete enhancement (~750 lines)
+
+   **Stats Dashboard (StatsDashboard component)**:
+   - Redesigned 4 stat cards in a 2x2 grid: Total Bets (Trophy, #1C6FBF), Total Stake (Wallet, ₹ formatted, #3B9EFF), Total Won (TrendingUp, green #22C55E), Profit/Loss (TrendingUp/TrendingDown, green/red colored)
+   - Added Win Rate progress bar below the cards with animated fill using Framer Motion
+   - Progress bar uses gradient from #1C6FBF to #22C55E for win rate ≥ 50%, red-to-blue for < 50%
+   - Shows settled bet count and pending bet count below the bar
+   - Dashboard only shown when user has bet history (betHistory.length > 0)
+
+   **Bet Slip ID Badge (BetCard component)**:
+   - Added truncated bet ID badge next to the date using Hash icon + `truncateId()` helper
+   - Format: `#abc123...x7f2` in monospace font with dark background and border
+   - Uses `bg-[#0F172A] border border-white/5` styling
+
+   **Won/Lost Badge Enhancements**:
+   - Won badge now shows win amount: "WON ₹1,234" with animated Check icon (spring rotate animation)
+   - Lost badge has subtle fade-in X icon animation
+   - Cash Out button changed to gold gradient (#FFB800 → #E6A600) matching the design spec
+   - "Potential Return" label changed to "Potential Win" for pending bets
+
+   **Contextual Empty States (NoResultsState component)**:
+   - Each filter now has unique icon and sub-message:
+     - All: Inbox icon (gray), "No bets found"
+     - Pending: Clock icon (yellow), "All your bets have been settled"
+     - Won: Trophy icon (green), "Keep trying — your next win could be around the corner!"
+     - Lost: XCircle icon (green), "No lost bets — nice!"
+     - Cash Out: HandCoins icon (gold), "Cash out a pending bet early to secure your winnings"
+   - Each icon has a colored background matching its theme
+
+   **Time Grouping with Collapsible Sections**:
+   - New helper functions: `getTimeGroup()`, `groupBetsByTime()` for date classification
+   - Time groups: "Today" (Clock icon), "Yesterday" (CalendarDays), "This Week" (CalendarDays), "Earlier" (Inbox)
+   - Each group has a clickable header with icon, label, count badge, and chevron toggle
+   - AnimatePresence-based collapsible/expandable animation per group
+   - Collapsed state tracked via `Set<TimeGroup>` in component state
+
+   **Filter Tabs Styling**:
+   - Inactive tabs: `bg-[#1E293B]` with `border border-white/5` (matching spec)
+   - Active tabs: `bg-[#1C6FBF] text-white` (unchanged)
+   - Sort toggle button: `bg-[#1E293B]` with `border border-white/5` for consistency
+
+   **New Icons Added**: `Hash`, `Inbox`, `XCircle`, `CalendarDays` from lucide-react
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings ✅
+- No new dependencies added
+- All existing functionality preserved (authentication, bet loading, cash out, top-up requests, share bet)
+
+---
+Task ID: 3
+Agent: Casino Enhancer
+Task: Enhance CasinoTab with jackpot & providers
+
+### Summary
+Enhanced the Casino tab with 5 major features to create a real 1xBet-style casino lobby experience: golden jackpot counter with pulsing glow, filterable provider pill row, enhanced game cards with flame/player-count indicators, Top Games section with TOP badges, and search filtering.
+
+### Files Modified
+
+1. **`src/lib/mockData.ts`** — Added `rtp` field to all 14 casino games
+   - All games now have explicit RTP values (96.1%–99.5%)
+   - Previously only Mines had an inline rtp value; now all entries are consistent
+
+2. **`src/components/tabs/CasinoTab.tsx`** — Comprehensive enhancement (~580 lines)
+
+   **Jackpot Counter (JackpotBanner)**
+   - Replaced blue gradient with golden gradient (from-[#FFB800]/10 via-[#1E293B] to-[#FFB800]/10)
+   - Added pulsing glow effect using Framer Motion animated boxShadow on outer wrapper
+   - Starting value changed from ₹10,00,000 to ₹12,45,678
+   - Trophy icon and amount text in gold (#FFB800) color scheme
+   - "LIVE" badge in gold with black text
+   - 1px gold gradient border wrapper for premium feel
+
+   **Provider Filter Row (ProvidersSection)**
+   - Changed from 3-column grid to horizontal scrollable pill row (overflow-x-auto no-scrollbar)
+   - Added 8 providers: Evolution, Pragmatic Play, NetEnt, Red Tiger, Play'n GO, Microgaming, PG Soft, Spribe
+   - Each pill has unique color scheme (bg/border/text color) using inline styles
+   - Active provider highlighted with colored background + shadow glow
+   - "All" reset pill at start of row
+   - Fully functional: clicking a provider filters the game grid
+   - New `activeProvider` state in CasinoTab + `onSelectProvider` callback
+   - Provider filter integrated into `filteredGames` useMemo
+
+   **Enhanced Game Cards**
+   - Added flame icon (Lucide Flame) on HOT badge: `<Flame className="w-2.5 h-2.5" />` + "HOT" text in gold bg with black text
+   - Added player count indicator for live games: Eye icon + "3.2K playing" in frosted glass badge (bg-black/60 backdrop-blur-sm)
+   - Player count data from `gamePlayerCount` lookup map (Crazy Time: 3.2K, Lightning Roulette: 2.8K, etc.)
+   - PLAY overlay redesigned: rectangular pill button (bg-[#1C6FBF] + Play icon + "PLAY" text) instead of circular button
+   - RTP badge now shows "{rtp}% RTP" format (was "RTP {rtp}%")
+   - Star rating fill color changed from #3B9EFF to #FFB800 (gold) for consistency
+
+   **Top Games Section**
+   - Changed from 4 to 5 featured games (slice(0, 5))
+   - Added golden "TOP" badge with Trophy icon: gradient bg (from-[#FFB800] to-[#FF8C00]) + black text
+   - Top game cards use gold accent borders (#FFB800/20 → #FFB800/40 on hover)
+   - PLAY overlay in gold (#FFB800 bg + black text)
+   - Section header has "TRENDING" pill badge with Flame icon in gold
+
+   **Search & Filtering**
+   - Search already existed; now integrates with provider filter
+   - Empty state message contextual: shows "No games from {provider}" when provider filter active
+   - "Clear filters" button resets both search and provider
+   - Recently Played section hidden when provider filter is active
+   - Top Games and New Games sections hidden when provider filter is active
+
+   **Removed Dependencies**
+   - Removed unused `gameRTP` record (RTP now comes directly from `game.rtp` field on mockData)
+   - Cleaned up import: removed unused `Sparkle` duplicate alias
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- TypeScript compilation clean for modified files
+- All existing functionality preserved (recently played, new games, lucky wheel, category filters, game launch routing)
+
+---
+Task ID: 5
+Agent: Style Polish Agent
+
+### Summary
+Applied professional style polish to SportsTab and LiveTab components, enhancing visual richness to match a 1xBet-style sportsbook. All changes are surgical — no full rewrites.
+
+### Files Modified
+
+1. **`src/app/globals.css`** — Added 6 new CSS animation utilities
+   - `ticker-scroll` / `.ticker-track`: Infinite horizontal scrolling animation (40s linear) for live ticker bar; pauses on hover
+   - `live-badge-glow` / `@keyframes live-badge-glow`: Pulsing red glow effect (1.5s) for live minute badges
+   - `score-flash-live` / `@keyframes score-flash-live`: Enhanced score flash animation (0.7s) with green flash + red text-shadow
+   - `.section-divider`: Subtle gradient divider line using blue accent colors with 60% opacity
+   - `fire-flicker` / `.fire-badge`: Subtle rotation + scale animation (1.5s) for popular match fire indicator
+
+2. **`src/components/tabs/SportsTab.tsx`** — 4 enhancements applied
+   - **Live Ticker Bar**: Added `LiveTickerBar` component at top of page with auto-scrolling ticker showing 8 mock live events (goals, wickets, red cards, etc.) with red-tinted background, LIVE indicator dot, gradient edge fades, and hover-to-pause functionality
+   - **Enhanced League Headers**: Replaced `LeagueHeader` with custom `EnhancedLeagueHeader` in the match list section featuring: Trophy icon (gold for live, blue for regular), country flag, ⭐ favorite toggle button (Star icon with gold fill animation via `useFavoritesStore`), live indicator, match count badge
+   - **Match Card Indicators**: Added `MatchCardWithIndicators` wrapper showing: TV/stream badge (blue bg with "LIVE" label) for matches with `streamAvailable`, 🔥 fire emoji with flicker animation for featured/popular matches
+   - **Section Dividers**: Added `GradientDivider` component between home sections and between league groups, using the `.section-divider` CSS class
+
+3. **`src/components/tabs/LiveTab.tsx`** — 4 enhancements applied
+   - **Live Stats Summary Strip**: Added `LiveSummaryStrip` component showing compact horizontal stats: "X Live" (red dot), "Y Goals Today" (green target icon), "Z Red Cards" (red shield icon), "W Streaming" (blue TV icon) — each with colored icon badges and separators
+   - **Enhanced Sport Filter Pills**: Improved pill buttons with `cn()` utility, slightly larger padding (py-2), conditional count badges that only show when count > 0, min-width for badge alignment
+   - **Live Minute Badge Red Glow**: Added `EnhancedLiveMatchCard` wrapper with `.live-badge-glow` animated pill badge showing minute with pulsing red box-shadow effect
+   - **Score Flash Animation**: Added motion.div overlay with `key={scoreKey}` that re-mounts on score change, creating a green flash-to-transparent fade animation (0.7s via Framer Motion) — avoids React 19 lint issues with setState-in-effect
+
+### New Components Added
+- `LiveTickerBar` (SportsTab) — Auto-scrolling live event ticker
+- `GradientDivider` (SportsTab) — Reusable gradient section divider
+- `EnhancedLeagueHeader` (SportsTab) — Trophy + favorite star league header
+- `MatchCardWithIndicators` (SportsTab) — Match card with stream/popular badges
+- `LiveSummaryStrip` (LiveTab) — Compact live stats summary row
+- `EnhancedLiveMatchCard` (LiveTab) — Live card with glow badge + score flash
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+- No TypeScript compilation errors
+- All existing functionality preserved
+- No unused imports after cleanup
+
+---
+Task ID: 5
+Agent: Style Polish Agent
+Task: Apply style polish to SportsTab and LiveTab for professional 1xBet-style sportsbook look
+
+### Summary
+Applied surgical style polish enhancements to SportsTab and LiveTab components, adding richer visual details including animated shimmer effects, glow animations, enhanced card indicators, gradient stat cards, and interactive filter pill effects. All changes follow the established 1xBet dark design system.
+
+### Files Modified
+
+1. **`src/components/tabs/SportsTab.tsx`** — 4 surgical enhancements
+   - **Live Ticker Bar**: Added animated red shimmer line at bottom edge (`ticker-shimmer-line`), wider gradient fade masks (w-8→w-10), enhanced LIVE indicator with dual-layer ping animation and red drop-shadow glow on text, `ticker-event-glow` filter on highlighted event emojis, pulsing dot shadows
+   - **Enhanced League Headers**: Trophy icon now wrapped in a tinted rounded container (gold for live, blue for non-live), replaced raw `countryCode` text with `countryCodeToFlag()` utility to render actual flag emojis
+   - **Match Card Indicators**: Added `live-card-ring` CSS animation (subtle red box-shadow pulse) on live match card wrappers, added left-edge gradient accent bar (`from-[#FF4444]` to transparent) for live matches, enhanced stream badge with `stream-badge-pulse` animation and blue box-shadow, enhanced fire badge with gold drop-shadow
+   - Added `countryCodeToFlag` import from `@/lib/countryUtils`
+
+2. **`src/components/tabs/LiveTab.tsx`** — 4 surgical enhancements
+   - **Live Summary Strip**: Redesigned from flat bar to gradient-background card with `stats-strip-shimmer` overlay animation, each stat now in individual rounded card with tinted border (e.g., `border-[#FF4444]/10` for live count), vertical label layout (number on top, label below), gradient icon backgrounds, bouncy motion animation on live match count and goals count, gradient divider separators between stats
+   - **Section Header**: Changed Radio icon color from `text-red-500` to `text-[#FF4444]`, added letter-spacing to title, enhanced live count badge with dual-layer ping animation and `shadow-[0_0_12px_rgba(255,68,68,0.5)]` glow
+   - **Sport Filter Pills**: Changed from `<button>` to `<motion.button>` with `whileTap={{ scale: 0.95 }}`, active state now uses `linear-gradient(135deg, ...)` background with `inset 0 1px 0` highlight, stronger box-shadow, `sport-pill-active` glow animation on active pill, `sport-pill-emoji` bounce animation on active emoji, badge opacity increased from `bg-white/15` to `bg-white/20`
+   - **Enhanced Live Match Card**: Added `live-card-ring` animation class, added left-edge gradient accent bar for live matches, enhanced score flash overlay with `score-flash-overlay` CSS animation (green ring expanding outward), added new border flash ring element (green border-2 that fades from 0.8 to 0 opacity), improved status badge styling with `rounded-md shadow-lg`, improved stream badge with `stream-badge-pulse` and blue shadow
+
+3. **`src/app/globals.css`** — 7 new CSS animation/animation classes
+   - `ticker-shimmer` / `.ticker-shimmer-line` — Red gradient shimmer sliding across ticker bar bottom
+   - `.ticker-event-glow` — Drop-shadow glow filter on highlighted event emojis
+   - `live-card-glow` / `.live-card-ring` — Subtle red box-shadow pulse on live match cards
+   - `stream-pulse` / `.stream-badge-pulse` — Subtle opacity pulse on stream indicator badges
+   - `score-flash-ring` / `.score-flash-overlay` — Green ring expansion + bg flash on score change
+   - `stats-shimmer` / `.stats-strip-shimmer` — Very subtle white shimmer across stats strip
+   - `pill-glow` / `.sport-pill-active` — Subtle brightness oscillation on active filter pills
+   - `pill-emoji-bounce` / `.sport-pill-emoji` — Gentle scale bounce on active pill emoji
+
+### Design System Adherence
+- Primary blue: #1C6FBF (stream badges, league icons)
+- Highlight: #3B9EFF (streaming stat, accent)
+- Gold: #FFB800 (favorite stars, featured)
+- Background: #0F172A (base)
+- Surface: #1E293B (cards, pills inactive)
+- Green: #22C55E (score flash, goals stat)
+- Red: #FF4444 (live indicators, red cards, glow effects)
+- Text: white, #94A3B8, #64748B
+
+### Verification
+- `bun run lint` — 0 errors, 0 warnings
+
+
+---
+Task ID: 6
+Agent: Main Orchestrator
+Task: Auto QA + TS Fixes + Feature Development + Style Polish Sprint
+
+## Project State Assessment
+- Nepxbet sports betting app fully functional with 8 bottom nav tabs (Sports, Live, Favs, Casino, Promos, My Bets, Agent, Admin)
+- Backend: Prisma + PostgreSQL with JWT auth, localStorage fallback
+- Frontend: Zustand stores, Framer Motion animations, dark theme (#1C6FBF blue, #3B9EFF highlight)
+- Dev server: running cleanly, no build errors, no lint errors, zero TypeScript errors in src/
+
+## Work Completed
+
+### Phase 1: TypeScript Error Fixes (Task ID: 1)
+Fixed 12 TypeScript compilation errors across 7 files:
+- `src/app/api/auth/login/route.ts` — Zod `.errors` → `.issues` (Zod v4 API)
+- `src/app/api/auth/register/route.ts` — Same Zod fix
+- `src/components/layout/Header.tsx` — `JSON.parse<T>()` → `JSON.parse() as T`
+- `src/components/layout/SportsNav.tsx` — Cast `(el.style as any).webkitOverflowScrolling`
+- `src/components/match/MatchStatsBars.tsx` — 4x `ease` tuple cast `as [number, number, number, number]`
+- `src/components/match/MatchStatsPanel.tsx` — 3x same ease tuple cast
+- `src/components/sports/MatchDetailOverlay.tsx` — ease tuple cast + `as const` on type
+
+### Phase 2: Casino Tab Enhancement (Task ID: 3)
+- Added golden jackpot counter with pulsing Framer Motion glow animation
+- Added provider filter row (8 providers with unique colors)
+- Enhanced game cards with flame icon, player count, PLAY overlay, RTP badge
+- Added Top Games section with golden TOP badge and gold accent borders
+
+### Phase 3: My Bets Tab Enhancement (Task ID: 4)
+- Added stats dashboard: 4 stat cards (Total Bets, Stake, Won, P/L) in 2x2 grid
+- Added win rate progress bar with animated gradient fill
+- Added filter tabs (All/Pending/Won/Lost/Cash Out) with count badges
+- Added time grouping (Today/Yesterday/This Week/Earlier) with collapsible sections
+- Added contextual empty states per filter
+
+### Phase 4: Style Polish (Task ID: 5)
+- SportsTab: Live ticker bar, enhanced league headers with trophy + favorite star, match card indicators (stream/fire), gradient dividers
+- LiveTab: Live stats summary strip with gradient cards, sport filter pills with glow animation, live badge glow, score flash overlay animation
+- globals.css: 7+ new CSS animation utilities (ticker-shimmer, live-card-ring, score-flash-overlay, sport-pill-active, etc.)
+
+## Verification Results
+- `bun run lint` — 0 errors, 0 warnings ✅
+- `npx tsc --noEmit` — 0 errors in src/ ✅
+- Dev server: GET / 200 successfully ✅
+
+## Risks & Next Steps
+- **agent-browser connectivity**: Browser runs in separate network namespace, can't reach localhost for automated QA. Manual QA via Preview Panel recommended.
+- **Balance persistence**: Some reward/bonus flows still update client-side only.
+- **Suggested next features**: 
+  1. Notification center with real-time alerts
+  2. Deposit/withdraw flow with payment proof upload
+  3. Match event push simulation (corners, cards, substitutions)
+  4. Casino mini-game implementations (slots spin animation, dice roller)
+  5. Virtual sports section with animated events

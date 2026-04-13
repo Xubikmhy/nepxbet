@@ -6,7 +6,7 @@ import {
   Receipt, LogIn, RefreshCw, Clock, HandCoins, Share2, ChevronDown,
   ChevronUp, Filter, TrendingUp, TrendingDown, Wallet,
   Check, X, Trophy, Target, BarChart3, ArrowUpDown,
-  Dribbble, CircleDollarSign
+  Dribbble, CircleDollarSign, Hash, Inbox, XCircle, CalendarDays
 } from 'lucide-react';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
@@ -98,11 +98,70 @@ function formatCurrency(amount: number): string {
   return amount.toLocaleString('en-IN', { maximumFractionDigits: 2 });
 }
 
+function truncateId(id: string, headLen = 6, tailLen = 4): string {
+  if (id.length <= headLen + tailLen + 3) return id;
+  return `${id.slice(0, headLen)}...${id.slice(-tailLen)}`;
+}
+
+// ─── Time Group Helpers ────────────────────────────────────────────────────────
+
+type TimeGroup = 'today' | 'yesterday' | 'this_week' | 'earlier';
+
+interface TimeGroupDef {
+  key: TimeGroup;
+  label: string;
+  icon: typeof CalendarDays;
+}
+
+const TIME_GROUPS: TimeGroupDef[] = [
+  { key: 'today', label: 'Today', icon: Clock },
+  { key: 'yesterday', label: 'Yesterday', icon: CalendarDays },
+  { key: 'this_week', label: 'This Week', icon: CalendarDays },
+  { key: 'earlier', label: 'Earlier', icon: Inbox },
+];
+
+function getTimeGroup(isoDate: string): TimeGroup {
+  const now = new Date();
+  const date = new Date(isoDate);
+
+  const todayStr = now.toISOString().split('T')[0];
+  const dateStr = date.toISOString().split('T')[0];
+
+  if (dateStr === todayStr) return 'today';
+
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  if (dateStr === yesterday.toISOString().split('T')[0]) return 'yesterday';
+
+  // Start of week (Monday)
+  const dayOfWeek = now.getDay();
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+  const startOfWeek = new Date(now);
+  startOfWeek.setDate(now.getDate() + diffToMonday);
+  startOfWeek.setHours(0, 0, 0, 0);
+
+  if (date >= startOfWeek) return 'this_week';
+
+  return 'earlier';
+}
+
+function groupBetsByTime(bets: StoredBet[]): Record<TimeGroup, StoredBet[]> {
+  const groups: Record<TimeGroup, StoredBet[]> = {
+    today: [],
+    yesterday: [],
+    this_week: [],
+    earlier: [],
+  };
+  for (const bet of bets) {
+    const group = getTimeGroup(bet.createdAt);
+    groups[group].push(bet);
+  }
+  return groups;
+}
+
 // ─── Statistics Dashboard ─────────────────────────────────────────────────────
 
 function StatsDashboard({ bets }: { bets: StoredBet[] }) {
-  const betStats = useUserStore((s) => s.betStats);
-
   const computed = useMemo(() => {
     const totalBets = bets.length;
     const wonCount = bets.filter((b) => b.status === 'won' || b.status === 'cash_out').length;
@@ -110,27 +169,21 @@ function StatsDashboard({ bets }: { bets: StoredBet[] }) {
     const settledCount = totalBets - pendingCount;
     const winRate = settledCount > 0 ? Math.round((wonCount / settledCount) * 100) : 0;
 
-    // Profit/Loss: total won - total lost (stakes on lost bets)
     const totalWonAmount = bets
-      .filter((b) => b.status === 'won' || b.status === 'cash_out')
+      .filter((b) => b.status === 'won')
       .reduce((sum, b) => sum + b.potentialWin, 0);
-    const totalLostAmount = bets
-      .filter((b) => b.status === 'lost')
-      .reduce((sum, b) => sum + b.totalStake, 0);
-    const totalStaked = bets.reduce((sum, b) => sum + b.totalStake, 0);
     const totalCashedOut = bets
       .filter((b) => b.status === 'cash_out')
       .reduce((sum, b) => sum + b.potentialWin, 0);
+    const totalStaked = bets.reduce((sum, b) => sum + b.totalStake, 0);
+    const totalLostAmount = bets
+      .filter((b) => b.status === 'lost')
+      .reduce((sum, b) => sum + b.totalStake, 0);
 
-    // Net profit: (won + cashed out) - total staked across settled bets
-    const profitLoss = totalWonAmount + totalCashedOut - totalLostAmount;
+    // Net profit: total won + cashed out - total staked
+    const profitLoss = (totalWonAmount + totalCashedOut) - totalStaked;
 
-    // Average odds
-    const avgOdds = totalBets > 0
-      ? bets.reduce((sum, b) => sum + b.totalOdds, 0) / totalBets
-      : 0;
-
-    return { totalBets, winRate, profitLoss, avgOdds, totalStaked, settledCount };
+    return { totalBets, winRate, profitLoss, totalWonAmount, totalStaked, settledCount };
   }, [bets]);
 
   const hasData = bets.length > 0;
@@ -145,13 +198,21 @@ function StatsDashboard({ bets }: { bets: StoredBet[] }) {
       accent: 'border-[#1C6FBF]/20',
     },
     {
-      label: 'Win Rate',
-      value: hasData ? `${computed.winRate}%` : '--',
-      icon: Target,
-      iconColor: computed.winRate >= 50 ? 'text-green-400' : computed.winRate > 0 ? 'text-red-400' : 'text-[#94A3B8]',
-      iconBg: computed.winRate >= 50 ? 'bg-green-500/15' : computed.winRate > 0 ? 'bg-red-500/15' : 'bg-[#334155]',
-      accent: computed.winRate >= 50 ? 'border-green-500/20' : computed.winRate > 0 ? 'border-red-500/20' : 'border-white/5',
-      subValue: hasData ? `${computed.settledCount} settled` : undefined,
+      label: 'Total Stake',
+      value: hasData ? `₹${formatCurrency(computed.totalStaked)}` : '--',
+      icon: Wallet,
+      iconColor: 'text-[#3B9EFF]',
+      iconBg: 'bg-[#3B9EFF]/15',
+      accent: 'border-[#3B9EFF]/20',
+    },
+    {
+      label: 'Total Won',
+      value: hasData ? `₹${formatCurrency(computed.totalWonAmount)}` : '--',
+      icon: TrendingUp,
+      iconColor: 'text-[#22C55E]',
+      iconBg: 'bg-[#22C55E]/15',
+      accent: 'border-[#22C55E]/20',
+      valueColor: 'text-[#22C55E]',
     },
     {
       label: 'Profit / Loss',
@@ -159,64 +220,99 @@ function StatsDashboard({ bets }: { bets: StoredBet[] }) {
         ? `${computed.profitLoss >= 0 ? '+' : ''}₹${formatCurrency(computed.profitLoss)}`
         : '--',
       icon: computed.profitLoss >= 0 ? TrendingUp : TrendingDown,
-      iconColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-green-400' : 'text-red-400',
-      iconBg: !hasData ? 'bg-[#334155]' : computed.profitLoss >= 0 ? 'bg-green-500/15' : 'bg-red-500/15',
-      accent: !hasData ? 'border-white/5' : computed.profitLoss >= 0 ? 'border-green-500/20' : 'border-red-500/20',
-      valueColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-green-400' : 'text-red-400',
-    },
-    {
-      label: 'Average Odds',
-      value: hasData ? computed.avgOdds.toFixed(2) : '--',
-      icon: BarChart3,
-      iconColor: 'text-[#3B9EFF]',
-      iconBg: 'bg-[#3B9EFF]/15',
-      accent: 'border-[#3B9EFF]/20',
+      iconColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]',
+      iconBg: !hasData ? 'bg-[#334155]' : computed.profitLoss >= 0 ? 'bg-[#22C55E]/15' : 'bg-[#EF4444]/15',
+      accent: !hasData ? 'border-white/5' : computed.profitLoss >= 0 ? 'border-[#22C55E]/20' : 'border-[#EF4444]/20',
+      valueColor: !hasData ? 'text-[#94A3B8]' : computed.profitLoss >= 0 ? 'text-[#22C55E]' : 'text-[#EF4444]',
     },
   ];
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, staggerChildren: 0.06 }}
-      className="grid grid-cols-2 sm:grid-cols-4 gap-3"
-    >
-      {cards.map((card, idx) => {
-        const Icon = card.icon;
-        return (
-          <motion.div
-            key={card.label}
-            initial={{ opacity: 0, y: 10, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.3, delay: idx * 0.06 }}
-            className={cn(
-              'relative bg-[#1E293B] rounded-xl border p-3.5 overflow-hidden group',
-              card.accent,
-            )}
-          >
-            {/* Subtle gradient overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
-            <div className="relative flex items-start gap-3">
-              <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', card.iconBg)}>
-                <Icon className={cn('w-[18px] h-[18px]', card.iconColor)} />
+    <div className="flex flex-col gap-4">
+      <motion.div
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4, staggerChildren: 0.06 }}
+        className="grid grid-cols-2 gap-3"
+      >
+        {cards.map((card, idx) => {
+          const Icon = card.icon;
+          return (
+            <motion.div
+              key={card.label}
+              initial={{ opacity: 0, y: 10, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.3, delay: idx * 0.06 }}
+              className={cn(
+                'relative bg-[#1E293B] rounded-xl border border-white/5 p-3.5 overflow-hidden group',
+                card.accent,
+              )}
+            >
+              {/* Subtle gradient overlay */}
+              <div className="absolute inset-0 bg-gradient-to-br from-white/[0.02] to-transparent pointer-events-none" />
+              <div className="relative flex items-start gap-3">
+                <div className={cn('w-9 h-9 rounded-lg flex items-center justify-center shrink-0', card.iconBg)}>
+                  <Icon className={cn('w-[18px] h-[18px]', card.iconColor)} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-[10px] font-medium text-[#64748B] uppercase tracking-wider leading-tight">{card.label}</p>
+                  <p className={cn(
+                    'text-lg font-bold leading-tight mt-0.5 tabular-nums truncate',
+                    (card as any).valueColor || 'text-white',
+                  )}>
+                    {card.value}
+                  </p>
+                </div>
               </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[10px] font-medium text-[#64748B] uppercase tracking-wider leading-tight">{card.label}</p>
-                <p className={cn(
-                  'text-lg font-bold leading-tight mt-0.5 tabular-nums truncate',
-                  (card as any).valueColor || 'text-white',
-                )}>
-                  {card.value}
-                </p>
-                {card.subValue && (
-                  <p className="text-[10px] text-[#64748B] mt-0.5">{card.subValue}</p>
-                )}
-              </div>
+            </motion.div>
+          );
+        })}
+      </motion.div>
+
+      {/* Win Rate Progress Bar */}
+      {hasData && (
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.3 }}
+          className="bg-[#1E293B] rounded-xl border border-white/5 p-4"
+        >
+          <div className="flex items-center justify-between mb-2.5">
+            <div className="flex items-center gap-2">
+              <Target className="w-4 h-4 text-[#1C6FBF]" />
+              <span className="text-xs font-semibold text-white">Win Rate</span>
             </div>
-          </motion.div>
-        );
-      })}
-    </motion.div>
+            <span className={cn(
+              'text-sm font-bold tabular-nums',
+              computed.winRate >= 50 ? 'text-[#22C55E]' : computed.winRate > 0 ? 'text-[#EF4444]' : 'text-[#94A3B8]',
+            )}>
+              {computed.winRate}%
+            </span>
+          </div>
+          <div className="w-full h-2.5 bg-[#0F172A] rounded-full overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${Math.max(computed.winRate, 0)}%` }}
+              transition={{ duration: 0.8, delay: 0.4, ease: 'easeOut' }}
+              className={cn(
+                'h-full rounded-full',
+                computed.winRate >= 50
+                  ? 'bg-gradient-to-r from-[#1C6FBF] to-[#22C55E]'
+                  : computed.winRate > 0
+                    ? 'bg-gradient-to-r from-[#EF4444] to-[#1C6FBF]'
+                    : 'bg-[#334155]',
+              )}
+            />
+          </div>
+          <div className="flex items-center justify-between mt-2">
+            <span className="text-[10px] text-[#64748B]">{computed.settledCount} settled bets</span>
+            <span className="text-[10px] text-[#64748B]">
+              {bets.filter((b) => b.status === 'pending').length} pending
+            </span>
+          </div>
+        </motion.div>
+      )}
+    </div>
   );
 }
 
@@ -381,11 +477,16 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
         borderColor,
       )}
     >
-      {/* Top Row: Type + Date + Status */}
+      {/* Top Row: Type + Bet Slip ID + Date + Status */}
       <div className="flex items-center justify-between p-4 pb-3">
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs font-bold text-[#1C6FBF] bg-[#1C6FBF]/10 px-2 py-0.5 rounded">
             {bet.betType === 'accumulator' ? 'ACCUMULATOR' : 'SINGLE'}
+          </span>
+          {/* Bet Slip ID Badge */}
+          <span className="text-[10px] text-[#64748B] bg-[#0F172A] border border-white/5 px-1.5 py-0.5 rounded font-mono flex items-center gap-1">
+            <Hash className="w-2.5 h-2.5" />
+            {truncateId(bet.id)}
           </span>
           <span className="text-[10px] text-[#64748B] flex items-center gap-1">
             <Clock className="w-3 h-3" />
@@ -406,8 +507,14 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
               transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
               className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-green-500/20 border border-green-500/30 text-green-400"
             >
-              <Check className="w-3 h-3" strokeWidth={3} />
-              WON
+              <motion.div
+                initial={{ scale: 0 }}
+                animate={{ scale: 1, rotate: [0, 10, -10, 0] }}
+                transition={{ type: 'spring', stiffness: 500, damping: 12, delay: 0.15 }}
+              >
+                <Check className="w-3.5 h-3.5" strokeWidth={3} />
+              </motion.div>
+              WON ₹{formatCurrency(bet.potentialWin)}
             </motion.span>
           )}
           {bet.status === 'lost' && (
@@ -417,7 +524,13 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
               transition={{ type: 'spring', stiffness: 400, damping: 15, delay: 0.1 }}
               className="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full bg-red-500/20 border border-red-500/30 text-red-400"
             >
-              <X className="w-3 h-3" strokeWidth={3} />
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.2 }}
+              >
+                <X className="w-3.5 h-3.5" strokeWidth={3} />
+              </motion.div>
               LOST
             </motion.span>
           )}
@@ -559,8 +672,8 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
 
         {isPending ? (
           <div className="text-right">
-            <p className="text-[10px] text-[#64748B]">Potential Return</p>
-            <p className="text-sm font-bold text-green-400 tabular-nums">
+            <p className="text-[10px] text-[#64748B]">Potential Win</p>
+            <p className="text-sm font-bold text-[#22C55E] tabular-nums">
               ₹{formatCurrency(bet.potentialWin)}
             </p>
           </div>
@@ -570,7 +683,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
               {isCashOut ? 'Cashed Out' : bet.status === 'won' ? 'Won' : 'Lost'}
             </p>
             <p className={`text-sm font-bold tabular-nums ${
-              bet.status === 'won' || isCashOut ? 'text-green-400' : 'text-red-400'
+              bet.status === 'won' || isCashOut ? 'text-[#22C55E]' : 'text-[#EF4444]'
             }`}>
               {bet.status === 'lost' ? '-₹' + formatCurrency(bet.totalStake) : '₹' + formatCurrency(bet.potentialWin)}
             </p>
@@ -587,7 +700,7 @@ function BetCard({ bet, index }: { bet: StoredBet; index: number }) {
             className="btn-press flex-1 h-10 rounded-lg flex items-center justify-center gap-2 text-sm font-semibold
                        transition-all cursor-pointer"
             style={{
-              background: 'linear-gradient(135deg, #3B9EFF, #2B7FD4)',
+              background: 'linear-gradient(135deg, #FFB800, #E6A600)',
               color: '#0D1117',
             }}
           >
@@ -666,7 +779,7 @@ function EmptyBetsState() {
           transition={{ duration: 2.8, repeat: Infinity, ease: 'easeInOut', delay: 1.2 }}
           className="absolute top-0 -left-3 w-8 h-8 rounded-lg bg-[#1E293B] border border-white/5 flex items-center justify-center shadow-lg"
         >
-          <Dribbble className="w-4 h-4 text-green-400" />
+          <Dribbble className="w-4 h-4 text-[#22C55E]" />
         </motion.div>
 
         {/* Shadow */}
@@ -699,28 +812,124 @@ function EmptyBetsState() {
   );
 }
 
-// ─── No Results State ─────────────────────────────────────────────────────────
+// ─── No Results State (contextual per filter) ─────────────────────────────────
 
 function NoResultsState({ filter }: { filter: BetFilter }) {
-  const messages: Record<BetFilter, string> = {
-    all: 'No bets found',
-    pending: 'No pending bets',
-    won: 'No winning bets yet',
-    lost: 'No lost bets — nice!',
-    cash_out: 'No cashed out bets',
+  const config: Record<BetFilter, { icon: typeof Inbox; message: string; subMessage: string; iconColor: string; iconBg: string }> = {
+    all: {
+      icon: Inbox,
+      message: 'No bets found',
+      subMessage: 'Your bet history will appear here once you start betting.',
+      iconColor: 'text-[#64748B]',
+      iconBg: 'bg-[#1E293B]',
+    },
+    pending: {
+      icon: Clock,
+      message: 'No pending bets',
+      subMessage: 'All your bets have been settled.',
+      iconColor: 'text-yellow-400',
+      iconBg: 'bg-yellow-500/10',
+    },
+    won: {
+      icon: Trophy,
+      message: 'No winning bets yet',
+      subMessage: 'Keep trying — your next win could be around the corner!',
+      iconColor: 'text-[#22C55E]',
+      iconBg: 'bg-[#22C55E]/10',
+    },
+    lost: {
+      icon: XCircle,
+      message: 'No lost bets — nice!',
+      subMessage: 'You\'re on a clean streak. Keep it going!',
+      iconColor: 'text-[#22C55E]',
+      iconBg: 'bg-[#22C55E]/10',
+    },
+    cash_out: {
+      icon: HandCoins,
+      message: 'No cashed out bets',
+      subMessage: 'Cash out a pending bet early to secure your winnings.',
+      iconColor: 'text-[#FFB800]',
+      iconBg: 'bg-[#FFB800]/10',
+    },
   };
+
+  const { icon: Icon, message, subMessage, iconColor, iconBg } = config[filter];
 
   return (
     <motion.div
       initial={{ opacity: 0, scale: 0.95 }}
       animate={{ opacity: 1, scale: 1 }}
-      className="flex flex-col items-center justify-center py-12 text-center"
+      className="flex flex-col items-center justify-center py-14 text-center"
     >
-      <div className="w-14 h-14 rounded-full bg-[#1E293B] flex items-center justify-center mb-3">
-        <Filter className="w-5 h-5 text-[#64748B]" />
+      <div className={cn('w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border border-white/5', iconBg)}>
+        <Icon className={cn('w-7 h-7', iconColor)} />
       </div>
-      <p className="text-sm text-[#94A3B8]">{messages[filter]}</p>
+      <p className="text-sm font-semibold text-[#94A3B8] mb-1">{message}</p>
+      <p className="text-xs text-[#64748B] max-w-[240px] leading-relaxed">{subMessage}</p>
     </motion.div>
+  );
+}
+
+// ─── Collapsible Time Group Section ───────────────────────────────────────────
+
+function TimeGroupSection({
+  group,
+  bets,
+  startIndex,
+  collapsed,
+  onToggle,
+}: {
+  group: TimeGroupDef;
+  bets: StoredBet[];
+  startIndex: number;
+  collapsed: boolean;
+  onToggle: () => void;
+}) {
+  const Icon = group.icon;
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Group Header */}
+      <button
+        onClick={onToggle}
+        className="btn-press flex items-center justify-between py-2 cursor-pointer group"
+      >
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded-lg bg-[#1C6FBF]/10 flex items-center justify-center">
+            <Icon className="w-3.5 h-3.5 text-[#1C6FBF]" />
+          </div>
+          <span className="text-xs font-semibold text-white">{group.label}</span>
+          <span className="text-[10px] text-[#64748B] bg-[#1E293B] border border-white/5 px-2 py-0.5 rounded-full tabular-nums">
+            {bets.length}
+          </span>
+        </div>
+        <motion.div
+          animate={{ rotate: collapsed ? 0 : 180 }}
+          transition={{ duration: 0.2 }}
+        >
+          <ChevronDown className="w-4 h-4 text-[#64748B] group-hover:text-[#94A3B8] transition-colors" />
+        </motion.div>
+      </button>
+
+      {/* Collapsible Content */}
+      <AnimatePresence initial={false}>
+        {!collapsed && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.25, ease: 'easeInOut' }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-col gap-3">
+              {bets.map((bet, i) => (
+                <BetCard key={bet.id} bet={bet} index={startIndex + i} />
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
 
@@ -735,6 +944,16 @@ export default function MyBetsTab() {
   const [activeFilter, setActiveFilter] = useState<BetFilter>('all');
   const [sortMode, setSortMode] = useState<SortMode>('newest');
   const [topUpRequests, setTopUpRequests] = useState<TopUpRequestLocal[]>([]);
+  const [collapsedGroups, setCollapsedGroups] = useState<Set<TimeGroup>>(new Set());
+
+  const toggleGroup = useCallback((group: TimeGroup) => {
+    setCollapsedGroups((prev) => {
+      const next = new Set(prev);
+      if (next.has(group)) next.delete(group);
+      else next.add(group);
+      return next;
+    });
+  }, []);
 
   const loadTopUpRequests = useCallback(async () => {
     if (userId) {
@@ -790,6 +1009,9 @@ export default function MyBetsTab() {
 
     return filtered;
   }, [betHistory, activeFilter, sortMode]);
+
+  // Group filtered bets by time
+  const timeGroupedBets = useMemo(() => groupBetsByTime(filteredBets), [filteredBets]);
 
   const filterCounts = useMemo(() => ({
     all: betHistory.length,
@@ -857,7 +1079,7 @@ export default function MyBetsTab() {
       </div>
 
       {/* Statistics Dashboard */}
-      <StatsDashboard bets={betHistory} />
+      {betHistory.length > 0 && <StatsDashboard bets={betHistory} />}
 
       {/* Filter Bar + Sort Toggle */}
       {betHistory.length > 0 && (
@@ -871,7 +1093,7 @@ export default function MyBetsTab() {
                            whitespace-nowrap transition-all cursor-pointer shrink-0 ${
                              activeFilter === opt.value
                                ? 'bg-[#1C6FBF] text-white'
-                               : 'bg-white/5 text-[#94A3B8] hover:text-white hover:bg-white/10'
+                               : 'bg-[#1E293B] text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/80 border border-white/5'
                            }`}
               >
                 {opt.label}
@@ -890,7 +1112,7 @@ export default function MyBetsTab() {
           <button
             onClick={() => setSortMode(sortMode === 'newest' ? 'highest_stake' : 'newest')}
             className="btn-press flex items-center gap-1.5 px-3 py-2 rounded-full text-xs font-medium
-                       whitespace-nowrap bg-white/5 text-[#94A3B8] hover:text-white hover:bg-white/10
+                       whitespace-nowrap bg-[#1E293B] text-[#94A3B8] hover:text-white hover:bg-[#1E293B]/80
                        transition-all cursor-pointer shrink-0 border border-white/5"
           >
             <ArrowUpDown className="w-3 h-3" />
@@ -907,14 +1129,33 @@ export default function MyBetsTab() {
         <NoResultsState filter={activeFilter} />
       )}
 
-      {/* Bet Cards */}
-      <AnimatePresence mode="popLayout">
-        <motion.div layout className="flex flex-col gap-3">
-          {filteredBets.map((bet, i) => (
-            <BetCard key={bet.id} bet={bet} index={i} />
-          ))}
-        </motion.div>
-      </AnimatePresence>
+      {/* Time-Grouped Bet Cards */}
+      {filteredBets.length > 0 && (
+        <div className="flex flex-col gap-2">
+          {TIME_GROUPS.map((groupDef) => {
+            const groupBets = timeGroupedBets[groupDef.key];
+            if (groupBets.length === 0) return null;
+
+            // Calculate start index for animation stagger
+            let startIndex = 0;
+            for (const prevGroup of TIME_GROUPS) {
+              if (prevGroup.key === groupDef.key) break;
+              startIndex += timeGroupedBets[prevGroup.key].length;
+            }
+
+            return (
+              <TimeGroupSection
+                key={groupDef.key}
+                group={groupDef}
+                bets={groupBets}
+                startIndex={startIndex}
+                collapsed={collapsedGroups.has(groupDef.key)}
+                onToggle={() => toggleGroup(groupDef.key)}
+              />
+            );
+          })}
+        </div>
+      )}
 
       {/* ── My Top-Up Requests Section ── */}
       <div className="flex flex-col gap-3 mt-6">

@@ -71,7 +71,7 @@ const staggerContainer = {
 
 const rowVariants = {
   hidden: { opacity: 0, y: 8 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] } },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] } },
 };
 
 // ─── Sub-component: Single Stat Bar ─────────────────────────────────────────────
@@ -118,7 +118,7 @@ function StatBarRow({
             style={{ backgroundColor: '#1C6FBF' }}
             initial={{ width: 0 }}
             animate={{ width: `${homePct}%` }}
-            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.15 + index * 0.08 }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] as [number, number, number, number], delay: 0.15 + index * 0.08 }}
           />
           {/* Away bar — grows from right */}
           <motion.div
@@ -126,7 +126,7 @@ function StatBarRow({
             style={{ backgroundColor: '#F85149' }}
             initial={{ width: 0 }}
             animate={{ width: `${awayPct}%` }}
-            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.15 + index * 0.08 }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] as [number, number, number, number], delay: 0.15 + index * 0.08 }}
           />
         </div>
 
@@ -175,7 +175,7 @@ function MomentumIndicator({ homeAdvantage }: { homeAdvantage: number }) {
           className="absolute top-1/2 -translate-y-1/2 w-3.5 h-3.5 rounded-full border-2 border-white bg-[#FFB800] shadow-[0_0_8px_rgba(255,184,0,0.6)]"
           initial={{ left: '50%' }}
           animate={{ left: `${indicatorPosition}%` }}
-          transition={{ duration: 1.2, ease: [0.32, 0.72, 0, 1], delay: 0.5 }}
+          transition={{ duration: 1.2, ease: [0.32, 0.72, 0, 1] as [number, number, number, number], delay: 0.5 }}
         />
       </div>
       <div className="flex items-center justify-between mt-1">

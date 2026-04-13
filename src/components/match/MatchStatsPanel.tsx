@@ -84,7 +84,7 @@ const containerVariants = {
   visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] },
+    transition: { duration: 0.4, ease: [0.32, 0.72, 0, 1] as [number, number, number, number] },
   },
 };
 
@@ -129,13 +129,13 @@ function ComparisonBar({
             className="h-full bg-[#1C6FBF] rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${homePct}%` }}
-            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.3 + delay }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] as [number, number, number, number], delay: 0.3 + delay }}
           />
           <motion.div
             className="h-full bg-[#F85149] rounded-full"
             initial={{ width: 0 }}
             animate={{ width: `${100 - homePct}%` }}
-            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1], delay: 0.3 + delay }}
+            transition={{ duration: 0.8, ease: [0.32, 0.72, 0, 1] as [number, number, number, number], delay: 0.3 + delay }}
           />
         </div>
         <span className="text-[9px] text-[#64748B] text-center leading-tight">{label}</span>
