@@ -4171,3 +4171,20 @@ Stage Summary:
 - Error was stale cache, not a code bug
 - Dev server restarted cleanly, page renders without errors
 - No code changes were needed
+
+---
+Task ID: 2
+Agent: Main Agent
+Task: Fix hydration mismatch in BottomNav online counter
+
+Work Log:
+- User reported hydration mismatch: server rendered "2.5" vs client "2.6" in BottomNav online counter
+- Root cause: `Math.random()` in `useState(() => ...)` initializer (line 110 of BottomNav.tsx) produces different values on server vs client
+- Fix: Changed initial state to static value `useState(2.6)`, moved random initialization to `useEffect` (client-only)
+- Added `isMounted` state flag for potential future use
+- Verified no other components have `Math.random()` in SSR-rendered paths (checked all 23+ files)
+- Tested with agent-browser: zero hydration errors, zero runtime errors
+
+Stage Summary:
+- Hydration mismatch resolved by deferring random initialization to client-side useEffect
+- Server and client now both render "2.6K Online" initially, then client randomizes after mount

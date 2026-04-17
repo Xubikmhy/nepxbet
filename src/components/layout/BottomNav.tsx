@@ -106,13 +106,16 @@ export default function BottomNav() {
   }, [isAuthenticated, userId]);
 
   // ── Online Users Counter ──
-  const [onlineCount, setOnlineCount] = useState(() => {
-    const base = 2.4 + Math.random() * 0.7;
-    return parseFloat(base.toFixed(1));
-  });
+  const [onlineCount, setOnlineCount] = useState(2.6);
   const onlineIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    // Randomize initial value only on client to avoid hydration mismatch
+    const base = 2.4 + Math.random() * 0.7;
+    setOnlineCount(parseFloat(base.toFixed(1)));
+    setIsMounted(true);
+
     onlineIntervalRef.current = setInterval(() => {
       setOnlineCount((prev) => {
         const delta = (Math.random() - 0.5) * 0.3;
