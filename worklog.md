@@ -4188,3 +4188,27 @@ Work Log:
 Stage Summary:
 - Hydration mismatch resolved by deferring random initialization to client-side useEffect
 - Server and client now both render "2.6K Online" initially, then client randomizes after mount
+
+---
+Task ID: 3
+Agent: Main Agent
+Task: Fix login not working with demo credentials
+
+Work Log:
+- User reported login with demo credentials failing
+- Tested login API: `/api/auth/login` returned 500 Internal Server Error
+- Checked dev logs: `JWT_SECRET environment variable is not set` error in `src/lib/auth.ts:22`
+- Root cause: `.env` file only had `DATABASE_URL`, missing `JWT_SECRET`
+- Fix: Added `JWT_SECRET=nepxbet-dev-secret-key-2024-super-secure-jwt-token` to `.env`
+- Confirmed `/api/seed` had already created the 3 demo users in SQLite database
+- Restarted dev server to load new env var
+- Tested all 3 demo accounts via API — all return success:
+  - `admin / admin123` → SUPERADMIN, ₹100,000 balance ✅
+  - `nepal_agent01 / agent123` → AGENT, ₹49,500 balance ✅
+  - `player01 / player123` → PLAYER, ₹7,903.50 balance ✅
+- Verified full UI flow with agent-browser: Login → Click "Player" demo button → authenticated state (header changes from "Login" to profile/deposit buttons)
+
+Stage Summary:
+- Login was broken due to missing JWT_SECRET env var — not a code bug
+- Added JWT_SECRET to .env, restarted server, all 3 demo accounts now work
+- Full login flow verified: modal opens → demo button click → authenticated UI state → zero errors
