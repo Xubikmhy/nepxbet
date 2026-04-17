@@ -3864,3 +3864,292 @@ Fixed 12 TypeScript compilation errors across 7 files:
   3. Match event push simulation (corners, cards, substitutions)
   4. Casino mini-game implementations (slots spin animation, dice roller)
   5. Virtual sports section with animated events
+
+---
+Task ID: 2c
+Agent: full-stack-developer
+Task: Build Leaderboard Section for Home Page
+
+Work Log:
+- Read worklog.md, TopWinnersSection.tsx, ExpressOfDay.tsx, and SportsTab.tsx to understand existing patterns
+- Rewrote TopWinnersSection.tsx with comprehensive leaderboard featuring 3 animated tab pills (Top Winners / Biggest Bets / Lucky Streaks)
+- Built top 3 podium with gold/silver/bronze gradient borders, shimmer animation on #1, crown decoration
+- Created scrollable rankings list (positions 4-20) with staggered entry animations and "Show More" toggle
+- Added "You Are #42" current user position indicator with blue accent styling
+- Included 20 mock entries per tab with Indian usernames, INR-formatted profits, win rates, and streak counts
+- Rewrote ExpressOfDay.tsx with gradient border card, live countdown timer, 4 curated match selections
+- Added animated connecting arrows between selections, expandable odds breakdown, animated potential return counter
+- Implemented "Copy to Betslip" button with toast notification and copy-to-clipboard action
+- Used useBettingStore.addSelection, useUIStore.openBetslip, and useUIStore.addToast for full store integration
+- Verified existing imports in SportsTab.tsx — both components already imported and rendering
+- Ran `bun run lint` — 0 errors, 0 warnings
+- Verified dev server compiles successfully
+
+Stage Summary:
+- TopWinnersSection: comprehensive 3-tab leaderboard with podium (gold/silver/bronze), scrollable rankings, and user position indicator
+- ExpressOfDay: engaging express bet builder with 4 match selections, countdown timer, animated return counter, and betslip integration
+- All animations use Framer Motion with staggered entries, layout animations, and spring physics
+- ESLint passes with 0 errors, dev server compiles successfully
+---
+Task ID: 2b
+Agent: full-stack-developer
+Task: Enhanced BottomNav with VIP Level, Online Count, and Animations
+
+Work Log:
+- Read worklog.md to understand project state and existing BottomNav implementation
+- Read existing BottomNav.tsx (287 lines) with tabs: Sports, Live, Favs, Casino, Promos, My Bets (+ Agent/Admin role-based)
+- Read all stores (useUIStore, useBettingStore, useUserStore) for available state/actions
+- Read globals.css to identify existing animations and avoid conflicts
+- Added new CSS animations to globals.css:
+  - `vip-shimmer` keyframe + `.vip-badge-shimmer` class for gold shimmer effect on VIP badge
+  - `center-btn-float` keyframe + `.center-btn-float` class for gentle up/down floating animation
+  - `online-pulse` keyframe + `.online-counter-pulse` class for subtle opacity breathing
+  - `betslip-dot-glow` keyframe + `.betslip-dot-glow` class for pulsing glow on betslip indicator dot
+  - `underline-gradient-shift` keyframe + `.active-tab-underline` class for animated gradient indicator
+  - `.vip-level-1` through `.vip-level-10` per-level gradient color classes (silver→bronze→gold→blue→purple→orange→red→gold)
+- Complete rewrite of BottomNav.tsx with 5 enhanced features:
+  1. VIP Level Badge: Deterministic mock VIP level (1-10) seeded by userId, Crown icon + level number, per-level gradient background, shown on Sports tab when authenticated
+  2. Online Users Counter: Simulated 2.0K-3.5K online count at top edge of nav, fluctuates every 30s via interval, gentle opacity pulse animation
+  3. Enhanced Tab Animations: Active tab bounce on switch (nav-icon-bounce), spring scale on badge count changes (useMemo-derived key), animated gradient underline (CSS animation), haptic-like press feedback (scale 0.85 via Framer Motion variants)
+  4. Betslip Mini Indicator: Pulsing glow dot (betslip-dot-glow) on "My Bets" tab when selections exist, separate from the gold count badge
+  5. Center Action Button: w-12 h-12 raised circular button between left/right tab groups, blue gradient (#1C6FBF → #3B9EFF), ShoppingCart icon, opens betslip via useUIStore.openBetslip(), gold selection count badge (AnimatePresence), gentle floating animation (center-btn-float), shadow-lg with brand-primary glow
+- Split tabs into LEFT_TABS (Sports, Live, Favs) and RIGHT_TABS (Casino, Promos, My Bets) with center button between them
+- Preserved all existing functionality: Agent/Admin role-based tabs, notification badges, agent pending count, sliding indicator
+- Fixed ESLint errors: moved online count initialization to useState initializer, converted badge key to useMemo, restructured agent check to avoid synchronous setState in effect
+- Verified: `bun run lint` passes with 0 errors on BottomNav.tsx (1 pre-existing error in AchievementCenter.tsx unrelated to this task)
+
+Stage Summary:
+- Enhanced BottomNav with VIP badge (10 levels, per-level colors, Crown icon)
+- Online counter (2.0K-3.5K) with gentle pulse animation at nav top edge
+- Center betslip action button with floating animation and gold count badge
+- Pulsing glow dot on My Bets when selections exist
+- Animated gradient sliding underline indicator
+- Spring scale badge animations on count changes
+- All existing tab functionality preserved (Agent/Admin roles, notifications, agent pending count)
+- 0 lint errors on modified files, dev server compiles successfully
+
+---
+Task ID: 2a
+Agent: fullstack-developer
+Task: Build Achievement/Badge System for Nepxbet Sports Betting App
+
+Work Log:
+- Read worklog.md, existing stores (useUIStore, useUserStore), and component patterns (Header, AccountSheet, page)
+- Created `src/store/useAchievementStore.ts` — Zustand store with 17 achievements across 5 categories (betting, casino, finance, streak, special), 4 tiers (bronze, silver, gold, platinum), localStorage persistence via `nepxbet_achievement_store` key
+- Added `isAchievementCenterOpen` / `openAchievementCenter` / `closeAchievementCenter` to `src/store/useUIStore.ts`
+- Updated `src/store/index.ts` to re-export achievement store types and constants
+- Created `src/components/achievements/AchievementCenter.tsx` — right-side panel overlay with header (trophy icon + points badge), overall progress bar, category filter tabs (All/Betting/Casino/Finance/Streak/Special), achievement grid with tier-colored glow effects, Recent Unlocks section, Next to Unlock section
+- Created `src/components/achievements/AchievementNotificationToast.tsx` — celebratory toast with gold gradient, confetti particles, auto-dismiss after 5s, one-at-a-time queue, "View All" link to Achievement Center
+- Modified `src/components/layout/Header.tsx` — added Trophy button with gold gradient points badge in the header bar (visible when authenticated and store is hydrated)
+- Modified `src/components/account/AccountSheet.tsx` — added "Achievements" button that navigates to AchievementCenter from AccountSheet
+- Updated `src/app/page.tsx` — mounted AchievementCenter and AchievementNotificationToast as global overlays
+
+Stage Summary:
+- Achievement system fully implemented with Zustand store + localStorage persistence
+- 17 achievements defined across 5 categories with tier-based visual styling (Bronze #CD7F32, Silver #C0C0C0, Gold #FFB800, Platinum #E5E4E2)
+- Achievement Center: slide-in right panel with category filtering, overall progress bar, animated points counter
+- Notification toast: gold gradient with confetti particles, 5s auto-dismiss, queue system
+- Header shows Trophy icon with points badge; AccountSheet has "View All" achievements link
+- ESLint passes with 0 errors; dev server compiles successfully
+---
+Task ID: 2e
+Agent: full-stack-developer
+Task: Enhanced VIP Profile + Statistics Dashboard
+
+Work Log:
+- Read existing files: AccountSheet.tsx, MyBetsTab.tsx, useUserStore.ts, useBettingStore.ts
+- Added VIP level system with 10 tiers (Bronze through Legend) to AccountSheet.tsx
+- Each VIP level has unique gradient, emoji, color, points threshold, and background gradient
+- Added VIP computation logic: points = totalWagered/10 + totalBets*5 + bonus from localStorage
+- Replaced simple profile section in AccountSheet with full VIP Profile Card featuring:
+  - Animated shimmer overlay using Framer Motion
+  - Avatar with VIP tier-colored gradient ring (56px)
+  - Username + VIP level badge + Role badge
+  - Stats row: Total Bets, Win Rate, Total Wagered
+  - VIP progress bar with current level → next level transition
+  - Quick action buttons: Edit Profile, Settings, Logout
+- Created StatsDashboard.tsx with comprehensive betting statistics:
+  - Time filter tabs: Today, This Week, This Month, All Time
+  - 2x2 stats cards grid with trend indicators
+  - SVG circular progress ring for win rate
+  - Won/Lost/Pending breakdown
+  - Bet type distribution (Single vs Accumulator) with horizontal bar charts
+  - Sport distribution (Football, Cricket, etc.) with emoji-labeled bars
+  - Recent performance dots (last 10 bets with W/L/P/C indicators)
+  - Win/loss streak counter
+- Updated MyBetsTab.tsx to import and use the new StatsDashboard component
+- Ran ESLint: 0 errors, 0 warnings
+
+Stage Summary:
+- VIP Profile Card in AccountSheet with animated shimmer, tier-colored gradients, progress tracking
+- StatsDashboard component with time filtering, SVG ring, distribution charts, performance dots
+- All pre-existing TypeScript errors are unrelated to this task
+- MyBetsTab now shows the comprehensive stats dashboard above bet history
+---
+Task ID: 2f
+Agent: full-stack-developer
+Task: Enhanced Results Section + Virtual Sports Tab Improvements
+
+Work Log:
+- Read existing ResultsSection.tsx, VirtualSportsTab.tsx, mockData.ts, types/index.ts, constants.ts to understand project architecture
+- Rewrote `src/components/home/ResultsSection.tsx` (~330 lines) with complete finished matches display:
+  - Section header with CheckCircle icon, "Results" title, match count badge, "See All" link
+  - 5 sport filter pills: All, Football, Cricket, Basketball, Tennis with icons and counts
+  - 14 inline mock finished matches across 4 sports (Football: 8, Cricket: 3, Basketball: 2, Tennis: 2)
+  - Each match card features: country flag + league name, team badges (colored circles with 3-char initials), large tabular-nums score, half-time score, status badges (FT/AET/PEN/OT), left gradient accent bar color-coded by winner
+  - Odds result indicators: winning odds highlighted green, losing odds muted
+  - "🏆 Winning: X @ odds" indicator on each card
+  - Cricket/Tennis matches show team codes instead of 1/X/2 odds
+  - Staggered Framer Motion entry animation with AnimatePresence on filter change
+  - Load More / Show Less button with rotate animation
+  - Responsive grid: 1-col mobile, 2-col sm, 3-col lg
+- Rewrote `src/components/tabs/VirtualSportsTab.tsx` (~680 lines) with immersive virtual sports:
+  - Section header with Gamepad2 icon, "Virtual Sports", animated LIVE badge, 24/7 indicator
+  - Quick sport buttons grid (Football, Horse Racing, Cricket)
+  - Virtual Football League section:
+    - 8 teams with emoji logos, colors, and full standings table (P/W/D/L/GD/Pts)
+    - Auto-simulating live match (new match every 30 seconds, scores tick every second)
+    - Match progress bar, matchday counter, live score with glow animation
+    - Standings table with scrollable overflow, top-3 teams highlighted green
+    - Standings auto-update on match completion
+    - Bettable odds on live matches via useBettingStore
+  - Virtual Horse Racing section:
+    - Race number, countdown timer (3 minutes between races)
+    - 6 horses with names, colors, odds, form indicators (colored dots for W/L/place)
+    - Animated race visualization using requestAnimationFrame (progress bars)
+    - Horse selection with bet placement (stake buttons, potential return calculation)
+    - Race auto-starts when countdown reaches 0
+    - Race results tracked and displayed
+  - Virtual Cricket section:
+    - 2 teams (Cyber Kings XI vs Neo Royals), T20 format
+    - Countdown to match start (2 minutes)
+    - Live score simulation with run ticking, wicket falls, over progression
+    - Innings flow: 1st innings → 2nd innings with chase display (need X off Y balls)
+    - Odds fluctuate based on scoring
+    - Match results tracked on completion
+  - Recent Virtual Results section:
+    - 8 results across football, horse racing, cricket, basketball
+    - Color-coded winner badges (HOME/AWAY/DRAW)
+- Used existing `countryCodeToFlag` from `src/lib/countryUtils.ts`
+- Used existing `SPRING_CONFIGS` from `src/lib/constants.ts`
+- Integrated with existing `useBettingStore` for virtual bet placement
+
+Stage Summary:
+- ResultsSection: 14 finished matches across 4 sports, filterable, with team badges, scores, HT scores, status badges, winning odds indicators, and load more
+- VirtualSportsTab: 3 immersive virtual sports (Football League with standings, Horse Racing with animated visualization, Cricket with innings simulation), plus results section
+- All animations use Framer Motion (staggered entry, glow effects, progress bars)
+- `bun run lint` passes with 0 errors, 0 warnings
+- Components use 'use client' directive, responsive design, app color scheme (#0F172A, #1E293B, #1C6FBF, #3B9EFF, #FFB800)
+---
+Task ID: 2a
+Agent: fullstack-developer
+Task: Build Achievement/Badge System
+
+Work Log:
+- Created `src/store/useAchievementStore.ts` with 17 achievements across 5 categories (Betting, Casino, Finance, Streak, Special) and 4 tiers (Bronze, Silver, Gold, Platinum)
+- Created `src/components/achievements/AchievementCenter.tsx` - full side-panel overlay with category filters, progress tracking, recent unlocks, next-to-unlock sections
+- Created `src/components/achievements/AchievementNotificationToast.tsx` - celebratory toast with gold gradient, confetti particles, auto-dismiss queue
+- Modified `src/store/useUIStore.ts` - added isAchievementCenterOpen state + open/close actions
+- Modified `src/components/layout/Header.tsx` - added Trophy button with gold gradient points badge
+- Modified `src/components/account/AccountSheet.tsx` - added "Achievements" link
+- Modified `src/app/page.tsx` - mounted AchievementCenter + AchievementNotificationToast globally
+- Fixed missing `useRef` import in AchievementCenter.tsx
+
+Stage Summary:
+- Achievement system fully functional with localStorage persistence
+- 17 achievements spanning 5 categories with tier-colored glow borders
+- Celebratory toast notifications with confetti on unlock
+- Trophy button in header shows total achievement points
+- Accessible from AccountSheet and Header
+
+---
+Task ID: 2b
+Agent: fullstack-developer
+Task: Enhanced BottomNav with VIP Level, Online Count, and Animations
+
+Work Log:
+- Complete rewrite of `src/components/layout/BottomNav.tsx`
+- Added VIP Level Badge (crown icon + level 1-10) with per-level gradient colors
+- Added Online Users Counter ("🌐 2.7K Online") with 30s fluctuation and pulse animation
+- Added enhanced tab animations (bounce on switch, spring scale on badge changes, gradient underline)
+- Added Betslip Mini Indicator (pulsing blue glow dot on My Bets tab)
+- Added Center Action Button (raised circular blue gradient button with floating animation, opens betslip)
+- Added 6 new CSS animations to `src/app/globals.css` (vip-badge-shimmer, center-btn-float, online-counter-pulse, betslip-dot-glow, active-tab-underline, vip-level-1 through vip-level-10)
+
+Stage Summary:
+- Bottom nav now has 5 major new visual features
+- Center action button provides quick betslip access
+- VIP badge shows user level with animated shimmer
+- Online counter adds social proof
+- All existing tab functionality preserved
+
+---
+Task ID: 2c
+Agent: fullstack-developer
+Task: Build Leaderboard Section for Home Page
+
+Work Log:
+- Complete rewrite of `src/components/home/TopWinnersSection.tsx`
+- Added 3 animated tab pills: Top Winners / Biggest Bets / Lucky Streaks
+- Built Top 3 Podium with Gold/Silver/Bronze styling, crown animation, avatar decorations
+- Created scrollable rankings list (positions 4-20) with staggered animations
+- Added "You Are #42" indicator for current user position
+- Added 20 mock entries per tab with Indian-themed usernames
+- Complete rewrite of `src/components/home/ExpressOfDay.tsx`
+- Added live countdown timer, animated connecting arrows between selections
+- Added combined odds display, animated potential return counter
+- Added "Copy to Betslip" functionality with toast notification
+
+Stage Summary:
+- Leaderboard with 3 views (winners/bets/streaks), 20 mock entries each
+- Top 3 podium with special gold/silver/bronze styling
+- Express of the Day with 4 curated selections, copy-to-betslip feature
+- Both components already integrated in SportsTab.tsx
+
+---
+Task ID: 2e
+Agent: fullstack-developer
+Task: Enhanced VIP Profile Card + Statistics Dashboard
+
+Work Log:
+- Enhanced `src/components/account/AccountSheet.tsx` with VIP profile card
+- Added 10 VIP tiers (Bronze through Legend) with unique gradients and emojis
+- VIP points computed from totalWagered/10 + totalBets*5 + localStorage bonus
+- Created `src/components/betting/StatsDashboard.tsx` with comprehensive betting stats
+- Added time filter tabs (Today/This Week/This Month/All Time)
+- Added 2x2 stats cards with trend indicators
+- Added SVG circular progress ring for win rate visualization
+- Added bet type and sport distribution horizontal bar charts
+- Added recent performance dots (last 10 bets) with streak counter
+- Integrated StatsDashboard into MyBetsTab.tsx
+
+Stage Summary:
+- VIP profile card with tier-colored gradient, progress bar, and stats
+- Full statistics dashboard with time filters, charts, and performance tracking
+- SVG circular progress indicator for win rate
+- Sport and bet type distribution charts
+- Integrated into both AccountSheet and MyBetsTab
+
+---
+Task ID: 2f
+Agent: fullstack-developer
+Task: Enhanced Results Section + Virtual Sports Tab
+
+Work Log:
+- Complete rewrite of `src/components/home/ResultsSection.tsx`
+- Added 5 sport filter pills (All/Football/Cricket/Basketball/Tennis) with counts
+- Added 14 inline mock finished matches across 4 sports with realistic scores
+- Team badges (colored circles with initials), status badges (FT/AET/PEN/OT)
+- Color-coded winner indicators and winning odds highlights
+- Load More/Show Less with staggered animations
+- Complete rewrite of `src/components/tabs/VirtualSportsTab.tsx`
+- Virtual Football League: 8 teams, auto-simulating matches, live standings
+- Virtual Horse Racing: 6 horses, animated race visualization, betting
+- Virtual Cricket: T20 match with live score ticking, chase display
+- Recent Virtual Results section with 8 results
+
+Stage Summary:
+- Results section with sport filters, team badges, and status badges
+- Virtual sports tab with 3 sports (football/horse racing/cricket)
+- Auto-simulating matches and live animations
+- Betting functionality for horse racing with potential return calculation

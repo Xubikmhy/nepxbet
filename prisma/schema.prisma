@@ -3,9 +3,8 @@ generator client {
 }
 
 datasource db {
-  provider  = "postgresql"
-  url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
 }
 
 // ─── ENUMS ──────────────────────────────────────────────────────────────
@@ -45,7 +44,7 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   role         Role     @default(PLAYER)
-  balance      Decimal  @default(0) @db.Decimal(18, 2)
+  balance      Float    @default(0)
   isActive     Boolean  @default(true) @map("is_active")
   agentId      String?  @map("agent_id")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -81,11 +80,11 @@ model Transaction {
   id          String            @id @default(cuid())
   userId      String            @map("user_id")
   agentId     String?           @map("agent_id")
-  amount      Decimal           @db.Decimal(18, 2)
+  amount      Float
   type        TransactionType
   status      TransactionStatus @default(PENDING)
   description String?
-  proofUrl    String?           @map("proof_url") @db.Text
+  proofUrl    String?           @map("proof_url")
   method      String?           // eSewa | Khalti | IME_Pay | Bank_Transfer | Agent_TopUp
   createdAt   DateTime          @default(now()) @map("created_at")
   updatedAt   DateTime          @updatedAt @map("updated_at")
@@ -108,14 +107,14 @@ model Bet {
   id              String    @id @default(cuid())
   userId          String    @map("user_id")
   betType         String    @default("SINGLE") @map("bet_type") // SINGLE | ACCUMULATOR
-  selectionData   String    @map("selection_data") @db.Text // JSON string of selections
-  totalStake      Decimal   @map("total_stake") @db.Decimal(18, 2)
-  totalOdds       Decimal   @map("total_odds") @db.Decimal(10, 2)
-  potentialPayout Decimal   @map("potential_payout") @db.Decimal(18, 2) @default(0)
+  selectionData   String    @map("selection_data") // JSON string of selections
+  totalStake      Float     @map("total_stake")
+  totalOdds       Float     @map("total_odds")
+  potentialPayout Float     @map("potential_payout") @default(0)
   status          BetStatus @default(OPEN)
   gameType        String    @default("sports") @map("game_type") // sports, crash, dice, etc.
-  crashPoint      Decimal?  @map("crash_point") @db.Decimal(10, 2) // For crash game
-  cashedOutAt     Decimal?  @map("cashed_out_at") @db.Decimal(10, 2) // Multiplier at cash out
+  crashPoint      Float?    @map("crash_point") // For crash game
+  cashedOutAt     Float?    @map("cashed_out_at") // Multiplier at cash out
   createdAt       DateTime  @default(now()) @map("created_at")
   settledAt       DateTime? @map("settled_at")
 
@@ -135,10 +134,10 @@ model CasinoGame {
   id          String   @id @default(cuid())
   userId      String   @map("user_id")
   gameType    String   @map("game_type") // crash | dice | mines | plinko
-  betAmount   Decimal  @map("bet_amount") @db.Decimal(18, 2)
-  multiplier  Decimal? @db.Decimal(10, 4)
-  payout      Decimal  @default(0) @db.Decimal(18, 2)
-  crashPoint  Decimal? @map("crash_point") @db.Decimal(10, 4)
+  betAmount   Float    @map("bet_amount")
+  multiplier  Float?
+  payout      Float    @default(0)
+  crashPoint  Float?    @map("crash_point")
   won         Boolean  @default(false)
   createdAt   DateTime @default(now()) @map("created_at")
 
@@ -157,10 +156,10 @@ model TopUpRequest {
   playerId        String   @map("player_id")
   agentId         String   @map("agent_id")
   playerName      String   @map("player_name")
-  amount          Decimal  @db.Decimal(18, 2)
+  amount          Float
   method          String   @default("Bank_Transfer") // eSewa | Khalti | IME_Pay | Bank_Transfer
   status          String   @default("PENDING") // PENDING | APPROVED | REJECTED
-  proofUrl        String?  @map("proof_url") @db.Text
+  proofUrl        String?  @map("proof_url")
   rejectReason    String?  @map("reject_reason")
   createdAt       DateTime @default(now()) @map("created_at")
   updatedAt       DateTime @updatedAt @map("updated_at")

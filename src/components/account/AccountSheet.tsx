@@ -246,6 +246,64 @@ function formatMemberSince(iso: string): string {
   }
 }
 
+// ─── VIP Level System ───────────────────────────────────────────────────────
+
+interface VipLevel {
+  level: number;
+  name: string;
+  emoji: string;
+  color: string;
+  gradient: string;
+  pointsNeeded: number;
+  bgGradient: string;
+}
+
+const VIP_LEVELS: VipLevel[] = [
+  { level: 1, name: 'Bronze', emoji: '🥉', color: '#CD7F32', gradient: 'from-[#CD7F32] to-[#A0612A]', pointsNeeded: 0, bgGradient: 'linear-gradient(135deg, rgba(205,127,50,0.15) 0%, rgba(160,97,42,0.05) 100%)' },
+  { level: 2, name: 'Silver', emoji: '🥈', color: '#C0C0C0', gradient: 'from-[#C0C0C0] to-[#A0A0A0]', pointsNeeded: 500, bgGradient: 'linear-gradient(135deg, rgba(192,192,192,0.15) 0%, rgba(160,160,160,0.05) 100%)' },
+  { level: 3, name: 'Gold', emoji: '🥇', color: '#FFB800', gradient: 'from-[#FFB800] to-[#E6A600]', pointsNeeded: 2000, bgGradient: 'linear-gradient(135deg, rgba(255,184,0,0.15) 0%, rgba(230,166,0,0.05) 100%)' },
+  { level: 4, name: 'Platinum', emoji: '💎', color: '#E5E4E2', gradient: 'from-[#E5E4E2] to-[#C0BFB9]', pointsNeeded: 5000, bgGradient: 'linear-gradient(135deg, rgba(229,228,226,0.15) 0%, rgba(192,191,185,0.05) 100%)' },
+  { level: 5, name: 'Diamond', emoji: '💠', color: '#00BFFF', gradient: 'from-[#00BFFF] to-[#0088CC]', pointsNeeded: 15000, bgGradient: 'linear-gradient(135deg, rgba(0,191,255,0.15) 0%, rgba(0,136,204,0.05) 100%)' },
+  { level: 6, name: 'Emerald', emoji: '💚', color: '#22C55E', gradient: 'from-[#22C55E] to-[#16A34A]', pointsNeeded: 35000, bgGradient: 'linear-gradient(135deg, rgba(34,197,94,0.15) 0%, rgba(22,163,74,0.05) 100%)' },
+  { level: 7, name: 'Ruby', emoji: '❤️‍🔥', color: '#EF4444', gradient: 'from-[#EF4444] to-[#DC2626]', pointsNeeded: 75000, bgGradient: 'linear-gradient(135deg, rgba(239,68,68,0.15) 0%, rgba(220,38,38,0.05) 100%)' },
+  { level: 8, name: 'Sapphire', emoji: '🔵', color: '#6366F1', gradient: 'from-[#6366F1] to-[#4F46E5]', pointsNeeded: 150000, bgGradient: 'linear-gradient(135deg, rgba(99,102,241,0.15) 0%, rgba(79,70,229,0.05) 100%)' },
+  { level: 9, name: 'Master', emoji: '👑', color: '#F59E0B', gradient: 'from-[#F59E0B] to-[#D97706]', pointsNeeded: 500000, bgGradient: 'linear-gradient(135deg, rgba(245,158,11,0.15) 0%, rgba(217,119,6,0.05) 100%)' },
+  { level: 10, name: 'Legend', emoji: '🏆', color: '#FFD700', gradient: 'from-[#FFD700] via-[#FF6B6B] to-[#6366F1]', pointsNeeded: 1000000, bgGradient: 'linear-gradient(135deg, rgba(255,215,0,0.15) 0%, rgba(255,107,107,0.08) 50%, rgba(99,102,241,0.05) 100%)' },
+];
+
+function getVipPoints(userId: string): number {
+  if (typeof window === 'undefined') return 0;
+  try {
+    const stored = localStorage.getItem(`nepxbet_vip_points_${userId}`);
+    if (stored) return JSON.parse(stored) as number;
+  } catch { /* noop */ }
+  return 0;
+}
+
+function computeVipLevel(userId: string, totalWagered: number, totalBets: number): { current: VipLevel; next: VipLevel | null; points: number; progress: number } {
+  // VIP points = total wagered / 10 + total bets * 5
+  let points = Math.floor(totalWagered / 10) + totalBets * 5;
+  // Add any bonus points from localStorage
+  points += getVipPoints(userId);
+
+  let currentLevel = VIP_LEVELS[0];
+  let nextLevel: VipLevel | null = VIP_LEVELS[1] ?? null;
+
+  for (let i = VIP_LEVELS.length - 1; i >= 0; i--) {
+    if (points >= VIP_LEVELS[i].pointsNeeded) {
+      currentLevel = VIP_LEVELS[i];
+      nextLevel = i < VIP_LEVELS.length - 1 ? VIP_LEVELS[i + 1] : null;
+      break;
+    }
+  }
+
+  const progress = nextLevel
+    ? ((points - currentLevel.pointsNeeded) / (nextLevel.pointsNeeded - currentLevel.pointsNeeded)) * 100
+    : 100;
+
+  return { current: currentLevel, next: nextLevel, points, progress: Math.min(100, Math.max(0, progress)) };
+}
+
 // ─── Achievement Definitions ────────────────────────────────────────────────
 
 interface AchievementDef {
@@ -864,6 +922,12 @@ export default function AccountSheet() {
     addToast({ type: 'info', title: 'Coming Soon', message: 'Account deletion will be available in a future update.' });
   }, [addToast]);
 
+  // VIP level computation
+  const vipInfo = useMemo(() => {
+    if (!userId) return computeVipLevel('', 0, 0);
+    return computeVipLevel(userId, stats.totalWagered, stats.totalBets);
+  }, [userId, stats.totalWagered, stats.totalBets]);
+
   // Role badge config
   const roleConfig = useMemo(() => {
     switch (role) {
@@ -928,43 +992,160 @@ export default function AccountSheet() {
               animate="visible"
               className="overflow-y-auto overscroll-contain px-6 pb-8 pt-2 max-h-[85vh] flex flex-col gap-5"
             >
-              {/* ─── 1. Profile Section ─────────────────────────────────── */}
-              <motion.section variants={staggerItem} className="flex items-center gap-3">
-                {/* Avatar with gradient border */}
+              {/* ─── 1. VIP Profile Card ─────────────────────────────────── */}
+              <motion.section
+                variants={staggerItem}
+                className="rounded-xl p-5 relative overflow-hidden"
+                style={{
+                  background: vipInfo.current.bgGradient,
+                  border: `1px solid ${vipInfo.current.color}20`,
+                }}
+              >
+                {/* Animated shimmer overlay */}
+                <motion.div
+                  className="absolute inset-0 pointer-events-none"
+                  style={{
+                    background: `linear-gradient(105deg, transparent 40%, ${vipInfo.current.color}08 45%, ${vipInfo.current.color}12 50%, ${vipInfo.current.color}08 55%, transparent 60%)`,
+                    backgroundSize: '200% 100%',
+                  }}
+                  animate={{ backgroundPosition: ['200% 0', '-200% 0'] }}
+                  transition={{ duration: 4, repeat: Infinity, ease: 'linear' }}
+                />
+                {/* Decorative circles */}
                 <div
-                  className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 p-[2px]"
-                  style={{ background: 'linear-gradient(135deg, #1C6FBF 0%, #3B9EFF 100%)' }}
-                >
-                  <div className="w-full h-full rounded-full flex items-center justify-center bg-[#1E293B]">
-                    <span className="text-lg font-bold text-white">
-                      {username?.charAt(0)?.toUpperCase() || 'U'}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-lg font-bold text-white truncate">{username}</h2>
-                    {/* Role Badge */}
-                    <span
-                      className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${roleConfig.color}`}
+                  className="absolute top-0 right-0 w-32 h-32 rounded-full opacity-[0.06] pointer-events-none"
+                  style={{ background: vipInfo.current.color, transform: 'translate(30%, -40%)' }}
+                />
+                <div
+                  className="absolute bottom-0 left-0 w-24 h-24 rounded-full opacity-[0.04] pointer-events-none"
+                  style={{ background: vipInfo.current.color, transform: 'translate(-30%, 30%)' }}
+                />
+                <div className="relative z-10">
+                  {/* Top: Avatar + Name + VIP Badge */}
+                  <div className="flex items-center gap-3.5">
+                    <div
+                      className="w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 p-[2.5px]"
+                      style={{ background: `linear-gradient(135deg, ${vipInfo.current.color} 0%, ${vipInfo.current.color}88 100%)` }}
                     >
-                      <Shield className="h-3 w-3" />
-                      {roleConfig.label}
-                    </span>
+                      <div className="w-full h-full rounded-full flex items-center justify-center bg-[#1E293B]">
+                        <span className="text-lg font-bold text-white">
+                          {username?.charAt(0)?.toUpperCase() || 'U'}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h2 className="text-lg font-bold text-white truncate">{username}</h2>
+                        <motion.span
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: 'spring', stiffness: 400, damping: 15 }}
+                          className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full"
+                          style={{
+                            background: `${vipInfo.current.color}20`,
+                            color: vipInfo.current.color,
+                            border: `1px solid ${vipInfo.current.color}30`,
+                          }}
+                        >
+                          <span>{vipInfo.current.emoji}</span>
+                          {vipInfo.current.name}
+                        </motion.span>
+                        <span
+                          className={`inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-wide px-2 py-0.5 rounded-full border ${roleConfig.color}`}
+                        >
+                          <Shield className="h-3 w-3" />
+                          {roleConfig.label}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-0.5">
+                        <Mail className="h-3 w-3 text-[#64748B]" />
+                        <p className="text-xs text-[#94A3B8] truncate">{email}</p>
+                      </div>
+                      {createdAt && (
+                        <div className="flex items-center gap-1.5 mt-1">
+                          <Calendar className="h-3 w-3 text-[#64748B]" />
+                          <p className="text-[10px] text-[#64748B]">
+                            Member since <ClientTime iso={createdAt} formatter={formatMemberSince} />
+                          </p>
+                        </div>
+                      )}
+                    </div>
                   </div>
-                  <div className="flex items-center gap-1.5 mt-0.5">
-                    <Mail className="h-3 w-3 text-[#64748B]" />
-                    <p className="text-xs text-[#94A3B8] truncate">{email}</p>
-                  </div>
-                  {createdAt && (
-                    <div className="flex items-center gap-1.5 mt-1">
-                      <Calendar className="h-3 w-3 text-[#64748B]" />
-                      <p className="text-[10px] text-[#64748B]">
-                        Member since{' '}
-                        <ClientTime iso={createdAt} formatter={formatMemberSince} />
+                  {/* Stats Row */}
+                  <div className="grid grid-cols-3 gap-3 mt-4">
+                    <div className="text-center">
+                      <p className="text-[10px] text-[#64748B]">Total Bets</p>
+                      <p className="text-sm font-bold text-white tabular-nums">{stats.totalBets}</p>
+                    </div>
+                    <div className="text-center border-x border-white/5">
+                      <p className="text-[10px] text-[#64748B]">Win Rate</p>
+                      <p className="text-sm font-bold tabular-nums" style={{ color: vipInfo.current.color }}>
+                        {stats.winRate}%
                       </p>
                     </div>
-                  )}
+                    <div className="text-center">
+                      <p className="text-[10px] text-[#64748B]">Wagered</p>
+                      <p className="text-sm font-bold text-white tabular-nums">{formatCompact(stats.totalWagered)}</p>
+                    </div>
+                  </div>
+                  {/* VIP Progress */}
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <div className="flex items-center gap-1.5">
+                        <Star className="w-3.5 h-3.5" style={{ color: vipInfo.current.color }} />
+                        <span className="text-[10px] font-semibold text-[#94A3B8]">
+                          {vipInfo.current.emoji} {vipInfo.current.name}
+                          {vipInfo.next && <span className="text-[#64748B]"> → {vipInfo.next.emoji} {vipInfo.next.name}</span>}
+                        </span>
+                      </div>
+                      <span className="text-[10px] font-bold tabular-nums" style={{ color: vipInfo.current.color }}>
+                        {vipInfo.points.toLocaleString('en-IN')} pts
+                      </span>
+                    </div>
+                    <div className="w-full h-2 bg-[#0F172A] rounded-full overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-full"
+                        style={{
+                          background: `linear-gradient(90deg, ${vipInfo.current.color}, ${vipInfo.current.color}AA)`,
+                        }}
+                        initial={{ width: 0 }}
+                        animate={{ width: `${vipInfo.progress}%` }}
+                        transition={{ duration: 1, ease: 'easeOut', delay: 0.3 }}
+                      />
+                    </div>
+                    {vipInfo.next && (
+                      <p className="text-[9px] text-[#64748B] mt-1.5">
+                        {(vipInfo.next.pointsNeeded - vipInfo.points).toLocaleString('en-IN')} points to {vipInfo.next.name}
+                      </p>
+                    )}
+                  </div>
+                  {/* Quick Actions */}
+                  <div className="flex gap-2 mt-4">
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => addToast({ type: 'info', title: 'Coming Soon', message: 'Profile editing will be available soon' })}
+                      className="flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-semibold text-white bg-white/5 hover:bg-white/10 transition-colors cursor-pointer"
+                    >
+                      <UserIcon className="h-3.5 w-3.5" />
+                      Edit Profile
+                    </motion.button>
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      onClick={() => addToast({ type: 'info', title: 'Coming Soon', message: 'Settings page will be available soon' })}
+                      className="flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#94A3B8] bg-white/5 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                    >
+                      <Settings className="h-3.5 w-3.5" />
+                      Settings
+                    </motion.button>
+                    <motion.button
+                      whileTap={{ scale: 0.97 }}
+                      onClick={handleLogout}
+                      className="flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-semibold text-red-400 bg-red-500/5 hover:bg-red-500/10 transition-colors cursor-pointer"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Logout
+                    </motion.button>
+                  </div>
                 </div>
               </motion.section>
 
@@ -1449,6 +1630,26 @@ export default function AccountSheet() {
               )}
 
               {/* ─── 6. Achievements ─────────────────────────────────────── */}
+              <motion.section variants={staggerItem}>
+                <button
+                  onClick={() => {
+                    closeAccountSheet();
+                    setTimeout(() => useUIStore.getState().openAchievementCenter(), 200);
+                  }}
+                  className="w-full flex items-center justify-between bg-[#1E293B] rounded-lg p-3 border border-white/5 hover:bg-[#1E293B]/80 hover:border-[#FFB800]/20 transition-all cursor-pointer group"
+                >
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg flex items-center justify-center" style={{ background: 'linear-gradient(135deg, rgba(255,184,0,0.15) 0%, rgba(255,140,0,0.08) 100%)' }}>
+                      <Award className="h-4 w-4 text-[#FFB800]" />
+                    </div>
+                    <div className="text-left">
+                      <p className="text-sm font-semibold text-white">Achievements</p>
+                      <p className="text-[10px] text-[#64748B]">View all badges & rewards</p>
+                    </div>
+                  </div>
+                  <ChevronRight className="h-4 w-4 text-[#64748B] group-hover:text-[#FFB800] transition-colors" />
+                </button>
+              </motion.section>
               {isAuthenticated && userId && <AchievementsSection userId={userId} />}
 
               {/* ─── 7. Danger Zone ──────────────────────────────────────── */}

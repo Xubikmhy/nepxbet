@@ -29,6 +29,7 @@ interface UIState {
   isTopUpRequestOpen: boolean;
   isReferralModalOpen: boolean;
   isDailyRewardsOpen: boolean;
+  isAchievementCenterOpen: boolean;
   selectedMatchId: string | null;
   toasts: Toast[];
   isSimulatingLive: boolean;
@@ -68,6 +69,8 @@ interface UIActions {
   closeReferralModal: () => void;
   openDailyRewards: () => void;
   closeDailyRewards: () => void;
+  openAchievementCenter: () => void;
+  closeAchievementCenter: () => void;
   openMatchDetail: (matchId: string) => void;
   closeMatchDetail: () => void;
   addToast: (toast: Omit<Toast, 'id'>) => void;
@@ -98,6 +101,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   isTopUpRequestOpen: false,
   isReferralModalOpen: false,
   isDailyRewardsOpen: false,
+  isAchievementCenterOpen: false,
   selectedMatchId: null,
   toasts: [],
   isSimulatingLive: false,
@@ -147,6 +151,9 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   openDailyRewards: () => set({ isDailyRewardsOpen: true }),
   closeDailyRewards: () => set({ isDailyRewardsOpen: false }),
+
+  openAchievementCenter: () => set({ isAchievementCenterOpen: true }),
+  closeAchievementCenter: () => set({ isAchievementCenterOpen: false }),
 
   openMatchDetail: (matchId) => set({ selectedMatchId: matchId }),
   closeMatchDetail: () => set({ selectedMatchId: null }),

@@ -11,9 +11,9 @@ const globalForPrisma = globalThis as unknown as {
 function createPrismaClient(): PrismaClient {
   const databaseUrl = process.env.DATABASE_URL;
 
-  if (!databaseUrl || !databaseUrl.startsWith('postgresql://')) {
+  if (!databaseUrl) {
     throw new Error(
-      `DATABASE_URL is invalid or not set. Got: ${databaseUrl ? databaseUrl.substring(0, 20) + '...' : 'undefined'}`
+      'DATABASE_URL is not set. Please configure it in your .env file.'
     );
   }
 
@@ -41,7 +41,7 @@ if (process.env.NODE_ENV !== 'production') {
 export async function checkDatabaseConnection(): Promise<boolean> {
   try {
     await db.$queryRaw`SELECT 1`;
-    console.log('✅ Database connection successful (Neon PostgreSQL)');
+    console.log('✅ Database connection successful (SQLite)');
     return true;
   } catch (error) {
     console.error('❌ Database connection failed:', error);

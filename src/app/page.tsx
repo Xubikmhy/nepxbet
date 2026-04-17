@@ -24,6 +24,8 @@ import MatchDetail from '@/components/match/MatchDetail';
 import NotificationCenter from '@/components/notification/NotificationCenter';
 import CasinoGameOverlay from '@/components/casino/CasinoGameOverlay';
 import LiveActivityFeed from '@/components/live/LiveActivityFeed';
+import AchievementCenter from '@/components/achievements/AchievementCenter';
+import AchievementNotificationToast from '@/components/achievements/AchievementNotificationToast';
 import SportsTab from '@/components/tabs/SportsTab';
 import LiveTab from '@/components/tabs/LiveTab';
 import FavoritesTab from '@/components/tabs/FavoritesTab';
@@ -224,6 +226,8 @@ export default function Home() {
       <MatchDetail />
       <NotificationCenter />
       <ToastContainer />
+      <AchievementCenter />
+      <AchievementNotificationToast />
       <LiveActivityFeed />
       <CasinoGameOverlay />
       <AnimatePresence>

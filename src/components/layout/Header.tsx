@@ -1,9 +1,10 @@
 'use client';
 
-import { Search, LogIn, Wallet, User, Bell, Plus, Gift, CalendarCheck, Zap } from 'lucide-react';
+import { Search, LogIn, Wallet, User, Bell, Plus, Gift, CalendarCheck, Zap, Trophy } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useUserStore } from '@/store/useUserStore';
 import { useUIStore } from '@/store/useUIStore';
+import { useAchievementStore } from '@/store/useAchievementStore';
 import { HEADER_HEIGHT, Z_INDEX } from '@/lib/constants';
 
 // ─── Inline daily rewards check (replaces @/lib/localStorage import) ────────
@@ -24,7 +25,11 @@ function canClaimToday(): boolean {
 
 export default function Header() {
   const { isAuthenticated, balance, role } = useUserStore();
-  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications, openReferralModal, openDailyRewards } = useUIStore();
+  const { openLogin, openDepositModal, openAccountSheet, openSearch, openNotifications, openReferralModal, openDailyRewards, openAchievementCenter } = useUIStore();
+
+  // Achievement points (only when authenticated)
+  const achievementPoints = useAchievementStore((s) => s.points);
+  const isAchievementHydrated = useAchievementStore((s) => s.isHydrated);
 
   // Check if daily reward can be claimed (for notification dot) — useMemo avoids lint warning about setState in effect
   const unclaimedReward = isAuthenticated ? canClaimToday() : false;
@@ -102,6 +107,26 @@ export default function Header() {
             >
               <Gift className="w-3.5 h-3.5 md:w-4 md:h-4" style={{ color: '#3B9EFF' }} />
             </button>
+            {/* Achievement Trophy Button */}
+            {isAchievementHydrated && (
+              <button
+                onClick={openAchievementCenter}
+                className="relative flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-white/10 hover:bg-white/15 transition-colors duration-150 cursor-pointer btn-press"
+                aria-label="Open achievements"
+              >
+                <Trophy className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FFB800]" />
+                {achievementPoints > 0 && (
+                  <span className="absolute -top-0.5 -right-0.5 flex items-center justify-center min-w-[14px] sm:min-w-[16px] h-3.5 sm:h-4 px-0.5 sm:px-1 rounded-full text-white text-[7px] sm:text-[8px] font-bold tabular-nums"
+                    style={{
+                      background: 'linear-gradient(135deg, #FFB800 0%, #FF8C00 100%)',
+                      ring: '2px solid #1C6FBF',
+                    }}
+                  >
+                    {achievementPoints > 99 ? '99+' : achievementPoints}
+                  </span>
+                )}
+              </button>
+            )}
             {/* Notification Bell with badge count */}
             <button
               onClick={openNotifications}
