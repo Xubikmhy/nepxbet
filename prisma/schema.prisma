@@ -36,6 +36,93 @@ enum BetStatus {
   CASHED_OUT
 }
 
+enum MatchStatus {
+  UPCOMING
+  LIVE
+  FINISHED
+  CANCELLED
+}
+
+enum Sport {
+  FOOTBALL
+  CRICKET
+  BASKETBALL
+  TENNIS
+  HOCKEY
+  VOLLEYBALL
+  ESPORTS
+  BASEBALL
+  OTHER
+}
+
+// ─── MATCH MODEL ───────────────────────────────────────────────────────
+
+model Match {
+  id              String      @id @default(cuid())
+  apiId           String?     @unique @map("api_id")         // External API match ID
+  sport           Sport       @default(OTHER)
+  status          MatchStatus @default(UPCOMING)
+  leagueName      String      @map("league_name")
+  leagueCountry   String?     @map("league_country")         // "England", "India"
+  homeTeam        String      @map("home_team")
+  awayTeam        String      @map("away_team")
+  homeScore       Int         @default(0) @map("home_score")
+  awayScore       Int         @default(0) @map("away_score")
+  minute          Int?        // Current minute (e.g. 67)
+  period          String?     // "1st Half", "2nd Quarter", "1st Innings"
+  startTime       DateTime    @map("start_time")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+  rawApiData      Json?       @map("raw_api_data")           // Full API response for re-processing
+  featured        Boolean     @default(false)                // Show in "Featured" section
+  displayOrder    Int         @default(0) @map("display_order")
+
+  // Relations
+  markets  Market[]
+  bets     Bet[]
+
+  @@index([sport])
+  @@index([status])
+  @@index([startTime])
+  @@index([leagueName])
+  @@map("matches")
+}
+
+// ─── MARKET MODEL ──────────────────────────────────────────────────────
+
+model Market {
+  id              String   @id @default(cuid())
+  matchId         String   @map("match_id")
+  name            String                                  // "Match Winner", "Over/Under 2.5", "1st Innings Runs"
+  marketType      String   @default("MATCH_WINNER") @map("market_type")
+  displayOrder    Int      @default(0) @map("display_order")
+  isSuspended     Boolean  @default(false) @map("is_suspended")
+
+  // Relations
+  match    Match     @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  outcomes Outcome[]
+
+  @@index([matchId])
+  @@map("markets")
+}
+
+// ─── OUTCOME MODEL ─────────────────────────────────────────────────────
+
+model Outcome {
+  id              String   @id @default(cuid())
+  marketId        String   @map("market_id")
+  name            String                                  // "Manchester City", "Over 2.5", "Draw"
+  shortLabel      String?  @map("short_label")            // "1", "X", "2", "O2.5", "U2.5"
+  odds            Decimal  @db.Decimal(10, 2)             // House odds (after vig)
+  apiOdds         Decimal? @db.Decimal(10, 2) @map("api_odds")  // Raw API odds (before vig)
+  isSuspended     Boolean  @default(false) @map("is_suspended")
+
+  // Relations
+  market Market @relation(fields: [marketId], references: [id], onDelete: Cascade)
+
+  @@index([marketId])
+  @@map("outcomes")
+}
+
 // ─── USER MODEL ────────────────────────────────────────────────────────
 
 model User {
@@ -106,6 +193,7 @@ model Transaction {
 model Bet {
   id              String    @id @default(cuid())
   userId          String    @map("user_id")
+  matchId         String?   @map("match_id")             // Link to Match table
   betType         String    @default("SINGLE") @map("bet_type") // SINGLE | ACCUMULATOR
   selectionData   String    @map("selection_data") // JSON string of selections
   totalStake      Decimal   @db.Decimal(20, 2) @map("total_stake")
@@ -119,9 +207,11 @@ model Bet {
   settledAt       DateTime? @map("settled_at")
 
   // Relations
-  user User @relation(fields: [userId], references: [id])
+  user  User   @relation(fields: [userId], references: [id])
+  match Match? @relation(fields: [matchId], references: [id])
 
   @@index([userId])
+  @@index([matchId])
   @@index([status])
   @@index([gameType])
   @@index([createdAt])
@@ -131,15 +221,18 @@ model Bet {
 // ─── CASINO GAMES TABLE ────────────────────────────────────────────────
 
 model CasinoGame {
-  id          String   @id @default(cuid())
-  userId      String   @map("user_id")
-  gameType    String   @map("game_type") // crash | dice | mines | plinko
-  betAmount   Decimal  @db.Decimal(20, 2) @map("bet_amount")
-  multiplier  Decimal? @db.Decimal(10, 4)
-  payout      Decimal  @db.Decimal(20, 2) @default(0)
-  crashPoint  Decimal? @db.Decimal(10, 4) @map("crash_point")
-  won         Boolean  @default(false)
-  createdAt   DateTime @default(now()) @map("created_at")
+  id              String   @id @default(cuid())
+  userId          String   @map("user_id")
+  gameType        String   @map("game_type") // crash | dice | mines | plinko
+  betAmount       Decimal  @db.Decimal(20, 2) @map("bet_amount")
+  multiplier      Decimal? @db.Decimal(10, 4)
+  payout          Decimal  @db.Decimal(20, 2) @default(0)
+  crashPoint      Decimal? @db.Decimal(10, 4) @map("crash_point")
+  serverSeed      String?  @map("server_seed")
+  gameSeed        String?  @map("game_seed")
+  provablyFairHash String? @map("provably_fair_hash")
+  won             Boolean  @default(false)
+  createdAt       DateTime @default(now()) @map("created_at")
 
   // Relations
   user User @relation(fields: [userId], references: [id])
@@ -192,4 +285,20 @@ model AuditLog {
   @@index([entity, entityId])
   @@index([createdAt])
   @@map("audit_logs")
+}
+
+// ─── SYNC LOG (Track API sync runs) ────────────────────────────────────
+
+model SyncLog {
+  id            String   @id @default(cuid())
+  source        String                                // "cricket" | "football" | "odds"
+  status        String   @default("SUCCESS")          // "SUCCESS" | "ERROR"
+  recordsSynced Int      @default(0) @map("records_synced")
+  errorMessage  String?  @map("error_message")
+  durationMs    Int?     @map("duration_ms")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  @@index([source])
+  @@index([createdAt])
+  @@map("sync_logs")
 }

@@ -4247,3 +4247,64 @@ Stage Summary:
 - All API routes already Decimal-compatible (no code changes required)
 - All 3 demo accounts work, login flow verified end-to-end
 - Dev server running clean with zero errors on Neon
+
+---
+Task ID: 5
+Agent: Main Agent
+Task: Nepxbet Live Omni-Engine — Production Infrastructure Setup
+
+Work Log:
+- Updated .env with RapidAPI keys: RAPIDAPI_KEY, RAPIDAPI_ODDS_HOST, RAPIDAPI_FOOTBALL_HOST, RAPIDAPI_CRICKET_HOST, CRASH_SERVER_SECRET
+- Updated Prisma schema with 3 new models + 2 new enums:
+  - MatchStatus enum (UPCOMING, LIVE, FINISHED, CANCELLED)
+  - Sport enum (FOOTBALL, CRICKET, BASKETBALL, TENNIS, etc.)
+  - Match model (with apiId, sport, status, scores, minute, period, rawApiData)
+  - Market model (linked to Match, with outcomes)
+  - Outcome model (with odds, apiOdds for vig tracking)
+  - SyncLog model (tracks API sync runs)
+  - Added matchId to Bet model + provablyFair fields to CasinoGame
+  - All monetary fields use Decimal(20,2), odds use Decimal(10,2)
+- Ran prisma generate + prisma db push — schema synced to Neon
+- Built src/lib/services/omni-sync.ts (~350 lines):
+  - syncCricketMatches() — fetches from cricket-live-data RapidAPI
+  - syncFootballMatches() — fetches from api-football-v1 RapidAPI
+  - syncOddsForMatch() — fetches from odds-api1 with 6.5% vig
+  - updateLiveMatchStatuses() — checks all LIVE matches for status changes
+  - runFullSync() — master sync calling all above
+  - All functions use db.match.upsert() for idempotency
+  - VIG_FACTOR = 0.935 applied to all API odds
+  - SyncLog entries created for each sync run
+- Built src/app/api/cron/settle/route.ts (~200 lines):
+  - Golden Triangle Settlement: atomic Prisma.$transaction
+  - Finds FINISHED matches with OPEN bets
+  - Determines winner from scores (home > away = home wins, equal = draw)
+  - Credits winnings to user balance, creates WIN transaction + audit log
+  - Idempotency guard: checks bet status before settling
+- Built src/lib/casino/crash-engine.ts (~200 lines):
+  - Provably fair crash using HMAC-SHA256(serverSecret:gameId, gameSeed)
+  - 3% instant burst house edge (crash at 1.00x)
+  - MAX_MULTIPLIER cap at 1000x
+  - verifyGameResult() function for player auditing
+  - calculateCrashPayout() for bet resolution
+  - All fields stored in CasinoGame for verification (serverSeed, gameSeed, hash)
+- Built src/app/api/admin/sync/route.ts:
+  - POST /api/admin/sync — trigger full/individual sync (auth required)
+  - GET /api/admin/sync — dashboard stats + sync logs
+  - Dashboard: totalUsers, totalMatches, liveMatches, totalBets, openBets, platformBalance
+- Updated SuperAdminTab with Command Center UI:
+  - Platform stats row (Matches, Live, Open Bets, Balance)
+  - "Sync Live Data" button with loading state + result display
+  - "Settle Bets" button with loading state + result display
+  - House Vig (6.5%) and Crash Edge (3%) info display
+  - Live status indicator (pulsing green dot)
+- All 3 demo accounts still work, login verified
+- Admin Command Center visible and functional in browser QA
+
+Stage Summary:
+- Full production infrastructure deployed to Neon PostgreSQL
+- 10 database tables now (was 6): added Match, Market, Outcome, SyncLog
+- 2 new enums: MatchStatus, Sport
+- Omni-sync engine connects to 3 RapidAPI endpoints
+- Settlement engine handles atomic bet resolution with audit trail
+- Crash engine uses provably fair HMAC-SHA256 with 3% house edge
+- Admin Command Center provides one-click sync and settlement controls

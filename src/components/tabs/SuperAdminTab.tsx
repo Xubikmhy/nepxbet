@@ -14,6 +14,13 @@ import {
   Loader2,
   X,
   Calendar,
+  Activity,
+  Zap,
+  Radio,
+  Server,
+  Clock,
+  CheckCircle2,
+  AlertCircle,
 } from 'lucide-react';
 import { useUIStore } from '@/store/useUIStore';
 import FormattedDate from '@/components/ui/FormattedDate';
@@ -350,6 +357,20 @@ export default function SuperAdminTab() {
   const [allPlayers, setAllPlayers] = useState<{ id: string; balance: number }[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
+  // Command Center state
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSettling, setIsSettling] = useState(false);
+  const [syncResult, setSyncResult] = useState<string | null>(null);
+  const [settleResult, setSettleResult] = useState<string | null>(null);
+  const [dashboardData, setDashboardData] = useState<{
+    totalUsers: number;
+    totalMatches: number;
+    liveMatches: number;
+    totalBets: number;
+    openBets: number;
+    platformBalance: number;
+  } | null>(null);
+
   // UI state
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -371,16 +392,14 @@ export default function SuperAdminTab() {
   const refreshData = useCallback(async () => {
     setIsLoading(true);
     try {
-      const [agentsRes, playersRes] = await Promise.all([
+      const [agentsRes, playersRes, dashRes] = await Promise.all([
         apiFetch<ApiAgent[]>('/api/users/agents'),
         apiFetch<{ id: string; balance: number }[]>('/api/users/players'),
+        apiFetch<{ dashboard: typeof dashboardData }>('/api/admin/sync'),
       ]);
-      if (agentsRes.data) {
-        setAgents(agentsRes.data);
-      }
-      if (playersRes.data) {
-        setAllPlayers(playersRes.data);
-      }
+      if (agentsRes.data) setAgents(agentsRes.data);
+      if (playersRes.data) setAllPlayers(playersRes.data);
+      if (dashRes.data?.dashboard) setDashboardData(dashRes.data.dashboard);
     } catch {
       addToast({ type: 'error', title: 'Error', message: 'Failed to load dashboard data' });
     } finally {
@@ -403,11 +422,63 @@ export default function SuperAdminTab() {
       totalPlayers,
       totalAgents,
       totalBalance,
-      totalBets: 0,
+      totalBets: dashboardData?.totalBets || 0,
       totalDeposits: 0,
       totalWagered: 0,
+      liveMatches: dashboardData?.liveMatches || 0,
+      platformBalance: dashboardData?.platformBalance || totalBalance,
+      openBets: dashboardData?.openBets || 0,
+      totalMatches: dashboardData?.totalMatches || 0,
     };
-  }, [agents, allPlayers]);
+  }, [agents, allPlayers, dashboardData]);
+
+  // ── Command Center: Trigger Live Sync ──
+  const handleSync = useCallback(async () => {
+    setIsSyncing(true);
+    setSyncResult(null);
+    try {
+      const res = await apiFetch<Record<string, unknown>>('/api/admin/sync', { method: 'POST' });
+      if (res.data) {
+        const cricket = res.data.cricket as Record<string, unknown> | undefined;
+        const football = res.data.football as Record<string, unknown> | undefined;
+        const msg = [
+          cricket ? `🏏 Cricket: ${cricket.synced || 0} synced` : '',
+          football ? `⚽ Football: ${football.synced || 0} synced` : '',
+        ].filter(Boolean).join(' | ');
+        setSyncResult(msg || 'Sync completed');
+        addToast({ type: 'success', title: 'Sync Complete', message: msg });
+        refreshData();
+      } else {
+        setSyncResult(`Error: ${res.error || 'Sync failed'}`);
+        addToast({ type: 'error', title: 'Sync Failed', message: res.error || 'Unknown error' });
+      }
+    } catch {
+      setSyncResult('Network error');
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [addToast, refreshData]);
+
+  // ── Command Center: Trigger Settlement ──
+  const handleSettle = useCallback(async () => {
+    setIsSettling(true);
+    setSettleResult(null);
+    try {
+      const res = await apiFetch<Record<string, unknown>>('/api/cron/settle', { method: 'POST' });
+      if (res.data) {
+        const msg = `${res.data.message}`;
+        setSettleResult(msg);
+        addToast({ type: 'success', title: 'Settlement Done', message: `${res.data.betsSettled} bets settled` });
+        refreshData();
+      } else {
+        setSettleResult(`Error: ${res.error || 'Settlement failed'}`);
+      }
+    } catch {
+      setSettleResult('Network error');
+    } finally {
+      setIsSettling(false);
+    }
+  }, [addToast, refreshData]);
 
   // Handle create agent
   const handleCreateAgent = useCallback(
@@ -530,6 +601,107 @@ export default function SuperAdminTab() {
           index={3}
         />
       </div>
+
+      {/* ── Command Center ────────────────────────────────────────────── */}
+      <motion.div
+        variants={itemVariants}
+        className="bg-[#1E293B] rounded-xl border border-white/5 p-4"
+      >
+        <div className="flex items-center gap-2 mb-3">
+          <div className="w-8 h-8 rounded-lg bg-[#FFB800]/15 flex items-center justify-center">
+            <Server className="w-4 h-4 text-[#FFB800]" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-sm font-bold text-white">Command Center</h3>
+            <p className="text-[10px] text-[#64748B]">Live sync, settlement & platform controls</p>
+          </div>
+          <div className={`w-2 h-2 rounded-full ${dashboardData?.liveMatches ? 'bg-[#22C55E] animate-pulse' : 'bg-[#64748B]'}`} />
+        </div>
+
+        {/* Platform Stats Row */}
+        <div className="grid grid-cols-4 gap-2 mb-3">
+          <div className="bg-[#0F172A] rounded-lg p-2 text-center">
+            <p className="text-[9px] text-[#64748B] uppercase tracking-wide">Matches</p>
+            <p className="text-sm font-bold text-white tabular-nums">{stats.totalMatches}</p>
+          </div>
+          <div className="bg-[#0F172A] rounded-lg p-2 text-center">
+            <p className="text-[9px] text-[#64748B] uppercase tracking-wide">● Live</p>
+            <p className="text-sm font-bold text-[#22C55E] tabular-nums">{stats.liveMatches}</p>
+          </div>
+          <div className="bg-[#0F172A] rounded-lg p-2 text-center">
+            <p className="text-[9px] text-[#64748B] uppercase tracking-wide">Open Bets</p>
+            <p className="text-sm font-bold text-[#FFB800] tabular-nums">{stats.openBets}</p>
+          </div>
+          <div className="bg-[#0F172A] rounded-lg p-2 text-center">
+            <p className="text-[9px] text-[#64748B] uppercase tracking-wide">Balance</p>
+            <p className="text-sm font-bold text-[#3B9EFF] tabular-nums">₹{(stats.platformBalance / 1000).toFixed(0)}K</p>
+          </div>
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex gap-2">
+          <button
+            onClick={handleSync}
+            disabled={isSyncing}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-[#1C6FBF] hover:bg-[#1C6FBF]/90 disabled:opacity-50 text-white text-xs font-semibold py-2.5 rounded-lg transition-colors btn-press cursor-pointer"
+          >
+            {isSyncing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Zap className="w-3.5 h-3.5" />}
+            {isSyncing ? 'Syncing...' : 'Sync Live Data'}
+          </button>
+          <button
+            onClick={handleSettle}
+            disabled={isSettling}
+            className="flex-1 flex items-center justify-center gap-1.5 bg-[#FFB800] hover:bg-[#FFB800]/90 disabled:opacity-50 text-black text-xs font-semibold py-2.5 rounded-lg transition-colors btn-press cursor-pointer"
+          >
+            {isSettling ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Activity className="w-3.5 h-3.5" />}
+            {isSettling ? 'Settling...' : 'Settle Bets'}
+          </button>
+        </div>
+
+        {/* Sync Result */}
+        <AnimatePresence>
+          {syncResult && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-2 flex items-center gap-2 text-[11px] bg-[#0F172A] rounded-lg px-3 py-2"
+            >
+              <CheckCircle2 className="w-3 h-3 text-[#22C55E] shrink-0" />
+              <span className="text-[#94A3B8] truncate">{syncResult}</span>
+              <button onClick={() => setSyncResult(null)} className="ml-auto text-[#64748B] hover:text-white shrink-0 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Settle Result */}
+        <AnimatePresence>
+          {settleResult && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-2 flex items-center gap-2 text-[11px] bg-[#0F172A] rounded-lg px-3 py-2"
+            >
+              <CheckCircle2 className="w-3 h-3 text-[#FFB800] shrink-0" />
+              <span className="text-[#94A3B8] truncate">{settleResult}</span>
+              <button onClick={() => setSettleResult(null)} className="ml-auto text-[#64748B] hover:text-white shrink-0 cursor-pointer">
+                <X className="w-3 h-3" />
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Vig info */}
+        <div className="mt-3 flex items-center gap-1.5 text-[10px] text-[#64748B]">
+          <Radio className="w-3 h-3 text-[#3B9EFF]" />
+          <span>House Vig: <span className="text-[#FFB800] font-semibold">6.5%</span> applied to all API odds</span>
+          <span className="mx-1">·</span>
+          <span>Crash House Edge: <span className="text-[#EF4444] font-semibold">3%</span> instant burst</span>
+        </div>
+      </motion.div>
 
       {/* ── Quick Stats Bar ──────────────────────────────────────────────── */}
       <motion.div
