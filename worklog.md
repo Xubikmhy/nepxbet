@@ -4212,3 +4212,38 @@ Stage Summary:
 - Login was broken due to missing JWT_SECRET env var — not a code bug
 - Added JWT_SECRET to .env, restarted server, all 3 demo accounts now work
 - Full login flow verified: modal opens → demo button click → authenticated UI state → zero errors
+
+---
+Task ID: 4
+Agent: Main Agent
+Task: Migrate Nepxbet from SQLite to Neon PostgreSQL
+
+Work Log:
+- Updated `.env` DATABASE_URL from SQLite (`file:/home/z/my-project/db/custom.db`) to Neon PostgreSQL (`postgresql://neondb_owner:npg_oy4et5DLNSMu@ep-wild-waterfall-a1gzcw6t-pooler.ap-southeast-1.aws.neon.tech/neondb?sslmode=require`)
+- Updated `prisma/schema.prisma`: changed `provider = "sqlite"` → `"postgresql"`
+- Converted ALL Float fields to Decimal with @db.Decimal annotations:
+  - User.balance: `Decimal @db.Decimal(20, 2)`
+  - Transaction.amount: `Decimal @db.Decimal(20, 2)`
+  - Bet.totalStake, totalOdds, potentialPayout, crashPoint, cashedOutAt: various `@db.Decimal(10-20, 2-4)`
+  - CasinoGame.betAmount, multiplier, payout, crashPoint: various `@db.Decimal(10-20, 2-4)`
+  - TopUpRequest.amount: `Decimal @db.Decimal(20, 2)`
+- Updated `src/lib/db.ts`: health check message from "SQLite" → "Neon PostgreSQL"
+- Ran `npx prisma generate` — client generated for PostgreSQL ✅
+- Ran `npx prisma db push` — schema pushed to Neon (6 tables + 4 enums created) ✅
+- NOTE: System-level env var had old SQLite DATABASE_URL overriding .env file. Fixed by exporting correct Neon URL.
+- Seeded database via `POST /api/seed` — 3 demo users created on Neon:
+  - admin / admin123 → SUPERADMIN, ₹100,000
+  - nepal_agent01 / agent123 → AGENT, ₹50,000
+  - player01 / player123 → PLAYER, ₹0
+- Verified all 3 logins via API curl — all return success
+- Full browser QA with agent-browser: Login modal → Player demo → authenticated UI → zero console errors
+- Full browser QA: Login modal → Admin demo → authenticated UI → zero errors
+- Checked all 14 API routes for Float→Decimal compatibility — all already use `Number()`, `.lessThan()`, `new Prisma.Decimal()` — no code changes needed
+
+Stage Summary:
+- Successfully migrated from SQLite to Neon PostgreSQL
+- Schema: 6 models (User, Transaction, Bet, CasinoGame, TopUpRequest, AuditLog) + 4 enums (Role, TransactionType, TransactionStatus, BetStatus)
+- All Float fields converted to Decimal with proper precision
+- All API routes already Decimal-compatible (no code changes required)
+- All 3 demo accounts work, login flow verified end-to-end
+- Dev server running clean with zero errors on Neon

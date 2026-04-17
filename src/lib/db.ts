@@ -2,7 +2,8 @@ import { PrismaClient } from '@prisma/client';
 
 // ─── SINGLETON PATTERN ────────────────────────────────────────────────
 // Prevents connection exhaustion in development (hot reload)
-// and ensures single instance in production
+// and ensures single instance in production.
+// Neon PostgreSQL uses connection pooling via the -pooler endpoint.
 
 const globalForPrisma = globalThis as unknown as {
   prisma: PrismaClient | undefined;
@@ -41,7 +42,7 @@ if (process.env.NODE_ENV !== 'production') {
 export async function checkDatabaseConnection(): Promise<boolean> {
   try {
     await db.$queryRaw`SELECT 1`;
-    console.log('✅ Database connection successful (SQLite)');
+    console.log('✅ Database connection successful (Neon PostgreSQL)');
     return true;
   } catch (error) {
     console.error('❌ Database connection failed:', error);

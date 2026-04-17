@@ -3,7 +3,7 @@ generator client {
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -44,7 +44,7 @@ model User {
   email        String   @unique
   passwordHash String   @map("password_hash")
   role         Role     @default(PLAYER)
-  balance      Float    @default(0)
+  balance      Decimal  @default(0) @db.Decimal(20, 2)
   isActive     Boolean  @default(true) @map("is_active")
   agentId      String?  @map("agent_id")
   createdAt    DateTime @default(now()) @map("created_at")
@@ -80,7 +80,7 @@ model Transaction {
   id          String            @id @default(cuid())
   userId      String            @map("user_id")
   agentId     String?           @map("agent_id")
-  amount      Float
+  amount      Decimal           @db.Decimal(20, 2)
   type        TransactionType
   status      TransactionStatus @default(PENDING)
   description String?
@@ -108,13 +108,13 @@ model Bet {
   userId          String    @map("user_id")
   betType         String    @default("SINGLE") @map("bet_type") // SINGLE | ACCUMULATOR
   selectionData   String    @map("selection_data") // JSON string of selections
-  totalStake      Float     @map("total_stake")
-  totalOdds       Float     @map("total_odds")
-  potentialPayout Float     @map("potential_payout") @default(0)
+  totalStake      Decimal   @db.Decimal(20, 2) @map("total_stake")
+  totalOdds       Decimal   @db.Decimal(10, 2) @map("total_odds")
+  potentialPayout Decimal   @db.Decimal(20, 2) @map("potential_payout") @default(0)
   status          BetStatus @default(OPEN)
   gameType        String    @default("sports") @map("game_type") // sports, crash, dice, etc.
-  crashPoint      Float?    @map("crash_point") // For crash game
-  cashedOutAt     Float?    @map("cashed_out_at") // Multiplier at cash out
+  crashPoint      Decimal?  @db.Decimal(10, 4) @map("crash_point") // For crash game
+  cashedOutAt     Decimal?  @db.Decimal(10, 4) @map("cashed_out_at") // Multiplier at cash out
   createdAt       DateTime  @default(now()) @map("created_at")
   settledAt       DateTime? @map("settled_at")
 
@@ -134,10 +134,10 @@ model CasinoGame {
   id          String   @id @default(cuid())
   userId      String   @map("user_id")
   gameType    String   @map("game_type") // crash | dice | mines | plinko
-  betAmount   Float    @map("bet_amount")
-  multiplier  Float?
-  payout      Float    @default(0)
-  crashPoint  Float?    @map("crash_point")
+  betAmount   Decimal  @db.Decimal(20, 2) @map("bet_amount")
+  multiplier  Decimal? @db.Decimal(10, 4)
+  payout      Decimal  @db.Decimal(20, 2) @default(0)
+  crashPoint  Decimal? @db.Decimal(10, 4) @map("crash_point")
   won         Boolean  @default(false)
   createdAt   DateTime @default(now()) @map("created_at")
 
@@ -156,7 +156,7 @@ model TopUpRequest {
   playerId        String   @map("player_id")
   agentId         String   @map("agent_id")
   playerName      String   @map("player_name")
-  amount          Float
+  amount          Decimal  @db.Decimal(20, 2)
   method          String   @default("Bank_Transfer") // eSewa | Khalti | IME_Pay | Bank_Transfer
   status          String   @default("PENDING") // PENDING | APPROVED | REJECTED
   proofUrl        String?  @map("proof_url")
