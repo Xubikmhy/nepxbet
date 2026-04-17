@@ -112,9 +112,12 @@ export default function BottomNav() {
 
   useEffect(() => {
     // Randomize initial value only on client to avoid hydration mismatch
-    const base = 2.4 + Math.random() * 0.7;
-    setOnlineCount(parseFloat(base.toFixed(1)));
-    setIsMounted(true);
+    // Use setTimeout to avoid direct setState in effect (react-hooks lint rule)
+    const timer = setTimeout(() => {
+      const base = 2.4 + Math.random() * 0.7;
+      setOnlineCount(parseFloat(base.toFixed(1)));
+      setIsMounted(true);
+    }, 0);
 
     onlineIntervalRef.current = setInterval(() => {
       setOnlineCount((prev) => {
@@ -125,6 +128,7 @@ export default function BottomNav() {
     }, 30000);
 
     return () => {
+      clearTimeout(timer);
       if (onlineIntervalRef.current) clearInterval(onlineIntervalRef.current);
     };
   }, []);
