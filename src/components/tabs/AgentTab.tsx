@@ -183,6 +183,8 @@ export default function AgentTab() {
   const [processingId, setProcessingId] = useState<string | null>(null);
   const [rejectingId, setRejectingId] = useState<string | null>(null);
   const [creatingPlayer, setCreatingPlayer] = useState(false);
+  const [resetPwdTargetId, setResetPwdTargetId] = useState<string | null>(null);
+  const [resetPwdNewPass, setResetPwdNewPass] = useState('');
 
   // Create player form
   const [newUsername, setNewUsername] = useState('');
@@ -314,25 +316,56 @@ export default function AgentTab() {
       }
       setProcessingId(`quick-${playerId}`);
       try {
-        const res = await apiFetch<ApiTopUpRequest>('/api/topup', {
+        const res = await apiFetch<any>(`/api/users/players/${playerId}/deposit`, {
           method: 'POST',
-          body: JSON.stringify({ amount, method: 'Agent_TopUp', playerId }),
+          body: JSON.stringify({ amount }),
         });
-        if (res.data) {
-          addToast({ type: 'success', title: 'Deposit request submitted', message: `₹${amount.toLocaleString('en-IN')} — approve it from Verification Hub` });
+        if (res.data && res.data.success) {
+          addToast({ type: 'success', title: 'Top-up successful', message: `₹${amount.toLocaleString('en-IN')} transferred directly to player.` });
           setTopUpTargetId(null);
           setTopUpAmount('');
           loadData();
+          // Refresh agent balance
+          const meRes = await apiFetch<any>('/api/users/me');
+          if (meRes.data) updateBalance(meRes.data.balance);
         } else {
-          addToast({ type: 'error', title: 'Top-up failed', message: res.error || 'Could not create request' });
+          addToast({ type: 'error', title: 'Top-up failed', message: res.error || 'Could not complete transfer' });
         }
       } catch {
-        addToast({ type: 'error', title: 'Top-up failed', message: 'Could not create request' });
+        addToast({ type: 'error', title: 'Top-up failed', message: 'Could not complete transfer' });
       } finally {
         setProcessingId(null);
       }
     },
     [topUpAmount, addToast, loadData],
+  );
+
+  const handleResetPassword = useCallback(
+    async (playerId: string) => {
+      if (resetPwdNewPass.length < 6) {
+        addToast({ type: 'error', title: 'Invalid Password', message: 'Password must be at least 6 characters' });
+        return;
+      }
+      setProcessingId(`reset-${playerId}`);
+      try {
+        const res = await apiFetch<{ success: boolean; message: string }>(`/api/users/players/${playerId}/reset-password`, {
+          method: 'PATCH',
+          body: JSON.stringify({ newPassword: resetPwdNewPass }),
+        });
+        if (res.data && res.data.success) {
+          addToast({ type: 'success', title: 'Password Reset', message: 'Player password reset successfully' });
+          setResetPwdTargetId(null);
+          setResetPwdNewPass('');
+        } else {
+          addToast({ type: 'error', title: 'Reset Failed', message: res.error || 'Could not reset password' });
+        }
+      } catch {
+        addToast({ type: 'error', title: 'Reset Failed', message: 'Could not reset password' });
+      } finally {
+        setProcessingId(null);
+      }
+    },
+    [resetPwdNewPass, addToast]
   );
 
   const handleCreatePlayer = useCallback(async () => {
@@ -775,8 +808,8 @@ export default function AgentTab() {
                       <span className="text-sm font-bold text-[#3B9EFF] tabular-nums">{formatCurrency(player.balance)}</span>
                     </div>
                     <AnimatePresence>
-                      {topUpTargetId === player.id ? (
-                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden">
+                      {topUpTargetId === player.id && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden mb-2">
                           <div className="flex items-center gap-2">
                             <div className="flex-1 relative">
                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs text-[#64748B]">₹</span>
@@ -793,11 +826,38 @@ export default function AgentTab() {
                             </button>
                           </div>
                         </motion.div>
-                      ) : (
-                        <motion.button whileTap={{ scale: 0.96 }} onClick={() => setTopUpTargetId(player.id)}
-                          className="w-full h-8 bg-[#1C6FBF]/10 hover:bg-[#1C6FBF]/20 text-[#1C6FBF] text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5">
-                          <Wallet className="w-3.5 h-3.5" /> Quick Top-Up
-                        </motion.button>
+                      )}
+
+                      {resetPwdTargetId === player.id && (
+                        <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden mb-2">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 relative">
+                              <input type="password" placeholder="New Password (min 6)" value={resetPwdNewPass} onChange={(e) => setResetPwdNewPass(e.target.value)}
+                                className="w-full h-9 bg-[#0F172A] border border-white/10 rounded-lg px-3 text-sm text-white placeholder-[#64748B] focus:outline-none focus:border-red-500/50"
+                                autoFocus onKeyDown={(e) => { if (e.key === 'Enter') handleResetPassword(player.id); }} />
+                            </div>
+                            <motion.button whileTap={{ scale: 0.96 }} onClick={() => handleResetPassword(player.id)} disabled={processingId !== null}
+                              className="h-9 px-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer">
+                              {processingId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                            </motion.button>
+                            <button onClick={() => { setResetPwdTargetId(null); setResetPwdNewPass(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer" aria-label="Cancel reset">
+                              <X className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </motion.div>
+                      )}
+
+                      {!topUpTargetId && !resetPwdTargetId && (
+                        <div className="flex gap-2">
+                          <motion.button whileTap={{ scale: 0.96 }} onClick={() => setTopUpTargetId(player.id)}
+                            className="flex-1 h-8 bg-[#1C6FBF]/10 hover:bg-[#1C6FBF]/20 text-[#1C6FBF] text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            <Wallet className="w-3.5 h-3.5" /> Top-Up
+                          </motion.button>
+                          <motion.button whileTap={{ scale: 0.96 }} onClick={() => setResetPwdTargetId(player.id)}
+                            className="flex-1 h-8 bg-red-500/10 hover:bg-red-500/20 text-red-400 text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer flex items-center justify-center gap-1.5">
+                            Reset Pass
+                          </motion.button>
+                        </div>
                       )}
                     </AnimatePresence>
                   </motion.div>

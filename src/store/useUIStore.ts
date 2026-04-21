@@ -36,6 +36,7 @@ interface UIState {
   matchFilter: MatchFilter;
   activeCasinoGame: CasinoGameType;
   isActivityFeedOpen: boolean;
+  showLiveActivity: boolean;
 }
 
 // ─── UI Store Actions ─────────────────────────────────────────────────────────
@@ -81,6 +82,7 @@ interface UIActions {
   closeCasinoGame: () => void;
   toggleActivityFeed: () => void;
   closeActivityFeed: () => void;
+  setShowLiveActivity: (value: boolean) => void;
 }
 
 // ─── Store ────────────────────────────────────────────────────────────────────
@@ -108,6 +110,7 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
   matchFilter: 'all' as MatchFilter,
   activeCasinoGame: null as CasinoGameType,
   isActivityFeedOpen: false,
+  showLiveActivity: true,
 
   // Actions
   setActiveTab: (tab) => set({ activeTab: tab }),
@@ -187,4 +190,30 @@ export const useUIStore = create<UIState & UIActions>()((set) => ({
 
   toggleActivityFeed: () => set((s) => ({ isActivityFeedOpen: !s.isActivityFeedOpen })),
   closeActivityFeed: () => set({ isActivityFeedOpen: false }),
+
+  setShowLiveActivity: (value) => {
+    set({ showLiveActivity: value });
+    try {
+      localStorage.setItem('nepxbet_show_live_activity', JSON.stringify(value));
+    } catch {
+      // storage unavailable
+    }
+  },
 }));
+
+/**
+ * Hydrates the `showLiveActivity` preference from localStorage on mount.
+ */
+export function hydrateLiveActivityPref(): void {
+  try {
+    const raw = localStorage.getItem('nepxbet_show_live_activity');
+    if (raw !== null) {
+      const value = JSON.parse(raw) as boolean;
+      if (typeof value === 'boolean') {
+        useUIStore.getState().setShowLiveActivity(value);
+      }
+    }
+  } catch {
+    // storage unavailable
+  }
+}

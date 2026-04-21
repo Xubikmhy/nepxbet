@@ -37,7 +37,7 @@ import SuperAdminTab from '@/components/tabs/SuperAdminTab';
 import { useMatchStore } from '@/store/useMatchStore';
 import { useBettingStore } from '@/store/useBettingStore';
 import { useUserStore } from '@/store/useUserStore';
-import { useUIStore } from '@/store/useUIStore';
+import { useUIStore, hydrateLiveActivityPref } from '@/store/useUIStore';
 import { allMatches } from '@/lib/mockData';
 import type { ActiveTab } from '@/types';
 import { useLiveSimulation, hydrateSimulateLivePref } from '@/hooks/useLiveSimulation';
@@ -101,6 +101,7 @@ function SessionHydrator() {
   useEffect(() => {
     hydrateFromStorage();
     hydrateSimulateLivePref();
+    hydrateLiveActivityPref();
   }, [hydrateFromStorage]);
 
   return null;

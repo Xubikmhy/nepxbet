@@ -40,6 +40,7 @@ import {
   Dice1,
   Crown,
   Loader2,
+  Activity,
 } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import ClientTime from '@/components/ui/ClientTime';
@@ -725,6 +726,8 @@ export default function AccountSheet() {
   const setActiveTab = useUIStore((s) => s.setActiveTab);
   const isSimulatingLive = useUIStore((s) => s.isSimulatingLive);
   const setSimulatingLive = useUIStore((s) => s.setSimulatingLive);
+  const showLiveActivity = useUIStore((s) => s.showLiveActivity);
+  const setShowLiveActivity = useUIStore((s) => s.setShowLiveActivity);
 
   const isAuthenticated = useUserStore((s) => s.isAuthenticated);
   const username = useUserStore((s) => s.username);
@@ -767,7 +770,37 @@ export default function AccountSheet() {
     try { localStorage.setItem('nepxbet_language', lang); } catch { /* noop */ }
   }, []);
 
-  // Quick deposit state
+  // Password change state
+  const [showPasswordForm, setShowPasswordForm] = useState(false);
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+
+  const handlePasswordChange = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!currentPassword || !newPassword) return;
+    setIsChangingPassword(true);
+    try {
+      const res = await fetch('/api/users/me', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ currentPassword, newPassword }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        addToast({ type: 'success', title: 'Password Updated', message: 'Your password has been changed successfully' });
+        setShowPasswordForm(false);
+        setCurrentPassword('');
+        setNewPassword('');
+      } else {
+        addToast({ type: 'error', title: 'Error', message: data.error || 'Failed to change password' });
+      }
+    } catch {
+      addToast({ type: 'error', title: 'Error', message: 'Network error' });
+    } finally {
+      setIsChangingPassword(false);
+    }
+  }, [currentPassword, newPassword, addToast]);
   const [quickDepositLoading, setQuickDepositLoading] = useState<string | null>(null);
   const QUICK_DEPOSIT_AMOUNTS = [500, 1000, 2000, 5000];
 
@@ -1131,11 +1164,13 @@ export default function AccountSheet() {
                     </motion.button>
                     <motion.button
                       whileTap={{ scale: 0.97 }}
-                      onClick={() => addToast({ type: 'info', title: 'Coming Soon', message: 'Settings page will be available soon' })}
-                      className="flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-semibold text-[#94A3B8] bg-white/5 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+                      onClick={() => setShowPasswordForm(!showPasswordForm)}
+                      className={`flex-1 h-9 rounded-lg flex items-center justify-center gap-1.5 text-[11px] font-semibold transition-colors cursor-pointer ${
+                        showPasswordForm ? 'text-white bg-[#1C6FBF]' : 'text-[#94A3B8] bg-white/5 hover:bg-white/10 hover:text-white'
+                      }`}
                     >
-                      <Settings className="h-3.5 w-3.5" />
-                      Settings
+                      <Lock className="h-3.5 w-3.5" />
+                      Security
                     </motion.button>
                     <motion.button
                       whileTap={{ scale: 0.97 }}
@@ -1146,6 +1181,50 @@ export default function AccountSheet() {
                       Logout
                     </motion.button>
                   </div>
+
+                  {/* Password Change Form */}
+                  <AnimatePresence>
+                    {showPasswordForm && (
+                      <motion.form
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        onSubmit={handlePasswordChange}
+                        className="mt-4 p-4 rounded-xl bg-[#0F172A] border border-[#1C6FBF]/20 flex flex-col gap-3 overflow-hidden"
+                      >
+                        <h4 className="text-xs font-bold text-[#1C6FBF] uppercase tracking-wider flex items-center gap-2">
+                          <Shield className="w-3.5 h-3.5" />
+                          Update Password
+                        </h4>
+                        <div className="space-y-2">
+                          <input
+                            type="password"
+                            placeholder="Current Password"
+                            value={currentPassword}
+                            onChange={(e) => setCurrentPassword(e.target.value)}
+                            className="w-full bg-[#1E293B] border border-white/5 rounded-lg px-3 py-2 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-[#1C6FBF]/50"
+                            required
+                          />
+                          <input
+                            type="password"
+                            placeholder="New Password (min 6 chars)"
+                            value={newPassword}
+                            onChange={(e) => setNewPassword(e.target.value)}
+                            className="w-full bg-[#1E293B] border border-white/5 rounded-lg px-3 py-2 text-xs text-white placeholder:text-[#64748B] focus:outline-none focus:border-[#1C6FBF]/50"
+                            required
+                            minLength={6}
+                          />
+                        </div>
+                        <button
+                          type="submit"
+                          disabled={isChangingPassword}
+                          className="w-full bg-[#1C6FBF] hover:bg-[#1C6FBF]/90 disabled:opacity-50 text-white text-[11px] font-bold py-2 rounded-lg transition-colors flex items-center justify-center gap-2"
+                        >
+                          {isChangingPassword ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Confirm Change'}
+                        </button>
+                      </motion.form>
+                    )}
+                  </AnimatePresence>
                 </div>
               </motion.section>
 
@@ -1418,6 +1497,31 @@ export default function AccountSheet() {
                       <p className="text-[10px] text-red-400">Simulation active — live matches are being updated</p>
                     </div>
                   )}
+
+                  {/* Live Activity Feed */}
+                  <div className="bg-[#1E293B] rounded-lg p-4 flex items-center justify-between gap-3 border border-white/5">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <div
+                        className="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
+                        style={{ background: showLiveActivity ? 'rgba(59,158,255,0.1)' : 'rgba(100,116,139,0.1)' }}
+                      >
+                        <Activity
+                          className="h-4 w-4"
+                          style={{ color: showLiveActivity ? '#3B9EFF' : '#64748B' }}
+                        />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-white">Live Activity Feed</p>
+                        <p className="text-[10px] text-[#64748B] mt-0.5">Show real-time bets & wins</p>
+                      </div>
+                    </div>
+                    <Switch
+                      checked={showLiveActivity}
+                      onCheckedChange={setShowLiveActivity}
+                      aria-label="Toggle live activity feed"
+                      className="data-[state=checked]:bg-[#3B9EFF] flex-shrink-0"
+                    />
+                  </div>
 
                   {/* Notifications */}
                   <div className="bg-[#1E293B] rounded-lg p-4 flex items-center justify-between gap-3 border border-white/5">

@@ -270,6 +270,8 @@ interface AgentRowProps {
   onTopUp: (agentId: string, amount: number) => void;
   onCancelTopUp: () => void;
   isTopUpLoading: boolean;
+  isResettingPass: boolean;
+  onResetPass: (agentId: string, newPass: string) => void;
   fmtDate: (iso: string) => string;
 }
 
@@ -280,8 +282,23 @@ function AgentRow({
   onTopUp,
   onCancelTopUp,
   isTopUpLoading,
+  isResettingPass,
+  onResetPass,
   fmtDate,
 }: AgentRowProps) {
+  const [resetPwdNewPass, setResetPwdNewPass] = useState('');
+  const [isResetPassOpen, setIsResetPassOpen] = useState(false);
+
+  const toggleResetPass = () => {
+    setIsResetPassOpen(!isResetPassOpen);
+    if (!isResetPassOpen) onCancelTopUp(); // close topup if opening reset pass
+  };
+
+  const handleReset = () => {
+    onResetPass(agent.id, resetPwdNewPass);
+    setIsResetPassOpen(false);
+    setResetPwdNewPass('');
+  }
   return (
     <motion.div
       variants={itemVariants}
@@ -319,15 +336,23 @@ function AgentRow({
           </div>
         </div>
 
-        {/* Top Up button */}
-        <button
-          onClick={() => onToggleTopUp(agent.id)}
-          className="shrink-0 bg-[#3B9EFF]/10 hover:bg-[#3B9EFF]/20 text-[#3B9EFF] text-xs font-semibold
-                     px-3 py-1.5 rounded-lg transition-colors btn-press cursor-pointer flex items-center gap-1"
-        >
-          <ArrowUpCircle className="w-3.5 h-3.5" />
-          Top Up
-        </button>
+        {/* Actions button */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => { onToggleTopUp(agent.id); setIsResetPassOpen(false); }}
+            className={`bg-[#3B9EFF]/10 hover:bg-[#3B9EFF]/20 text-[#3B9EFF] text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors btn-press cursor-pointer flex items-center gap-1 ${isTopUpOpen ? 'bg-[#3B9EFF]/20' : ''}`}
+          >
+            <ArrowUpCircle className="w-3.5 h-3.5" />
+            Top Up
+          </button>
+          <button
+            onClick={toggleResetPass}
+            className={`bg-red-500/10 hover:bg-red-500/20 text-red-500 text-xs font-semibold px-2.5 py-1.5 rounded-lg transition-colors btn-press cursor-pointer flex items-center gap-1 ${isResetPassOpen ? 'bg-red-500/20' : ''}`}
+          >
+            <Lock className="w-3.5 h-3.5" />
+            Reset Pass
+          </button>
+        </div>
       </div>
 
       {/* Inline top-up form */}
@@ -341,6 +366,29 @@ function AgentRow({
               isLoading={isTopUpLoading}
             />
           </div>
+        )}
+      </AnimatePresence>
+
+      {/* Inline reset pass form */}
+      <AnimatePresence>
+        {isResetPassOpen && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }} transition={{ duration: 0.2 }} className="overflow-hidden mb-2 px-4 pb-3">
+            <div className="flex items-center gap-2">
+              <div className="flex-1 relative">
+                <input type="password" placeholder="New Password (min 6)" value={resetPwdNewPass} onChange={(e) => setResetPwdNewPass(e.target.value)}
+                  className="w-full h-9 bg-[#0F172A] border border-white/10 rounded-lg px-3 text-sm text-white placeholder-[#64748B] focus:outline-none focus:border-red-500/50"
+                  autoFocus onKeyDown={(e) => { if (e.key === 'Enter') handleReset(); }} />
+              </div>
+              <motion.button whileTap={{ scale: 0.96 }} onClick={handleReset} disabled={isResettingPass}
+                className="h-9 px-3 bg-red-600 hover:bg-red-500 disabled:opacity-50 text-white text-xs font-semibold rounded-lg btn-press transition-colors cursor-pointer">
+                {isResettingPass ? <Loader2 className="w-4 h-4 animate-spin" /> : <Shield className="w-4 h-4" />}
+                Confirm
+              </motion.button>
+              <button onClick={() => { setIsResetPassOpen(false); setResetPwdNewPass(''); }} className="w-9 h-9 flex items-center justify-center rounded-lg bg-white/5 text-[#94A3B8] hover:text-white transition-colors cursor-pointer" aria-label="Cancel reset">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </motion.div>
         )}
       </AnimatePresence>
     </motion.div>
@@ -376,6 +424,7 @@ export default function SuperAdminTab() {
   const [isCreating, setIsCreating] = useState(false);
   const [topUpAgentId, setTopUpAgentId] = useState<string | null>(null);
   const [isToppingUp, setIsToppingUp] = useState(false);
+  const [resettingAgentId, setResettingAgentId] = useState<string | null>(null);
 
   // Memoized date formatter (client-only to avoid hydration mismatch)
   const fmtDate = useCallback(
@@ -509,16 +558,32 @@ export default function SuperAdminTab() {
     [addToast, refreshData],
   );
 
-  // Handle top up agent — creates a pending topup request (no direct balance endpoint exists yet)
+  // Handle top up agent — Direct deposit with balance transfer
   const handleTopUp = useCallback(
-    async (_agentId: string, amount: number) => {
+    async (agentId: string, amount: number) => {
       setIsToppingUp(true);
       try {
-        addToast({
-          type: 'info',
-          title: 'Feature Coming Soon',
-          message: `Direct agent top-up of ${formatINR(amount)} is not yet available via this flow.`,
+        const res = await apiFetch<any>(`/api/users/agents/${agentId}/deposit`, {
+          method: 'POST',
+          body: JSON.stringify({ amount }),
         });
+        if (res.data && res.data.success) {
+          addToast({
+            type: 'success',
+            title: 'Top Up Successful',
+            message: `Deposited ${formatINR(amount)} into agent balance. Balance transferred logically.`,
+          });
+          refreshData();
+          // Update local balance state globally
+          const meRes = await apiFetch<any>('/api/users/me');
+          if (meRes.data) {
+            import('@/store/useUserStore').then((m) => {
+              m.useUserStore.getState().updateBalance(meRes.data.balance);
+            });
+          }
+        } else {
+          addToast({ type: 'error', title: 'Error', message: res.error || 'Failed to process top up' });
+        }
       } catch {
         addToast({ type: 'error', title: 'Error', message: 'Failed to process top up' });
       } finally {
@@ -526,7 +591,33 @@ export default function SuperAdminTab() {
         setTopUpAgentId(null);
       }
     },
-    [addToast],
+    [addToast, refreshData]
+  );
+
+  const handleResetPass = useCallback(
+    async (agentId: string, newPassword: string) => {
+      if (newPassword.length < 6) {
+        addToast({ type: 'error', title: 'Error', message: 'Password must be at least 6 characters' });
+        return;
+      }
+      setResettingAgentId(agentId);
+      try {
+        const res = await apiFetch<any>(`/api/users/agents/${agentId}/reset-password`, {
+          method: 'PATCH',
+          body: JSON.stringify({ newPassword }),
+        });
+        if (res.data && res.data.success) {
+          addToast({ type: 'success', title: 'Password Reset', message: 'Agent password reset successfully' });
+        } else {
+          addToast({ type: 'error', title: 'Error', message: res.error || 'Failed to reset password' });
+        }
+      } catch {
+        addToast({ type: 'error', title: 'Error', message: 'Failed to reset password' });
+      } finally {
+        setResettingAgentId(null);
+      }
+    },
+    [addToast]
   );
 
   // Quick stats pills
@@ -788,6 +879,8 @@ export default function SuperAdminTab() {
                   onTopUp={handleTopUp}
                   onCancelTopUp={() => setTopUpAgentId(null)}
                   isTopUpLoading={isToppingUp}
+                  isResettingPass={resettingAgentId === agent.id}
+                  onResetPass={handleResetPass}
                   fmtDate={fmtDate}
                 />
               ))

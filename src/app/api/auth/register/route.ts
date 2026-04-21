@@ -118,10 +118,15 @@ export async function POST(request: NextRequest) {
         agentId: user.agentId,
       },
     });
-  } catch (error) {
-    console.error('[REGISTER ERROR]', error);
+  } catch (error: any) {
+    console.error('[REGISTER ERROR]', {
+      message: error.message,
+      stack: error.stack,
+      code: error.code,
+      meta: error.meta,
+    });
     return NextResponse.json(
-      { success: false, message: 'Internal server error' },
+      { success: false, message: error.message || 'Internal server error' },
       { status: 500 }
     );
   }

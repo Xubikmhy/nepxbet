@@ -569,12 +569,13 @@ function useActivityStream() {
 
 export default function LiveActivityFeed() {
   const activities = useActivityStream();
+  const showLiveActivity = useUIStore((s) => s.showLiveActivity);
   const isActivityFeedOpen = useUIStore((s) => s.isActivityFeedOpen);
   const toggleActivityFeed = useUIStore((s) => s.toggleActivityFeed);
   const closeActivityFeed = useUIStore((s) => s.closeActivityFeed);
 
-  // Don't render during SSR to prevent hydration mismatch from random data
-  if (typeof window === 'undefined' || activities.length === 0) {
+  // Don't render during SSR or if user has disabled it
+  if (typeof window === 'undefined' || !showLiveActivity || activities.length === 0) {
     return null;
   }
 

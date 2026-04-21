@@ -84,3 +84,43 @@ export async function POST(request: NextRequest) {
 
   return NextResponse.json(updatedUser);
 }
+
+// PATCH /api/users/me - Change password
+export async function PATCH(request: NextRequest) {
+  const user = await getAuthUser(request);
+  if (!user) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  }
+
+  const body = await request.json();
+  const { currentPassword, newPassword } = body;
+
+  if (!currentPassword || !newPassword) {
+    return NextResponse.json({ error: 'Current and new passwords are required' }, { status: 400 });
+  }
+
+  // Fetch full user to verify password
+  const fullUser = await db.user.findUnique({
+    where: { id: user.userId },
+  });
+
+  if (!fullUser) {
+    return NextResponse.json({ error: 'User not found' }, { status: 404 });
+  }
+
+  const { verifyPassword } = await import('@/lib/auth');
+  const isValid = await verifyPassword(currentPassword, fullUser.passwordHash);
+
+  if (!isValid) {
+    return NextResponse.json({ error: 'Incorrect current password' }, { status: 401 });
+  }
+
+  const passwordHash = await hashPassword(newPassword);
+
+  await db.user.update({
+    where: { id: user.userId },
+    data: { passwordHash },
+  });
+
+  return NextResponse.json({ success: true, message: 'Password changed successfully' });
+}
